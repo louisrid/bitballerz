@@ -1,7 +1,7 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=35';
-import {TYPE} from './type-meta.mjs?v=35';
-import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=35';
-import {startPractice} from './practice.mjs?v=35';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=36';
+import {TYPE} from './type-meta.mjs?v=36';
+import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=36';
+import {startPractice} from './practice.mjs?v=36';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -113,12 +113,18 @@ function renderName(){
   const value=draft.club||'';
   page(`${title('name')}<div class="welcome-scene"><img class="welcome-guide" src="${image('guide.webp')}" alt="Waving football character" width="643" height="1000" draggable="false"><div class="welcome-dialogue"><img class="welcome-bubble" src="${image('speech-bubble.webp')}" alt="" width="704" height="546"><div class="welcome-dialogue-text" aria-label="Let's create your club!">${view('welcome-top')}${view('welcome-bottom')}</div></div></div><div class="field"><label class="outlined" for="club-input">Club name</label><div class="field-row"><input id="club-input" type="text" maxlength="28" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" value="${e(value)}" placeholder="Your club name">${ib('dice','Randomise club name','random-name')}</div><p class="message" id="name-message" aria-live="polite"></p></div>`,`${primary('continue','continue')} ${!account?'<button class="link-btn outlined" id="restore-link">Already have a club? Restore account</button>':''}`);
   const input=$('club-input');
-  // Generated suggestions are replaceable, but previously typed/saved names never vanish on focus.
-  let generated=draft.clubSuggested===true||(!account?.club&&draft.clubSuggested===undefined&&namesA.some(a=>namesB.some(b=>value===a+' '+b)));
-  const changed=()=>{generated=false;const club=input.value;changeDraft({club,abbreviation:abbr(club),clubSuggested:false});showMessage('name-message','')};
+  // A displayed name is a starting value, not a selection. Clear it on the
+  // first entry into this field, including restored names. Never clear text
+  // again while the player is editing, unless they randomise or re-enter this step.
+  let replaceOnEntry=!!input.value;
+  const changed=()=>{replaceOnEntry=false;const club=input.value;changeDraft({club,abbreviation:abbr(club),clubSuggested:false});showMessage('name-message','')};
+  const beginEdit=()=>{if(!replaceOnEntry)return;replaceOnEntry=false;input.value='';input.setSelectionRange(0,0);changed();refreshInputs()};
   input.addEventListener('input',changed);
-  input.addEventListener('focus',()=>{if(generated){input.value='';changed();refreshInputs()}});
-  bind('random-name',()=>{const club=randomName();input.value=club;generated=true;changeDraft({club,abbreviation:abbr(club),clubSuggested:true});showMessage('name-message','');refreshInputs()});
+  // Pointer entry handles a dice-generated value even if Safari retained focus.
+  // Native focus/default actions remain untouched, preserving the mobile keyboard.
+  input.addEventListener('pointerdown',beginEdit);
+  input.addEventListener('focus',beginEdit);
+  bind('random-name',()=>{const club=randomName();input.value=club;replaceOnEntry=true;changeDraft({club,abbreviation:abbr(club),clubSuggested:true});showMessage('name-message','');refreshInputs()});
   bind('restore-link',()=>{recoveryFrom='name';render('recover')});
   bind('continue',()=>run('continue',async()=>{const club=cleanName(input.value);if(!validName(club)){showMessage('name-message','Use 2–28 letters, numbers, spaces or punctuation.');return}const selection=clone({...draft,club,abbreviation:abbr(club)});if(!account){const ok=await connect({forceNew:true});if(!ok){render('access');return}}const initialBadge=validBadge(selection.badge)?selection.badge:randomBadge();changeDraft({...selection,badge:initialBadge,clubSuggested:false});await save(1,{club,abbreviation:account.club===club&&account.abbreviation?account.abbreviation:abbr(club),badge:initialBadge});storage.remove('bb.guest.draft');category=0;optionPage=0;goStep(1)}));
   input.addEventListener('keydown',event=>{if(event.key==='Enter')$('continue').click()});
