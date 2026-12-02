@@ -12,7 +12,7 @@
 html {
   margin: 0; width: 100%; min-height: 100%; min-height: 100vh; min-height: 100lvh;
   overflow: hidden; overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=24') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=25') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; }
@@ -24,7 +24,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
   position: fixed; inset: 0; display: grid; place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.svg?v=24'); }
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.svg?v=25'); }
 .game-header {
   position: absolute; z-index: 10;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -88,14 +88,14 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
 }
 /* Desktop stays inside a centred portrait viewport. */
 @media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  html, html[data-screen="home"], html[data-screen="match"] { background: #242424; }
+  html, html[data-screen="home"], html[data-screen="match"] { background: #000000; }
   .splash {
     position: fixed; top: 0; bottom: 0; left: 50%; right: auto;
     width: min(100%, calc(100vh * 9 / 19.5)); width: min(100%, calc(100dvh * 9 / 19.5));
     transform: translateX(-50%); padding: 0; overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.svg?v=24') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.svg?v=25') center / cover no-repeat;
   }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.svg?v=24'); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.svg?v=25'); }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
 @media (max-height: 400px) { .game-header { --header-inset: 8px; --icon-size: 40px; gap: 5px; } .icon-button img { width: 28px; height: 28px; } }
