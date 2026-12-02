@@ -2,6 +2,7 @@ import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node
 import {validBadge,PRESETS,kitColours} from '../src/badges.mjs';
 const SESSION='__Host-bb_session';
 const TTL=180*86400000, DAY=86400000;
+const recommendedHandle='lou';
 const reserved=new Set(['louis','admin','administrator','root','system','support','moderator','mod','staff','bitballerz','official','null','undefined','constructor','prototype','__proto__','security','owner','help','api','netlify']);
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
@@ -69,7 +70,9 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
     }
     if(action==='search'){
       const q=typeof body.query==='string'?body.query.trim().replace(/^@/,'').toLowerCase():'';if(q&&!/^[a-z0-9_]{2,16}$/.test(q))return {write:false,body:{players:[]}};
-      const list=q?Object.values(w.accounts).filter(p=>p.username?.toLowerCase().startsWith(q)):w.ownerId?[w.accounts[w.ownerId]]:[];
+      // The default suggestion comes only from the real registered @lou account.
+      // Never seed a profile or substitute another player if the handle is absent.
+      const list=q?Object.values(w.accounts).filter(p=>p.username?.toLowerCase().startsWith(q)):Object.values(w.accounts).filter(p=>p.username?.toLowerCase()===recommendedHandle&&!['pending','accepted'].includes(w.links[pair(a.id,p.id)]?.status));
       const players=list.filter(p=>p&&p.id!==a.id&&p.username&&p.club&&p.step>=3&&!blocked(w,a,p)).sort((x,y)=>Number(y.username.toLowerCase()===q)-Number(x.username.toLowerCase()===q)).slice(0,12).map(p=>({...publicAccount(p),relationship:w.links[pair(a.id,p.id)]?.status||'none',incoming:w.links[pair(a.id,p.id)]?.to===a.id}));return {write:false,body:{players}};
     }
     if(action==='save'){

@@ -1,4 +1,4 @@
-# BitBallerz v0.39
+# BitBallerz v0.40
 
 The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses the single Fluid Lighter face at its original regular weight when installed on the device; a browser sans-serif fallback is necessary until a separately licensed webfont is available.
 
@@ -7,7 +7,7 @@ The existing mobile-first PWA, extended with four-stage club creation, a modular
 The Netlify build uses Node 22, `npm run build`, and the `netlify/functions/account.mjs` API at `/api/club`. It uses a private Netlify Blobs store in the EU region with strong reads and conditional ETag writes. There is no exposed database or service credential. Account operations are same-origin, session-bound, validated server-side and `no-store`. Production and previews have separate stores; account data survives production deployments. The small initial account service deliberately uses one atomic state record, capped at 5 MiB / 8,000 accounts. Migrate to a relational database and introduce stronger abuse controls before a large public launch.
 
 - Set `BB_RATE_SECRET` to a random server-only secret (functions scope).
-- Set `BB_OWNER_CLAIM_HASH` to the SHA-256 hash of a high-entropy private activation code. `Louis` is reserved in the server even without this environment variable. The code is entered via Owner access on the username or account screen. It binds the username to the caller's actual permanent account ID once, not a seeded or fabricated profile. The suggested friend only appears once that owner has a genuine club and username.
+- Set `BB_OWNER_CLAIM_HASH` to the SHA-256 hash of a high-entropy private activation code. `Louis` is reserved in the server even without this environment variable. The code is entered via Owner access on the username or account screen. It binds the username to the caller's actual permanent account ID once, not a seeded or fabricated profile. The reserved owner account remains unchanged. The default recommended friend is the genuine registered @lou profile (case-insensitive exact username match), not the owner reservation.
 - Account recovery codes are generated in Account settings. Save the code privately. Enter it on the restore-account screen of another device. Generating a new code revokes the old code. Do not clear an anonymous session without first saving a recovery code.
 - Club edits use revisions and conditional writes. Account API requests are never serviced from the PWA cache. Uncommitted local drafts are device-local; completed setup steps are server-side.
 - This repository previously had only a match placeholder; the initial 45-second practice drill uses client-reported practice scores with time and replay checks. It is not a ranked, server-simulated or multiplayer football engine.
@@ -52,3 +52,7 @@ Shared anchored header, title and bottom action rails replace page-by-page verti
 ## v0.39
 
 The root document paints the complete pitch on touch devices; the mobile game container is transparent, so short or temporarily stale viewport measurements cannot expose a different background. Desktop keeps an independent full-height portrait pitch and pure black outer margins. The mobile/PWA native chrome tint uses the pitch colour instead of black. Browser-owned toolbars and operating-system overlays are not part of the HTML canvas.
+
+## v0.40
+
+Default friend recommendations use the real registered @lou account only, excluding self, blocked players and existing pending/accepted connections. Friend actions retain the target's permanent account ID. If @lou has no eligible registered profile, no suggestion is fabricated. The home menu opens a compact white dropdown beneath its button, with Refresh and Close, outside-click dismissal, keyboard navigation, Escape and focus return.

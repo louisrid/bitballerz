@@ -1,7 +1,7 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=39';
-import {TYPE} from './type-meta.mjs?v=39';
-import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=39';
-import {startPractice} from './practice.mjs?v=39';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=40';
+import {TYPE} from './type-meta.mjs?v=40';
+import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=40';
+import {startPractice} from './practice.mjs?v=40';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -86,16 +86,25 @@ async function run(button,task){
 }
 async function save(step,patch){const previous=clone(draft),base=cleanDraft(account);const result=await api('save',{rev:account.rev,step,patch});applySnapshot(result);if(!account.complete){const remaining={};for(const k of ['club','abbreviation','username','badge'])if(!(k in patch)&&JSON.stringify(previous[k])!==JSON.stringify(base[k]))remaining[k]=previous[k];if(Object.keys(remaining).length)changeDraft(remaining)}return result}
 function goStep(n){activeStep=Math.max(0,Math.min(3,n));storeDraft();render(STEPS[activeStep])}
-function closeMenu(){if(menu){menu.remove();menu=null}const toggle=$('menu-toggle');if(toggle)toggle.setAttribute('aria-expanded','false')}
+function closeMenu(restoreFocus=false){if(menu){menu.remove();menu=null}const toggle=$('menu-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Menu');toggle.innerHTML=icon('menu');if(restoreFocus)toggle.focus({preventScroll:true})}}
 function setHeader(name){header.replaceChildren();progress.hidden=true;progress.replaceChildren();const onboarding=STEPS.includes(name);if(onboarding){const n=STEPS.indexOf(name);header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(n>0)goStep(n-1);else render('access')});progress.hidden=false;progress.innerHTML=STEPS.map((_,i)=>`<span class="${i<n?'done':i===n?'active':''}"></span>`).join('');progress.setAttribute('aria-label',`Step ${n+1} of 4`);return}
   if(name==='loading')return;
-  if(name==='home'&&accountReady()){header.innerHTML=`<button class="header-badge" id="profile-link" aria-label="Open club profile">${badge(account.badge,46)}</button>${ib('menu','Menu','menu-toggle')}`;bind('profile-link',()=>{if(!busy)render('profile')});bind('menu-toggle',()=>{if(!busy)toggleMenu()});return}
+  if(name==='home'&&accountReady()){header.innerHTML=`<button class="header-badge" id="profile-link" aria-label="Open club profile">${badge(account.badge,46)}</button><div class="menu-anchor">${ib('menu','Menu','menu-toggle')}</div>`;$('menu-toggle').setAttribute('aria-expanded','false');$('menu-toggle').setAttribute('aria-controls','game-menu');bind('profile-link',()=>{if(!busy)render('profile')});bind('menu-toggle',()=>{if(!busy)toggleMenu()});return}
   if(name==='access')return;
   header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='match'){leaveMatch();return}if(name==='badge-edit'||name==='settings'||name==='account'||name==='friends-page'){render('profile');return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
 }
-function toggleMenu(){if(menu){closeMenu();return}menu=document.createElement('div');menu.className='menu-pop';menu.innerHTML=`<button id="menu-refresh" aria-label="Refresh">${icon('refresh')}${view('refresh')}</button><button id="menu-close" aria-label="Close">${icon('close')}${view('close')}</button>`;game.append(menu);$('menu-toggle')?.setAttribute('aria-expanded','true');bind('menu-close',closeMenu);bind('menu-refresh',()=>run('menu-refresh',async()=>{closeMenu();await refreshGame()}))}
-document.addEventListener('pointerdown',event=>{if(menu&&!menu.contains(event.target)&&!event.target.closest('#menu-toggle'))closeMenu()});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu)closeMenu()});
+function toggleMenu(){
+  if(menu){closeMenu(true);return}
+  const toggle=$('menu-toggle'),anchor=toggle?.closest('.menu-anchor');if(!anchor)return;
+  menu=document.createElement('div');menu.id='game-menu';menu.className='menu-pop';menu.setAttribute('role','group');menu.setAttribute('aria-label','Game menu');
+  menu.innerHTML=`<button type="button" id="menu-refresh" aria-label="Refresh">${icon('refresh')}${view('refresh')}</button><button type="button" id="menu-close" aria-label="Close">${icon('close')}${view('close')}</button>`;
+  anchor.append(menu);toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close menu');toggle.innerHTML=icon('close');
+  bind('menu-close',()=>closeMenu(true));bind('menu-refresh',()=>run('menu-refresh',async()=>{closeMenu(true);await refreshGame()}));
+}
+document.addEventListener('pointerdown',event=>{if(menu&&!event.target.closest('.menu-anchor'))closeMenu()});
+document.addEventListener('keydown',event=>{if(!menu)return;if(event.key==='Escape'){event.preventDefault();closeMenu(true);return}if(!event.target.closest('.menu-anchor'))return;const buttons=[...menu.querySelectorAll('button')];if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const n=buttons.indexOf(document.activeElement);const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:event.key==='ArrowDown'?(n+1)%buttons.length:n<=0?buttons.length-1:n-1;buttons[next]?.focus({preventScroll:true})}});
+document.addEventListener('focusin',event=>{if(menu&&!event.target.closest('.menu-anchor'))closeMenu()});
+
 function page(content,footer='',classes='centered') {
   screen.innerHTML=`<div class="page"><div class="content ${classes}">${content}</div>${footer?`<div class="footer">${footer}</div>`:''}</div>`;
   const shell=screen.firstElementChild,body=shell.querySelector(':scope > .content');
