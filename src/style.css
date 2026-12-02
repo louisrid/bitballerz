@@ -40,7 +40,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #19d20a;
-  background-image: url('../assets/images/splash.webp?v=15');
+  background-image: url('../assets/images/splash.webp?v=16');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -92,7 +92,7 @@ body {
     transform: translateX(-50%);
     padding: 0;
     overflow: hidden;
-    background: #19d20a url('../assets/images/splash.webp?v=15') center / cover no-repeat;
+    background: #19d20a url('../assets/images/splash.webp?v=16') center / cover no-repeat;
   }
   .game-wordmark {
     position: absolute;
@@ -113,12 +113,12 @@ body {
 /* Screen changes stay inside the same mounted game; no document reload. */
 [hidden] { display: none !important; }
 html[data-screen="home"], html[data-screen="match"] {
-  background-image: url('../assets/images/home.webp?v=15');
+  background-image: url('../assets/images/home.webp?v=16');
 }
 @media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
   html[data-screen="home"], html[data-screen="match"] { background: #242424; }
   html[data-screen="home"] .splash, html[data-screen="match"] .splash {
-    background-image: url('../assets/images/home.webp?v=15');
+    background-image: url('../assets/images/home.webp?v=16');
   }
 }
 .home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
