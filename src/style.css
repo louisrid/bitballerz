@@ -1,10 +1,19 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #242424; }
-body { display: grid; place-items: center; }
-.splash { position: relative; width: 100%; height: 100%; height: 100dvh; max-width: calc(100dvh * 9 / 19.5); display: grid; place-items: center; background: #4a9e00 url('../assets/images/splash.webp') center / cover no-repeat; }
+.splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #4a9e00 url('../assets/images/splash.webp') center / cover no-repeat;
+}
 .splash.fallback { background-image: url('../assets/images/pitch-fallback.svg'); }
-@media (max-aspect-ratio: 9/16) { .splash { max-width: none; } }
-.loader { width: 124px; height: 15px; padding: 2px; border: 3px solid #171717; background: #171717; overflow: hidden; }
+.loading-group { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.loading-text { display: block; width: 144px; height: auto; overflow: visible; }
+.loader { width: 124px; height: 15px; padding: 2px; border: 3px solid #000; background: #000; overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: #fff; animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }
 @media (prefers-reduced-motion: reduce) { .loader-fill { animation: none; transform: translateX(69%); } }
