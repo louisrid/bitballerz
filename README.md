@@ -10,7 +10,7 @@ A lightweight iPhone football game PWA. Currently displays a looping loading bar
 - `manifest.webmanifest` - home screen installation
 - `sw.js` - offline support
 
-The original splash image and PNG icons belong at the paths specified in the manifest and stylesheet. A vector pitch fallback is included until those files are uploaded.
+The supplied pitch artwork and red-versus-blue app icons are included in the assets directory. A vector pitch is retained as an offline fallback.
 
 ## Run locally
 

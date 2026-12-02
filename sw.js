@@ -1,4 +1,4 @@
-const CACHE = 'bitballerz-v3';
+const CACHE = 'bitballerz-v4';
 const CORE = ['./', './index.html', './src/style.css', './src/game.js', './manifest.webmanifest', './assets/images/pitch-fallback.svg'];
 const OPTIONAL = ['./assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/images/splash.webp'];
 self.addEventListener('install', event => {
