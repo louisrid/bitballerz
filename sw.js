@@ -1,5 +1,5 @@
-const CACHE='bitballerz-v38';
-const V='38';
+const CACHE='bitballerz-v39';
+const V='39';
 const shell=['./','./index.html','./gallery.html','./manifest.webmanifest',...['typography.css','typography.mjs','type-art.mjs','style.css','game.js','badges.mjs','type-meta.mjs','practice.mjs'].map(n=>'./src/'+n+'?v='+V),...['splash.svg','guide.webp','speech-bubble.webp'].map(n=>'./assets/images/'+n+'?v='+V),...['icon-180.png','icon-192.png','icon-512.png'].map(n=>'./assets/icons/'+n),...['wordmark','loading','type','arrow-left-icon','arrow-right-icon','chevron-left-icon','chevron-right-icon','shuffle-icon','search-icon','dice-icon','check-icon','settings-icon','users-icon','menu-icon','close-icon','refresh-icon','play-icon'].map(n=>'./assets/ui/'+n+'.svg?v='+V)];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(shell.map(path=>new Request(new URL(path,self.location.href),{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('bitballerz-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));

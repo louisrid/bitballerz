@@ -99,7 +99,7 @@ input{min-height:50px;border-width:2px;border-radius:8px;padding:12px 13px}
 
 /* 0.32: one viewport, safe-area padding only once, and three flat text sizes. */
 :root{--body-size:var(--text-medium);--label-size:var(--text-small);--title-size:var(--text-large);--primary-size:var(--text-medium);font-size:var(--text-medium)}
-html,body,#game{min-height:0}
+body{min-height:0}
 .game-header{left:max(var(--pad),calc(var(--safe-left) + 8px));right:max(var(--pad),calc(var(--safe-right) + 8px))}
 .content,.footer,.match-content{padding-left:max(var(--pad),calc(var(--safe-left) + 8px));padding-right:max(var(--pad),calc(var(--safe-right) + 8px))}
 .screen{bottom:0}.footer{padding-bottom:max(14px,var(--bottom))}

@@ -1,7 +1,7 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=38';
-import {TYPE} from './type-meta.mjs?v=38';
-import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=38';
-import {startPractice} from './practice.mjs?v=38';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=39';
+import {TYPE} from './type-meta.mjs?v=39';
+import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=39';
+import {startPractice} from './practice.mjs?v=39';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');

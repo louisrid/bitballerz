@@ -8,9 +8,9 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parent.parent
 html=(root/'index.html').read_text();css=(root/'src/typography.css').read_text()+(root/'src/style.css').read_text()
 pitch='data:image/svg+xml;base64,'+base64.b64encode((root/'assets/images/splash.svg').read_bytes()).decode()
-html=html.replace('./assets/images/splash.svg?v=38',pitch);css=css.replace('../assets/images/splash.svg?v=38',pitch)
+html=html.replace('./assets/images/splash.svg?v=39',pitch);css=css.replace('../assets/images/splash.svg?v=39',pitch)
 html=re.sub(r'<link[^>]*>','',html)
-html=html.replace('</head>','<style>'+css+'</style></head>').replace('<script type="module" src="./src/game.js?v=38"></script>','')
+html=html.replace('</head>','<style>'+css+'</style></head>').replace('<script type="module" src="./src/game.js?v=39"></script>','')
 html=html.replace('<html lang="en-GB" data-screen="loading">','<html lang="en-GB" data-screen="home">')
 html=re.sub(r'<section id="screen"[\s\S]*?</section>','<section id="screen" class="screen"><div class="page"><div class="content centered"><input id="test-input" value="Club name"/></div><div class="footer"><button id="test-continue" class="primary">Continue</button></div></div></section>',html,count=1)
 # Only geometry is tested here; the full integrated screen flow is tested separately.
@@ -36,6 +36,15 @@ with sync_playwright() as p:
   c=browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,device_scale_factor=1);q=c.new_page();q.set_content(html,wait_until='load');check(q,w,h);c.close()
  c=browser.new_context(viewport={'width':1440,'height':900});q=c.new_page();q.set_content(html,wait_until='load');check(q,1440,900,True);q.set_viewport_size({'width':1024,'height':440});check(q,1024,440,True);c.close()
  c=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);q=c.new_page();q.set_content(html,wait_until='load');check(q,390,844);q.set_viewport_size({'width':390,'height':600});check(q,390,600);q.set_viewport_size({'width':390,'height':844});check(q,390,844)
+ # Regression: the root must still paint the exact same pitch if the game
+ # container becomes shorter during an OS/browser viewport transition.
+ q.evaluate("document.querySelector('#screen').style.visibility='hidden';document.querySelector('#header').style.visibility='hidden'")
+ full=Image.open(io.BytesIO(q.screenshot())).convert('RGB').tobytes()
+ q.evaluate("document.querySelector('#game').style.height='760px'")
+ q.wait_for_timeout(80)
+ assert Image.open(io.BytesIO(q.screenshot())).convert('RGB').tobytes()==full,'Shortened game exposed a background seam'
+ q.evaluate("document.querySelector('#game').style.height='';document.querySelector('#screen').style.visibility='';document.querySelector('#header').style.visibility=''")
+ print('Root canvas regression: shortened game cannot expose a black strip')
  # Emulate changing browser chrome / keyboard without shrinking the painted pitch.
  q.evaluate("document.querySelector('#screen').style.visibility='hidden';document.querySelector('#header').style.visibility='hidden'")
  before=q.screenshot()

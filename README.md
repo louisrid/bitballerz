@@ -1,4 +1,4 @@
-# BitBallerz v0.38
+# BitBallerz v0.39
 
 The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses the single Fluid Lighter face at its original regular weight when installed on the device; a browser sans-serif fallback is necessary until a separately licensed webfont is available.
 
@@ -48,3 +48,7 @@ The pitch is painted once on the entire mobile layout/large viewport. Header, sc
 ## v0.38
 
 Shared anchored header, title and bottom action rails replace page-by-page vertical centring. Titles remain outside the scrolling body; supplementary footer actions sit above the main button. Badge categories reserve identical option, caption and pager dimensions. Ordinary route changes no longer translate the entire screen; same-route updates preserve body scroll. The home club name occupies the shared title rail.
+
+## v0.39
+
+The root document paints the complete pitch on touch devices; the mobile game container is transparent, so short or temporarily stale viewport measurements cannot expose a different background. Desktop keeps an independent full-height portrait pitch and pure black outer margins. The mobile/PWA native chrome tint uses the pitch colour instead of black. Browser-owned toolbars and operating-system overlays are not part of the HTML canvas.
