@@ -1,6 +1,6 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=31';
-import {TYPE} from './type-meta.mjs?v=31';
-import {startPractice} from './practice.mjs?v=31';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=32';
+import {TYPE} from './type-meta.mjs?v=32';
+import {startPractice} from './practice.mjs?v=32';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -175,6 +175,5 @@ async function synchronize(force=false){
 }
 let registration=null;if('serviceWorker'in navigator){registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null)}
 async function refreshGame(){const reg=await registration;if(reg)await reg.update().catch(()=>{});try{const r=await fetch(`./?refresh=${Date.now()}`,{cache:'no-store'});const text=await r.text();const version=new DOMParser().parseFromString(text,'text/html').querySelector('meta[name="bitballerz-version"]')?.content;if(version&&version!==VERSION){location.replace(`./?refresh=${Date.now()}`);return}}catch{}await synchronize(true);notify('Club refreshed')}
-if(window.visualViewport){const fitKeyboard=()=>{const v=window.visualViewport;const active=document.activeElement;const inset=v.scale===1&&active?.matches('input,textarea')?Math.max(0,window.innerHeight-v.height-v.offsetTop):0;game.style.setProperty('--keyboard-inset',Math.round(inset)+'px')};window.visualViewport.addEventListener('resize',fitKeyboard);window.visualViewport.addEventListener('scroll',fitKeyboard);window.addEventListener('focusout',()=>setTimeout(fitKeyboard,100))}
 window.addEventListener('focus',()=>synchronize());document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize()});window.addEventListener('pageshow',event=>{if(event.persisted)synchronize()});window.addEventListener('storage',ev=>{if(ev.key==='bb.hasAccount')synchronize()});setInterval(synchronize,12000);
 (async()=>{const start=performance.now();let result,error;try{result=await connect()}catch(err){error=err}await pause(Math.max(0,4600-(performance.now()-start)));if(error){showError(error);return}if(result===true)render(accountReady()?'home':STEPS[activeStep]);else if(result===false)render('access');else{activeStep=0;render('name')}})();

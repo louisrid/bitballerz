@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bitballerz-version" content="31">
+<meta name="bitballerz-version" content="32">
 <meta name="theme-color" content="#65ed00">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,25 +12,41 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
 <link rel="icon" href="./assets/icons/icon-192.png">
-<link rel="preload" as="image" href="./assets/images/splash.svg?v=31" fetchpriority="high">
-<link rel="preload" as="image" href="./assets/ui/loading.svg?v=31">
-<link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=31">
-<link rel="preload" as="image" href="./assets/images/guide.webp?v=31">
-<link rel="preload" as="image" href="./assets/images/speech-bubble.webp?v=31">
-<link rel="modulepreload" href="./src/game.js?v=31">
-<link rel="modulepreload" href="./src/badges.mjs?v=31">
-<link rel="modulepreload" href="./src/type-meta.mjs?v=31">
-<style>html,body{margin:0;overflow:hidden;background:#000;min-height:100%;}#game{position:fixed;inset:0;background:#65ed00 url('./assets/images/splash.svg?v=31') center/cover;overflow:hidden;isolation:isolate}@media (hover:hover) and (pointer:fine),(min-width:900px) and (min-aspect-ratio:1/1){#game{left:50%;right:auto;width:min(100%,calc(100vh * 9 / 19.5));width:min(100%,calc(100dvh * 9 / 19.5));transform:translateX(-50%)}}html[data-screen=loading] #game::before{content:"";position:absolute;inset:-20px;z-index:-1;background:#65ed00 url('./assets/images/splash.svg?v=31') center/cover;filter:blur(5.7px)}</style>
-<link rel="stylesheet" href="./src/style.css?v=31">
+<link rel="preload" as="image" href="./assets/images/splash.svg?v=32" fetchpriority="high">
+<link rel="preload" as="image" href="./assets/ui/loading.svg?v=32">
+<link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=32">
+<link rel="preload" as="image" href="./assets/images/guide.webp?v=32">
+<link rel="preload" as="image" href="./assets/images/speech-bubble.webp?v=32">
+<link rel="modulepreload" href="./src/game.js?v=32">
+<link rel="modulepreload" href="./src/badges.mjs?v=32">
+<link rel="modulepreload" href="./src/type-meta.mjs?v=32">
+<style>
+:root{--app-height:100vh;--app-top:0px;--pitch:#65ed00}
+@supports(height:100dvh){:root{--app-height:100dvh}}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+html{background:var(--pitch) url('./assets/images/splash.svg?v=32') center/cover no-repeat}body{background:transparent}
+#game{position:fixed;top:var(--app-top);left:0;right:auto;bottom:auto;width:100%;height:var(--app-height);background:var(--pitch) url('./assets/images/splash.svg?v=32') center/cover no-repeat;overflow:hidden;isolation:isolate}
+@media(min-width:768px) and (hover:hover) and (pointer:fine){html{background:#000}#game{left:50%;width:min(100%,calc(var(--app-height) * 9 / 19.5));transform:translateX(-50%)}}
+html[data-screen=loading] #game::before{content:"";position:absolute;inset:-20px;z-index:-1;background:var(--pitch) url('./assets/images/splash.svg?v=32') center/cover;filter:blur(5.7px)}
+</style>
+<script>
+// A single viewport measurement for iOS Safari, installed PWAs, Android and desktop.
+(()=>{const root=document.documentElement;let frame=0;
+function fit(){const v=window.visualViewport;if(v&&Math.abs(v.scale-1)>.01)return;const h=v?.height||window.innerHeight;const y=v?.offsetTop||0;if(Number.isFinite(h)&&h>0){root.style.setProperty('--app-height',Math.ceil(h)+'px');root.style.setProperty('--app-top',Math.floor(Math.max(0,y))+'px')}}
+function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(fit)}
+fit();window.addEventListener('resize',schedule,{passive:true});window.addEventListener('orientationchange',schedule,{passive:true});window.addEventListener('pageshow',schedule);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
+})();
+</script>
+<link rel="stylesheet" href="./src/style.css?v=32">
 </head>
 <body>
 <main id="game" aria-label="BitBallerz">
-<header id="header" class="game-header"><div id="header-left" class="header-left"></div><div id="progress" class="progress" hidden></div><img class="wordmark" src="./assets/ui/wordmark.svg?v=31" alt="BitBallerz" draggable="false"></header>
+<header id="header" class="game-header"><div id="header-left" class="header-left"></div><div id="progress" class="progress" hidden></div><img class="wordmark" src="./assets/ui/wordmark.svg?v=32" alt="BitBallerz" draggable="false"></header>
 <section id="screen" class="screen" aria-label="Loading">
-<div id="loading-screen" class="loading-group"><img class="loading-text" src="./assets/ui/loading.svg?v=31" alt="Loading..." draggable="false"><div class="loader" role="progressbar" aria-label="Loading"><span class="loader-fill"></span></div></div>
+<div id="loading-screen" class="loading-group"><img class="loading-text" src="./assets/ui/loading.svg?v=32" alt="Loading..." draggable="false"><div class="loader" role="progressbar" aria-label="Loading"><span class="loader-fill"></span></div></div>
 </section>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 </main>
-<script type="module" src="./src/game.js?v=31"></script>
+<script type="module" src="./src/game.js?v=32"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ labels={
  'brand':('BitBallerz',False),'loading':('Loading...',False),'name':('Club name',False),'welcome':("Let's create your club!",True),'welcome-top':("Let's create",True),'welcome-bottom':('your club!',True),'badge':('Your badge',False),'username':('Pick a username',False),'friends':('Add friends',False),
  'continue':('Continue',True),'letsplay':("Let's play",True),'start':('Start match',True),'save':('Save changes',True),'retry':('Try again',True),'backhome':('Back to club',True),'shape':('Shape',False),'symbol':('Symbol',False),'colours':('Colours',False),'pattern':('Pattern',False),'profile':('Your club',False),'settings':('Club settings',False),'account':('Account settings',False),'recovery':('Account access',False),'editbadge':('Edit badge',True),'editclub':('Edit club',True),'friendsbutton':('Friends',True),'accountbutton':('Account',True),'homekit':('Home',True),'awaykit':('Away',True),'keeperkit':('Keeper',True),'match':('Practice match',False),'shoot':('Shoot',True),'matchresult':('Full time',False),'gallery':('Badge gallery',False),'refresh':('Refresh',False),'close':('Close',False),'error':('Connection unavailable',False),'link':('Link device',True),'recoverycode':('Recovery code',False),'claim':('Claim @Louis',True),'recover':('Use existing account',True),'recoverbutton':('Restore account',True),'play':('Play',False),'back':('Back',False),'coming-soon':('Coming soon',False),
 }
-# Exact glyphs and kerning retained where provided; modest tracking avoids merging outlines.
+# Original glyph shapes and modest consistent tracking; no added text outline.
 cache={}
 def get(ch):
  name=cmap.get(ord(ch),cmap.get(ord('?')))
@@ -25,13 +25,13 @@ def create(text,ink):
   if b and d:runs.append((x,d,b))
   x+=a+(55 if ch!=' ' else 0)
  if not runs: raise RuntimeError(text)
- margin=200 if not ink else 60
+ margin=60
  x0=math.floor(min(x+b[0] for x,d,b in runs))-margin;x1=math.ceil(max(x+b[2] for x,d,b in runs))+margin
  # Fit actual glyph bounds, but normalise cap/descender space for matching optical size.
- y0=min(0,math.floor(min(b[1] for x,d,b in runs)))-margin; y1=max(1650,math.ceil(max(b[3] for x,d,b in runs)))+margin
+ y0=min(-400,math.floor(min(b[1] for x,d,b in runs)))-margin; y1=max(1650,math.ceil(max(b[3] for x,d,b in runs)))+margin
  view=f'{x0} {-y1} {x1-x0} {y1-y0}'
  paths=''.join(f'<path transform="translate({x} 0)" d="{d}"/>' for x,d,b in runs)
- props='fill="#000"' if ink else 'fill="#fff" stroke="#000" stroke-width="315" paint-order="stroke fill" stroke-linejoin="round"'
+ props='fill="#000"'
  return view,f'<g transform="scale(1 -1)" fill-rule="nonzero" {props}>{paths}</g>'
 meta={};symbols=[]
 for id,(text,ink) in labels.items():

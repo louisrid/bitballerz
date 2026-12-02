@@ -1,4 +1,4 @@
-# BitBallerz v0.31
+# BitBallerz v0.32
 
 The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses Fluid Lighter if installed on the device, otherwise a heavy system sans-serif.
 
@@ -22,3 +22,7 @@ Original game artwork and 24 newly authored heraldic silhouettes. The selected C
 
 ## v0.31
 Larger crest editor and kit preview, quieter account/friend controls, single-request username suggestions, guarded account synchronisation, expired-session recovery, and explicit unfinished-practice restart. Recovery and owner activation attempts are rate-limited. Production data format and existing account IDs are unchanged.
+
+## v0.32
+
+A single visual viewport measurement sizes the game on mobile, PWA and desktop; mobile has a matching pitch behind the game and desktop keeps pure black gutters. Safe-area padding is applied to controls once. All Fluid Lighter SVG lettering is solid black and normalized to a shared vertical metric; dynamic lettering uses three responsive sizes and no outline or underline. Icon outlines and badge artwork remain unchanged.
