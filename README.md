@@ -1,4 +1,4 @@
-# BitBallerz v0.30
+# BitBallerz v0.31
 
 The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses Fluid Lighter if installed on the device, otherwise a heavy system sans-serif.
 
@@ -19,3 +19,6 @@ Run `npm run build`, `npm test`, then `node tests/preview.mjs` for a local test 
 ## Artwork
 
 Original game artwork and 24 newly authored heraldic silhouettes. The selected Coolicons retain their MIT license in `assets/ui/COOLICONS-LICENSE.txt`. No entire third-party icon library or font binaries are redistributed. Fluid Lighter artwork is derived from the supplied typeface.
+
+## v0.31
+Larger crest editor and kit preview, quieter account/friend controls, single-request username suggestions, guarded account synchronisation, expired-session recovery, and explicit unfinished-practice restart. Recovery and owner activation attempts are rate-limited. Production data format and existing account IDs are unchanged.

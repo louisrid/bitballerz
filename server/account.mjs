@@ -29,7 +29,7 @@ function assertRevision(w,a,rev){if(rev!==a.rev)fail(409,'Your club changed on a
 async function transact(store,operation){for(let i=0;i<8;i++){const entry=await store.getWithMetadata('world',{type:'json',consistency:'strong'});const w=entry?.data??blank();if(w.schema!==1)fail(503,'Account service needs an update.');const outcome=operation(w);if(!outcome.write)return outcome;const value=JSON.stringify(w);if(Buffer.byteLength(value)>5*1024*1024)fail(503,'Account storage is at capacity.');const result=await store.set('world',value,entry?{onlyIfMatch:entry.etag}:{onlyIfNew:true});if(result.modified)return outcome;await new Promise(r=>setTimeout(r,12+Math.random()*24))}fail(409,'The club service is busy. Please try again.')}
 export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.now}={}){return async(req,context={})=>{
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Vary':'Cookie'};
- const response=(body,status=200,token=null)=>new Response(JSON.stringify(body),{status,headers:token?{...headers,'Set-Cookie':cookie(token)}:headers});
+ const response=(body,status=200,token=null,clear=false)=>new Response(JSON.stringify(body),{status,headers:token?{...headers,'Set-Cookie':cookie(token)}:clear?{...headers,'Set-Cookie':`${SESSION}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`}:headers});
  try{
   const url=new URL(req.url);
   if(req.method==='GET'){const e=await store.getWithMetadata('world',{type:'json',consistency:'strong'});if(e&&e.data?.schema!==1)fail(503,'Storage schema mismatch');return response({ok:true,service:'bitballerz-accounts',schema:1})}
@@ -39,7 +39,7 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
   const raw=await req.text();if(raw.length>8192)fail(413,'Request too large');let body;try{body=JSON.parse(raw)}catch{fail(400,'Invalid JSON')};if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Invalid request');const action=body.action,now=clock(),token=getToken(req);
   const out=await transact(store,w=>{
     let a=findAccount(w,token,now);
-    if(action==='session'){if(token&&!a)fail(401,'Your session expired. Use your recovery code.');return {write:false,body:a?snapshot(w,a):{account:null,friends:[]}}}
+    if(action==='session'){if(token&&!a)return {write:false,clear:true,body:{account:null,friends:[],expired:true}};return {write:false,body:a?snapshot(w,a):{account:null,friends:[]}}}
     if(action==='create'){
       if(a)return {write:false,body:snapshot(w,a)};
       if(token)fail(401,'Your session expired. Use your recovery code.');
@@ -52,12 +52,21 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
       const id=randomUUID();a={id,club:'',abbreviation:'',username:'',badge:{...PRESETS[0]},rev:0,step:0,blocks:[],sent:[],stats:{played:0,won:0,drawn:0,lost:0,goals:0},recoveryHash:null,created:now,updated:now};w.accounts[id]=a;w.bootstraps[key]={id,until:now+600000};return {write:true,body:snapshot(w,a),token:issueSession(w,id,now)};
     }
     if(action==='recover'){
-      if(typeof body.code!=='string'||!/^BB-[\w-]{43}$/.test(body.code.trim()))fail(400,'Invalid recovery code.');
-      const digest=hash(body.code.trim());const owner=Object.values(w.accounts).find(p=>equal(p.recoveryHash,digest));if(!owner)fail(403,'Recovery code not recognised.');
+      if(context.ip&&rateSecret)rate(w,'recover:'+createHmac('sha256',rateSecret).update(context.ip).digest('hex'),20,3600000,now);
+      if(typeof body.code!=='string'||!/^BB-[\w-]{43}$/.test(body.code.trim()))return {write:!!(context.ip&&rateSecret),status:400,body:{error:'Invalid recovery code.'}};
+      const digest=hash(body.code.trim());const owner=Object.values(w.accounts).find(p=>equal(p.recoveryHash,digest));if(!owner)return {write:!!(context.ip&&rateSecret),status:403,body:{error:'Recovery code not recognised.'}};
       return {write:true,body:snapshot(w,owner),token:issueSession(w,owner.id,now)};
     }
     if(!a)fail(401,'Session required.');
     if(action==='available'){const n=body.username;return {write:false,body:{available:allowedName(w,a,n),reserved:typeof n==='string'&&reserved.has(n.toLowerCase())&&!(n.toLowerCase()==='louis'&&w.ownerId===a.id)}}}
+    if(action==='suggest-username'){
+      if(a.username)return {write:false,body:{username:a.username}};
+      let base=a.club.normalize('NFKD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase().slice(0,12)||'club';
+      if(base.length<3)base=(base+'_club').slice(0,12);
+      if(allowedName(w,a,base))return {write:false,body:{username:base}};
+      for(let n=10;n<10000;n++){const candidate=base+n;if(allowedName(w,a,candidate))return {write:false,body:{username:candidate}}}
+      return {write:false,body:{username:null}};
+    }
     if(action==='search'){
       const q=typeof body.query==='string'?body.query.trim().replace(/^@/,'').toLowerCase():'';if(q&&!/^[a-z0-9_]{2,16}$/.test(q))return {write:false,body:{players:[]}};
       const list=q?Object.values(w.accounts).filter(p=>p.username?.toLowerCase().startsWith(q)):w.ownerId?[w.accounts[w.ownerId]]:[];
@@ -77,7 +86,8 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
     }
     if(action==='claim-owner'){
       if(w.ownerId&&w.ownerId!==a.id)fail(409,'The owner username has already been claimed.');
-      if(!ownerClaimHash||typeof body.code!=='string'||body.code.length>100||!equal(hash(body.code.trim()),ownerClaimHash))fail(403,'Owner activation code not recognised.');
+      rate(w,'owner:'+a.id,8,3600000,now);
+      if(!ownerClaimHash||typeof body.code!=='string'||body.code.length>100||!equal(hash(body.code.trim()),ownerClaimHash))return {write:true,status:403,body:{error:'Owner activation code not recognised.'}};
       if(!a.club||a.step<2)fail(400,'Create your club and badge first.');
       w.ownerId=a.id;a.username='Louis';a.step=Math.max(a.step,3);revise(a);return {write:true,body:snapshot(w,a)};
     }
@@ -102,13 +112,13 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
     }
     if(action==='match-abandon'){if(a.match&&a.match.id===body.match){delete a.match;return {write:true,body:snapshot(w,a)}}return {write:false,body:snapshot(w,a)}}
     if(action==='match-start'){
-      if(a.step!==4)fail(403,'Complete setup first.');if(a.match&&now-a.match.started<45000)fail(409,'A practice match is already running.');a.match={id:randomUUID(),started:now};return {write:true,body:{match:a.match.id}};
+      if(a.step!==4)fail(403,'Complete setup first.');if(a.match&&now-a.match.started<45000&&body.restart!==a.match.id)fail(409,'A practice match is already running.',{activeMatch:a.match.id});a.match={id:randomUUID(),started:now};return {write:true,body:{match:a.match.id}};
     }
     if(action==='match-finish'){
       if(typeof body.match==='string'&&a.lastMatch===body.match)return {write:false,body:snapshot(w,a)};
-      if(!a.match||a.match.id!==body.match||now-a.match.started<45000||now-a.match.started>3600000)fail(409,'Invalid or expired practice match.');const x=body.goals,y=body.conceded;if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=20))fail(400,'Invalid practice score.');a.lastMatch=a.match.id;delete a.match;a.stats.played++;a.stats.goals+=x;a.stats[x>y?'won':x<y?'lost':'drawn']++;revise(a);return {write:true,body:snapshot(w,a)};
+      if(!a.match||a.match.id!==body.match||now-a.match.started<45000||now-a.match.started>3600000)fail(409,'Invalid or expired practice match.');const x=body.goals,y=body.conceded;if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=20)||x+y>20)fail(400,'Invalid practice score.');a.lastMatch=a.match.id;delete a.match;a.stats.played++;a.stats.goals+=x;a.stats[x>y?'won':x<y?'lost':'drawn']++;revise(a);return {write:true,body:snapshot(w,a)};
     }
     fail(400,'Unknown action.');
-  });return response(out.body,200,out.token);
+  });return response(out.body,out.status||200,out.token,out.clear);
  }catch(err){if(!err.status)console.error('BitBallerz account service:',err.name,err.message);return response({error:err.status?err.message:'The club service is unavailable. Try again.',...(err.extra||{})},err.status||503)}
 }}
