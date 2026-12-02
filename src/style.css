@@ -6,8 +6,28 @@
   font-style: normal;
   font-display: swap;
 }
-:root { --game-font: "Name Smile", monospace; font-family: var(--game-font); }
-button, input, select, textarea { font: inherit; }
+:root {
+  --game-font: "Name Smile", monospace;
+  --game-text-fill: #fff;
+  --game-text-outline: #000;
+  --game-text-outline-width: 0.24em;
+  font-family: var(--game-font);
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  text-transform: lowercase;
+  color: var(--game-text-fill);
+  -webkit-text-stroke: var(--game-text-outline-width) var(--game-text-outline);
+  paint-order: stroke fill;
+}
+button, input, select, textarea, option {
+  font: inherit;
+  color: inherit;
+  text-transform: lowercase;
+  -webkit-text-stroke: inherit;
+  paint-order: inherit;
+}
+input::placeholder, textarea::placeholder { color: inherit; opacity: 1; text-transform: lowercase; }
 * { box-sizing: border-box; }
 /* Paint the entire browser canvas, including iOS safe areas and any
    viewport space exposed as Safari's toolbars expand or collapse. */
