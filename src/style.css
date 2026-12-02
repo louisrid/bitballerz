@@ -40,7 +40,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #19d20a;
-  background-image: url('../assets/images/splash.webp?v=14');
+  background-image: url('../assets/images/splash.webp?v=15');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -92,7 +92,7 @@ body {
     transform: translateX(-50%);
     padding: 0;
     overflow: hidden;
-    background: #19d20a url('../assets/images/splash.webp?v=14') center / cover no-repeat;
+    background: #19d20a url('../assets/images/splash.webp?v=15') center / cover no-repeat;
   }
   .game-wordmark {
     position: absolute;
@@ -109,3 +109,25 @@ body {
   .loading-fallback { width: min(192px, 85%); }
   .loader { width: min(124px, 65%); }
 }
+
+/* Screen changes stay inside the same mounted game; no document reload. */
+[hidden] { display: none !important; }
+html[data-screen="home"], html[data-screen="match"] {
+  background-image: url('../assets/images/home.webp?v=15');
+}
+@media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  html[data-screen="home"], html[data-screen="match"] { background: #242424; }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash {
+    background-image: url('../assets/images/home.webp?v=15');
+  }
+}
+.home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.game-button { display: grid; place-items: center; width: min(158px, 78%); min-height: 52px; padding: 8px 20px; background: #ffe600; border: 5px solid #000; border-radius: 5px; box-shadow: 0 4px 0 #000; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.game-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+.game-button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.button-word { display: block; width: 100%; max-height: 36px; height: auto; overflow: visible; }
+.play-button { width: min(178px, 78%); min-height: 62px; }
+.play-button .button-word { width: 112px; max-width: 100%; }
+.game-menu { position: absolute; z-index: 11; top: calc(env(safe-area-inset-top, 0px) + 67px); right: calc(env(safe-area-inset-right, 0px) + 12px); width: min(174px, 80%); padding: 10px; background: #171717; border: 4px solid #000; border-radius: 5px; display: flex; flex-direction: column; gap: 9px; }
+.game-menu .game-button { width: 100%; min-height: 42px; padding: 5px 12px; border-width: 3px; box-shadow: none; }
+.soon-word { width: min(216px, 80%); }

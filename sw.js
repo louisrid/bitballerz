@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v14';
-const CORE = ['./', './index.html', './src/style.css?v=14', './src/game.js?v=14', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.webp?v=14', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
+const CACHE = 'bitballerz-v15';
+const CORE = ['./', './index.html', './src/style.css?v=15', './src/game.js?v=15', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.webp?v=15', './assets/images/home.webp?v=15', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

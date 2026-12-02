@@ -14,7 +14,7 @@ if ('serviceWorker' in navigator) {
 }
 const shell = [
   './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
-  './manifest.webmanifest', './assets/images/splash.webp?v=' + version, './assets/images/pitch-fallback.svg',
+  './manifest.webmanifest', './assets/images/splash.webp?v=' + version, './assets/images/home.webp?v=' + version, './assets/images/pitch-fallback.svg',
   './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'
 ];
 function freshURL(path, token) {
@@ -74,3 +74,38 @@ refreshButton.addEventListener('click', async () => {
     }
   }
 });
+
+const game = document.getElementById('game');
+const loading = document.getElementById('loading-screen');
+const home = document.getElementById('home-screen');
+const match = document.getElementById('match-screen');
+const menuButton = document.getElementById('menu-button');
+const menu = document.getElementById('game-menu');
+const play = document.getElementById('play-button');
+const back = document.getElementById('back-button');
+const closeMenu = document.getElementById('close-menu');
+let currentScreen = 'loading';
+function setMenu(open) {
+  menu.hidden = !open;
+  menuButton.setAttribute('aria-expanded', String(open));
+}
+function showScreen(screen) {
+  currentScreen = screen;
+  document.documentElement.dataset.screen = screen;
+  game.setAttribute('aria-label', 'bitballerz ' + screen);
+  loading.hidden = screen !== 'loading';
+  home.hidden = screen !== 'home';
+  match.hidden = screen !== 'match';
+  menuButton.hidden = screen === 'loading';
+  setMenu(false);
+}
+menuButton.addEventListener('click', () => setMenu(menu.hidden));
+closeMenu.addEventListener('click', () => { setMenu(false); menuButton.focus(); });
+play.addEventListener('click', () => showScreen('match'));
+back.addEventListener('click', () => showScreen('home'));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !menu.hidden) { setMenu(false); menuButton.focus(); }
+  else if (event.key === 'Escape' && currentScreen === 'match') showScreen('home');
+});
+showScreen('loading');
+setTimeout(() => showScreen('home'), 2000);
