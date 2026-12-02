@@ -16,13 +16,13 @@ try:
  css=(root/'src/typography.css').read_text()+(root/'src/style.css').read_text();html=(root/'index.html').read_text();sprite=(root/'assets/ui/type.svg').read_text().replace('<svg xmlns=','<svg style="position:absolute;width:0;height:0;overflow:hidden" xmlns=',1)
  for name,data in assets.items():
   for source in ['../assets/images/','./assets/images/','../assets/ui/','./assets/ui/','./assets/icons/']:
-   html=html.replace(source+name+'?v=36',data).replace(source+name+'"',data+'"');css=css.replace(source+name+'?v=36',data)
- html=re.sub(r'<link[^>]+(?:rel="manifest"|rel="apple-touch-icon"|rel="icon"|rel="preload"|rel="modulepreload")[^>]*>','',html);html=html.replace('<link rel="stylesheet" href="./src/style.css?v=36">','<style>'+css+'</style>')
- html=html.replace('<link rel="stylesheet" href="./src/typography.css?v=36">','');html=html.replace('<body>','<body>'+sprite)
+   html=html.replace(source+name+'?v=37',data).replace(source+name+'"',data+'"');css=css.replace(source+name+'?v=37',data)
+ html=re.sub(r'<link[^>]+(?:rel="manifest"|rel="apple-touch-icon"|rel="icon"|rel="preload"|rel="modulepreload")[^>]*>','',html);html=html.replace('<link rel="stylesheet" href="./src/style.css?v=37">','<style>'+css+'</style>')
+ html=html.replace('<link rel="stylesheet" href="./src/typography.css?v=37">','');html=html.replace('<body>','<body>'+sprite)
  src='\n'.join(re.sub(r'^import .*?;\n','',re.sub(r'^export\s+','', (root/f'src/{name}').read_text(),flags=re.M),flags=re.M) for name in ['badges.mjs','type-meta.mjs','type-art.mjs','typography.mjs','practice.mjs'])
  js=(root/'src/game.js').read_text();js=re.sub(r'^import .*?;\n','',js,flags=re.M)
  js=js.replace('const asset=name=>`./assets/ui/${name}.svg?v=${VERSION}`;',"const asset=name=>name==='type'?'':__ASSETS[name+'.svg'];").replace('const image=name=>`./assets/images/${name}?v=${VERSION}`;',"const image=name=>__ASSETS[name];").replace("if('serviceWorker'in navigator)","if(false)").replace('crypto.randomUUID()+crypto.randomUUID().replaceAll(\'-\',\'\')',"('local-test-nonce-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2))")
- base=html.replace('<script type="module" src="./src/game.js?v=36"></script>','<script type="module">const __ASSETS='+json.dumps(assets)+';'+src+'\n'+js+'</script>')
+ base=html.replace('<script type="module" src="./src/game.js?v=37"></script>','<script type="module">const __ASSETS='+json.dumps(assets)+';'+src+'\n'+js+'</script>')
  class Client:
   def __init__(self):self.cookie='';self.storage={}
   def call(self,body):

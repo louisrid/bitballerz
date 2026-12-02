@@ -1,12 +1,12 @@
-import {TYPE} from './type-meta.mjs?v=36';
-import {LETTER_ART} from './type-art.mjs?v=36';
+import {TYPE} from './type-meta.mjs?v=37';
+import {LETTER_ART} from './type-art.mjs?v=37';
 
 // Every visible label is the same original letter artwork. Inputs remain real
 // HTML inputs for keyboards, editing, accessibility, clipboard and validation.
 const NS='http://www.w3.org/2000/svg', HEIGHT=2170, TOP=-1710, PAD=80;
 const knownText=new Map(Object.entries(TYPE).map(([id,t])=>[t.text,{id,...t}]));
 const artInputs=new Map();
-let currentHref='./assets/ui/type.svg?v=36',observer=null;
+let currentHref='./assets/ui/type.svg?v=37',observer=null;
 const element=(tag,attrs={})=>{const node=document.createElementNS(NS,tag);for(const [key,v] of Object.entries(attrs))node.setAttribute(key,String(v));return node};
 const normalise={ '\u2018':"'",'\u2019':"'",'\u2013':'-','\u2014':'-','\u2212':'-','\u2026':'...','\u00b7':'.','\u00a0':' '};
 function letters(text,masked=false){
