@@ -39,8 +39,8 @@ html {
   min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: #4a9e00;
-  background-image: url('../assets/images/splash.webp');
+  background-color: #19d20a;
+  background-image: url('../assets/images/splash.webp?v=11');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
