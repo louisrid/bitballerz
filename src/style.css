@@ -20,7 +20,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #4a9e00;
-  background-image: url('../assets/images/splash.webp'), url('../assets/images/pitch-fallback.svg');
+  background-image: url('../assets/images/splash.webp');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -41,10 +41,7 @@ body {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .loading-group { display: flex; flex-direction: column; align-items: center; gap: 9px; }
-.loading-fallback { display: block; width: 192px; height: auto; overflow: visible; }
-.loading-official { display: none; color: #fff; font: 400 26px/1.1 var(--game-font); text-transform: lowercase; letter-spacing: .04em; transform: scaleX(1.12); -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
-.official-font-ready .loading-fallback { display: none; }
-.official-font-ready .loading-official { display: block; }
+.loading-fallback { display: block; width: 192px; height: 31px; flex: 0 0 31px; overflow: visible; }
 .loader { width: 124px; height: 15px; padding: 2px; border: 3px solid #000; background: #000; overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: #fff; animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }

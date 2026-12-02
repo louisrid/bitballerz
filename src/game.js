@@ -1,49 +1,76 @@
-// Use the official font when it is available to this device.
-if (document.fonts) {
-  document.fonts.load('400 26px "Name Smile"', 'loading...').then(faces => {
-    if (faces.length && faces.some(face => face.status === 'loaded')) {
-      document.documentElement.classList.add('official-font-ready');
-    }
-  }).catch(() => {});
-}
-// The loading screen stays visible until gameplay is added.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(console.error);
-}
-
+// Keep the splash mounted, and never switch its loading lettering after first paint.
 const refreshButton = document.getElementById('refresh-game');
 const entryURL = new URL('./', location.href);
+const version = document.querySelector('meta[name="bitballerz-version"]').content;
+const cacheName = 'bitballerz-v' + version;
 const currentURL = new URL(location.href);
-// Remove the one-time cache-busting marker from the visible URL after loading.
 if (currentURL.searchParams.has('refresh')) {
   currentURL.searchParams.delete('refresh');
   history.replaceState(null, '', currentURL.href);
+}
+let registrationPromise = Promise.resolve(null);
+if ('serviceWorker' in navigator) {
+  registrationPromise = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
+}
+const shell = [
+  './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
+  './manifest.webmanifest', './assets/images/splash.webp', './assets/images/pitch-fallback.svg',
+  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'
+];
+function freshURL(path, token) {
+  const url = new URL(path, entryURL);
+  url.searchParams.set('refresh', token);
+  return url;
+}
+async function fetchFresh(path, token) {
+  const response = await fetch(freshURL(path, token), { cache: 'no-store', credentials: 'same-origin' });
+  if (!response.ok) throw new Error('Unable to refresh ' + path);
+  return response;
 }
 refreshButton.addEventListener('click', async () => {
   if (refreshButton.disabled) return;
   refreshButton.disabled = true;
   refreshButton.setAttribute('aria-busy', 'true');
+  refreshButton.title = 'Refreshing game';
+  const token = Date.now().toString();
+  let navigating = false;
   try {
-    const freshURL = new URL(entryURL);
-    freshURL.searchParams.set('refresh', Date.now().toString());
-    // Confirm connectivity before removing the offline copy.
-    const response = await fetch(freshURL.href, { cache: 'no-store', credentials: 'same-origin' });
-    if (!response.ok) throw new Error('Server unavailable');
-    if ('serviceWorker' in navigator) {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.filter(reg => reg.scope === entryURL.href).map(reg => reg.unregister()));
+    const response = await fetchFresh('./', token);
+    const latestDoc = new DOMParser().parseFromString(await response.clone().text(), 'text/html');
+    const latestVersion = latestDoc.querySelector('meta[name="bitballerz-version"]')?.content;
+    if (!latestVersion || !latestDoc.querySelector('#game')) throw new Error('Invalid game response');
+    const registration = await registrationPromise;
+    if (registration) await registration.update().catch(() => {});
+    if (latestVersion !== version) {
+      // Only navigate for a genuine version change. Warm the new splash first.
+      const urls = [...latestDoc.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="image"], script[src]')]
+        .map(node => node.getAttribute('href') || node.getAttribute('src'))
+        .filter(Boolean).filter(path => new URL(path, entryURL).origin === entryURL.origin);
+      await Promise.allSettled(urls.map(path => fetch(new URL(path, entryURL), {cache: 'reload'})));
+      navigating = true;
+      location.replace(freshURL('./', token).href);
+      return;
     }
+    // Revalidate and refresh the offline shell without deleting the active cache,
+    // unregistering the worker, reloading the document or interrupting animation.
     if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter(key => key.startsWith('bitballerz-')).map(key => caches.delete(key)));
+      const updates = await Promise.all(shell.map(async path => {
+        const fresh = path === './' ? response.clone() : await fetchFresh(path, token);
+        return [new URL(path, entryURL).href, fresh];
+      }));
+      const cache = await caches.open(cacheName);
+      await Promise.all(updates.map(([url, fresh]) => cache.put(url, fresh)));
     }
-    // Keep localStorage, IndexedDB, account sessions and other site data intact.
-    location.replace(freshURL.href);
+    refreshButton.title = 'Game is up to date';
+    refreshButton.setAttribute('aria-label', 'Refresh game to latest version');
   } catch (error) {
     refreshButton.title = 'Refresh unavailable. Check your internet connection.';
     refreshButton.setAttribute('aria-label', refreshButton.title);
-    refreshButton.disabled = false;
-    refreshButton.removeAttribute('aria-busy');
     console.warn('Game refresh failed', error);
+  } finally {
+    if (!navigating) {
+      refreshButton.disabled = false;
+      refreshButton.removeAttribute('aria-busy');
+    }
   }
 });
