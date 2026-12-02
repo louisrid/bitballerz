@@ -1,6 +1,6 @@
 # bitballerz
 
-A lightweight iPhone football game PWA. Currently displays the pitch splash screen and a looping loading bar.
+A lightweight iPhone football game PWA. Currently displays a looping loading bar and a portrait pitch splash screen.
 
 ## Structure
 
@@ -9,6 +9,8 @@ A lightweight iPhone football game PWA. Currently displays the pitch splash scre
 - `assets/` - icons and images
 - `manifest.webmanifest` - home screen installation
 - `sw.js` - offline support
+
+The original splash image and PNG icons belong at the paths specified in the manifest and stylesheet. A vector pitch fallback is included until those files are uploaded.
 
 ## Run locally
 
