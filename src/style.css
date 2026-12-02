@@ -10,11 +10,8 @@
   --game-font: "Name Smile", monospace;
   --ink: #000;
   --paper: #fff;
-  --yellow: #ffe600;
   --pitch: #19d20a;
   --frame: 2px;
-  --menu-frame: 3px;
-  --menu-border: var(--menu-frame) solid var(--ink);
   --radius: 1px;
   --border: var(--frame) solid var(--ink);
   --header-inset: 12px;
@@ -37,7 +34,7 @@ html {
   min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.webp?v=19') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.webp?v=20') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; -webkit-text-stroke: inherit; paint-order: inherit; }
@@ -52,7 +49,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
   place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=19'); }
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=20'); }
 
 /* Header is positioned relative to the game frame, not the desktop window. */
 .game-header {
@@ -70,12 +67,10 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
 }
 .game-wordmark { width: min(145px, 58%); flex: 0 1 auto; }
 .game-wordmark img { width: 100%; height: auto; }
+/* Unboxed white controls and a single monochrome dropdown. */
 .icon-button, .game-button {
   display: grid;
   place-items: center;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--yellow);
   box-shadow: none;
   color: var(--paper);
 }
@@ -85,43 +80,53 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
   flex: 0 0 var(--icon-size);
   padding: 0;
   margin-left: auto;
-  border: var(--menu-border);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   pointer-events: auto;
 }
-.icon-button img { width: 24px; height: 24px; }
+.icon-button img { width: 30px; height: 30px; }
 .icon-button[aria-expanded="false"] .menu-close-icon,
 .icon-button[aria-expanded="true"] .menu-open-icon { display: none; }
-.icon-button[aria-expanded="true"] { background: var(--yellow); }
-
-/* One flat dropdown surface with clean, equally spaced rows. */
+.icon-button:active img { opacity: .76; }
+.icon-button:focus-visible { outline: 2px solid #fff; outline-offset: 0; }
 .game-menu {
   position: absolute;
-  top: calc(100% + 5px);
+  top: calc(100% + 4px);
   right: 0;
-  width: min(176px, 100%);
-  border: var(--menu-border);
-  border-radius: var(--radius);
-  background: var(--yellow);
+  width: min(168px, 100%);
+  border: 2px solid #000;
+  border-radius: 1px;
+  background: #111;
   overflow: hidden;
   pointer-events: auto;
 }
 .menu-item {
   width: 100%;
-  height: 46px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 0;
   background: transparent;
   text-align: left;
 }
-.menu-item + .menu-item { border-top: 2px solid var(--ink); }
+.menu-item + .menu-item { border-top: 1px solid #555; }
 .menu-item-icon { width: 22px; height: 22px; flex: 0 0 22px; }
 .menu-item-label { width: auto; height: 18px; max-width: calc(100% - 32px); object-fit: contain; object-position: left center; }
-.menu-item:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.menu-item:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.menu-item:active { background: #303030; }
 .menu-item[aria-busy="true"] .menu-item-icon { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (hover: hover) { .menu-item:hover { background: #292929; } }
+.game-button {
+  border: var(--border);
+  border-radius: var(--radius);
+  background: #111;
+}
+.game-button:active { background: #303030; }
+@media (hover: hover) { .game-button:hover { background: #292929; } }
 
 /* Shared game buttons and loading bar use the same frame weight. */
 .home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
@@ -130,10 +135,6 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
 .button-word { width: auto; max-width: 100%; height: 25px; object-fit: contain; }
 .back-button .button-word { height: 22px; }
 .soon-word { width: min(210px, 86%); height: auto; }
-.icon-button:active, .game-button:active, .menu-item:active { background: #e6ce00; }
-@media (hover: hover) {
-  .icon-button:hover, .game-button:hover, .menu-item:hover { background: #fff24b; }
-}
 .loading-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; }
 .loading-text { width: min(192px, 88%); height: 31px; flex: 0 0 31px; object-fit: contain; }
 .loader {
@@ -166,13 +167,13 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
     transform: translateX(-50%);
     padding: 0;
     overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.webp?v=19') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.webp?v=20') center / cover no-repeat;
   }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=19'); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=20'); }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
 @media (max-height: 400px) {
   .game-header { --header-inset: 8px; gap: 5px; }
-  .icon-button { --icon-size: 38px; }
-  .game-menu { width: min(176px, 100%); }
+  .game-header { --icon-size: 38px; }
+  .game-menu { width: min(168px, 100%); }
 }
