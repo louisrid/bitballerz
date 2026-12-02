@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="bitballerz-version" content="21">
+  <meta name="bitballerz-version" content="22">
   <meta name="theme-color" content="#19d20a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,50 +12,50 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
   <link rel="icon" href="./assets/icons/icon-192.png">
-  <link rel="preload" as="image" href="./assets/images/splash.webp?v=21" fetchpriority="high">
-  <link rel="preload" as="image" href="./assets/images/home.webp?v=21">
-  <link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/loading.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/play.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/back.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/coming-soon.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/refresh-label.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/close-label.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/menu-icon.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/close-icon.svg?v=21">
-  <link rel="preload" as="image" href="./assets/ui/refresh-icon.svg?v=21">
-  <style>html{background:#19d20a url("./assets/images/splash.webp?v=21") center/cover no-repeat;min-height:100%;min-height:100vh;min-height:100lvh;margin:0}body{margin:0}@media (hover:hover) and (pointer:fine),(min-width:900px) and (min-aspect-ratio:1/1){html{background:#242424}.splash{position:fixed;top:0;bottom:0;left:50%;width:min(100%,calc(100vh * 9 / 19.5));width:min(100%,calc(100dvh * 9 / 19.5));transform:translateX(-50%);background:#19d20a url("./assets/images/splash.webp?v=21") center/cover no-repeat}}</style>
-  <link rel="stylesheet" href="./src/style.css?v=21">
+  <link rel="preload" as="image" href="./assets/images/splash.webp?v=22" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/images/home.webp?v=22">
+  <link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/loading.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/play.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/back.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/coming-soon.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/refresh-label.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/close-label.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/menu-icon.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/close-icon.svg?v=22">
+  <link rel="preload" as="image" href="./assets/ui/refresh-icon.svg?v=22">
+  <style>html{background:#19d20a url("./assets/images/splash.webp?v=22") center/cover no-repeat;min-height:100%;min-height:100vh;min-height:100lvh;margin:0}body{margin:0}@media (hover:hover) and (pointer:fine),(min-width:900px) and (min-aspect-ratio:1/1){html{background:#242424}.splash{position:fixed;top:0;bottom:0;left:50%;width:min(100%,calc(100vh * 9 / 19.5));width:min(100%,calc(100dvh * 9 / 19.5));transform:translateX(-50%);background:#19d20a url("./assets/images/splash.webp?v=22") center/cover no-repeat}}</style>
+  <link rel="stylesheet" href="./src/style.css?v=22">
 </head>
 <body>
   <main id="game" class="splash" aria-label="bitballerz loading screen">
     <header class="game-header">
-      <div class="game-wordmark" role="img" aria-label="bitballerz"><img src="./assets/ui/wordmark.svg?v=21" alt="" draggable="false"></div>
+      <div class="game-wordmark" role="img" aria-label="bitballerz"><img src="./assets/ui/wordmark.svg?v=22" alt="" draggable="false"></div>
       <button id="menu-button" class="icon-button" type="button" aria-label="menu" aria-expanded="false" aria-controls="game-menu" hidden>
-        <img class="menu-open-icon" src="./assets/ui/menu-icon.svg?v=21" alt="" draggable="false">
-        <img class="menu-close-icon" src="./assets/ui/close-icon.svg?v=21" alt="" draggable="false">
+        <img class="menu-open-icon" src="./assets/ui/menu-icon.svg?v=22" alt="" draggable="false">
+        <img class="menu-close-icon" src="./assets/ui/close-icon.svg?v=22" alt="" draggable="false">
       </button>
       <section id="game-menu" class="game-menu" aria-label="menu" hidden>
         <button id="refresh-game" class="menu-item" type="button" aria-label="refresh game">
-          <img class="menu-item-icon" src="./assets/ui/refresh-icon.svg?v=21" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/refresh-label.svg?v=21" alt="" draggable="false">
+          <img class="menu-item-icon" src="./assets/ui/refresh-icon.svg?v=22" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/refresh-label.svg?v=22" alt="" draggable="false">
         </button>
         <button id="close-menu" class="menu-item" type="button" aria-label="close">
-          <img class="menu-item-icon" src="./assets/ui/close-icon.svg?v=21" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/close-label.svg?v=21" alt="" draggable="false">
+          <img class="menu-item-icon" src="./assets/ui/close-icon.svg?v=22" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/close-label.svg?v=22" alt="" draggable="false">
         </button>
       </section>
     </header>
     <div id="loading-screen" class="loading-group">
-      <img class="loading-text" src="./assets/ui/loading.svg?v=21" alt="loading..." draggable="false">
+      <img class="loading-text" src="./assets/ui/loading.svg?v=22" alt="loading..." draggable="false">
       <div class="loader" role="progressbar" aria-label="loading"><span class="loader-fill"></span></div>
     </div>
     <section id="home-screen" class="home-screen" aria-label="home" hidden>
-      <button id="play-button" class="game-button play-button" type="button" aria-label="play"><img class="button-word" src="./assets/ui/play.svg?v=21" alt="" draggable="false"></button>
+      <button id="play-button" class="game-button play-button" type="button" aria-label="play"><img class="button-word" src="./assets/ui/play.svg?v=22" alt="" draggable="false"></button>
     </section>
     <section id="match-screen" class="home-screen" aria-label="match" hidden>
-      <img class="soon-word" src="./assets/ui/coming-soon.svg?v=21" alt="coming soon" draggable="false">
-      <button id="back-button" class="game-button back-button" type="button" aria-label="back"><img class="button-word" src="./assets/ui/back.svg?v=21" alt="" draggable="false"></button>
+      <img class="soon-word" src="./assets/ui/coming-soon.svg?v=22" alt="coming soon" draggable="false">
+      <button id="back-button" class="game-button back-button" type="button" aria-label="back"><img class="button-word" src="./assets/ui/back.svg?v=22" alt="" draggable="false"></button>
     </section>
   </main>
-  <script defer src="./src/game.js?v=21"></script>
+  <script defer src="./src/game.js?v=22"></script>
 </body>
 </html>

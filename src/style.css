@@ -1,4 +1,4 @@
-/* A single design system for every game control. No raster UI assets. */
+/* Shared proportional design tokens; visible outlines scale with glyph face size. */
 @font-face {
   font-family: "Name Smile";
   src: local("Name Smile"), local("Name Smile Regular");
@@ -11,8 +11,9 @@
   --ink: #000;
   --paper: #fff;
   --pitch: #19d20a;
-  /* Scale visible edge weight against the face height of each control. */
   --outline-ratio: .095;
+  --label-box-ratio: 1.25;
+  --icon-face-ratio: .6;
   --radius: 1px;
   --header-inset: 12px;
   --icon-size: 44px;
@@ -21,166 +22,104 @@
   font-synthesis: none;
   text-transform: lowercase;
   color: var(--paper);
-  -webkit-text-stroke: calc(2em * var(--outline-ratio)) var(--ink);
+  -webkit-text-stroke: .19em var(--ink);
   paint-order: stroke fill;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-  min-height: 100vh;
-  min-height: 100lvh;
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.webp?v=21') center / cover no-repeat;
+  margin: 0; width: 100%; min-height: 100%; min-height: 100vh; min-height: 100lvh;
+  overflow: hidden; overscroll-behavior: none;
+  background: var(--pitch) url('../assets/images/splash.webp?v=22') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
-button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; -webkit-text-stroke: inherit; paint-order: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; -webkit-text-stroke: .19em var(--ink); paint-order: inherit; }
 button { appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; margin: 0; }
 button:focus-visible { outline: max(1px, calc(1em * var(--outline-ratio))) solid #fff; outline-offset: 3px; }
 button:disabled { cursor: default; }
 img { display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .splash {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  position: fixed; inset: 0; display: grid; place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=21'); }
-
-/* Header is positioned relative to the game frame, not the desktop window. */
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=22'); }
 .game-header {
-  position: absolute;
-  z-index: 10;
+  position: absolute; z-index: 10;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
   left: calc(env(safe-area-inset-left, 0px) + var(--header-inset));
   right: calc(env(safe-area-inset-right, 0px) + var(--header-inset));
-  height: var(--icon-size);
-  --toolbar-glyph: calc(var(--icon-size) * .682);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
+  height: var(--icon-size); --toolbar-glyph: 30px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  pointer-events: none; container-type: inline-size;
 }
 .game-wordmark { width: min(145px, 58%); flex: 0 1 auto; }
 .game-wordmark img { width: 100%; height: auto; }
-/* Unboxed white controls and a single monochrome dropdown. */
-.icon-button, .game-button {
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-  color: var(--paper);
-}
+.icon-button, .game-button { display: grid; place-items: center; color: var(--paper); }
 .icon-button {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  flex: 0 0 var(--icon-size);
-  font-size: var(--toolbar-glyph);
-  padding: 0;
-  margin-left: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  pointer-events: auto;
+  width: var(--icon-size); height: var(--icon-size); flex: 0 0 var(--icon-size);
+  font-size: var(--toolbar-glyph); padding: 0; margin-left: auto;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; pointer-events: auto;
 }
 .icon-button img { width: 1em; height: 1em; }
 .icon-button[aria-expanded="false"] .menu-close-icon,
 .icon-button[aria-expanded="true"] .menu-open-icon { display: none; }
 .icon-button:active img { opacity: .76; }
 .icon-button:focus-visible { outline-offset: 0; }
+/* Inset outline avoids integer rounding of fractional CSS border widths. */
+.game-menu, .game-button, .loader {
+  --edge: max(1px, calc(var(--face-size) * var(--outline-ratio)));
+  border: 0; border-radius: var(--radius);
+  box-shadow: inset 0 0 0 var(--edge) var(--ink);
+}
 .game-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  width: min(168px, 100%);
+  position: absolute; top: calc(100% + 4px); right: 0; width: min(188px, 100%);
   --face-size: 14px;
-  --row-icon-size: calc(var(--face-size) * 1.57);
-  border: max(1px, calc(var(--face-size) * var(--outline-ratio))) solid var(--ink);
-  border-radius: var(--radius);
-  background: #111;
-  overflow: hidden;
-  pointer-events: auto;
+  --row-icon-size: calc(var(--face-size) / var(--icon-face-ratio));
+  padding: var(--edge); background: #111; overflow: hidden; pointer-events: auto;
+}
+@supports (width: 1cqw) {
+  .game-menu { --face-size: clamp(8px, calc((min(188px, 100cqw) - 38px) / 10.3), 14px); }
 }
 .menu-item {
-  width: 100%;
-  min-height: 44px;
-  font-size: var(--face-size);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  text-align: left;
+  width: 100%; min-height: 44px; font-size: var(--face-size);
+  display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  border: 0; background: transparent; text-align: left; position: relative;
 }
-.menu-item + .menu-item { border-top: max(1px, calc(var(--face-size) * var(--outline-ratio) * .72)) solid #555; }
+.menu-item + .menu-item::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0;
+  height: max(1px, calc(var(--face-size) * var(--outline-ratio) * .72)); background: #555;
+}
 .menu-item-icon { width: var(--row-icon-size); height: var(--row-icon-size); flex: 0 0 var(--row-icon-size); }
-.menu-item-label { width: auto; height: calc(var(--face-size) * 1.34); max-width: calc(100% - var(--row-icon-size) - 10px); object-fit: contain; object-position: left center; }
+.menu-item-label { width: auto; height: calc(var(--face-size) * var(--label-box-ratio)); max-width: calc(100% - var(--row-icon-size) - 10px); object-fit: contain; object-position: left center; }
 .menu-item:focus-visible { outline-offset: -3px; }
-.menu-item:active { background: #303030; }
+.menu-item:active, .game-button:active { background: #303030; }
 .menu-item[aria-busy="true"] .menu-item-icon { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (hover: hover) { .menu-item:hover { background: #292929; } }
-.game-button {
-  --face-size: 17px;
-  font-size: var(--face-size);
-  border: max(1px, calc(var(--face-size) * var(--outline-ratio))) solid var(--ink);
-  border-radius: var(--radius);
-  background: #111;
-}
-.game-button:active { background: #303030; }
-@media (hover: hover) { .game-button:hover { background: #292929; } }
-
-/* Shared game buttons and loading bar use the same frame weight. */
+@media (hover: hover) { .menu-item:hover, .game-button:hover { background: #292929; } }
 .home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.game-button { width: min(156px, 80%); min-height: 48px; padding: 8px 14px; }
+.game-button { --face-size: 17px; font-size: var(--face-size); width: min(156px, 80%); min-height: 48px; padding: 8px 14px; background: #111; }
 .play-button { --face-size: 20px; width: min(178px, 82%); min-height: 58px; }
-.button-word { width: auto; max-width: 100%; height: calc(var(--face-size) * 1.29); object-fit: contain; }
+.button-word { width: auto; max-width: 100%; height: calc(var(--face-size) * var(--label-box-ratio)); object-fit: contain; }
 .soon-word { width: min(210px, 86%); height: auto; }
 .loading-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; }
-.loading-text { width: min(192px, 88%); height: 31px; flex: 0 0 31px; object-fit: contain; }
-.loader {
-  width: min(124px, 70%);
-  --face-size: 15px;
-  height: var(--face-size);
-  border: max(1px, calc(var(--face-size) * var(--outline-ratio))) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--ink);
-  padding: 1px;
-  overflow: hidden;
-}
+.loading-text { --face-size: 20px; width: auto; max-width: min(192px, 88%); height: calc(var(--face-size) * var(--label-box-ratio)); object-fit: contain; }
+.loader { --face-size: 15px; width: min(124px, 70%); height: var(--face-size); padding: calc(var(--edge) + 1px); background: var(--ink); overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: var(--paper); animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }
 @media (prefers-reduced-motion: reduce) {
   .loader-fill { animation: none; transform: translateX(69%); }
   .menu-item[aria-busy="true"] .menu-item-icon { animation: none; }
 }
-
-/* Desktop is a centred, portrait mobile viewport. */
+/* Desktop stays inside a centred portrait viewport. */
 @media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
   html, html[data-screen="home"], html[data-screen="match"] { background: #242424; }
   .splash {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    right: auto;
-    width: min(100%, calc(100vh * 9 / 19.5));
-    width: min(100%, calc(100dvh * 9 / 19.5));
-    transform: translateX(-50%);
-    padding: 0;
-    overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.webp?v=21') center / cover no-repeat;
+    position: fixed; top: 0; bottom: 0; left: 50%; right: auto;
+    width: min(100%, calc(100vh * 9 / 19.5)); width: min(100%, calc(100dvh * 9 / 19.5));
+    transform: translateX(-50%); padding: 0; overflow: hidden;
+    background: var(--pitch) url('../assets/images/splash.webp?v=22') center / cover no-repeat;
   }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=21'); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=22'); }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
-@media (max-height: 400px) {
-  .game-header { --header-inset: 8px; gap: 5px; }
-  .game-header { --icon-size: 38px; }
-  .game-menu { width: min(168px, 100%); }
-}
+@media (max-height: 400px) { .game-header { --header-inset: 8px; --toolbar-glyph: 26px; gap: 5px; } }
