@@ -1,3 +1,13 @@
+/* Official typeface. Local use only until a web-distribution licence is available. */
+@font-face {
+  font-family: "Name Smile";
+  src: local("Name Smile"), local("Name Smile Regular");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --game-font: "Name Smile", monospace; font-family: var(--game-font); }
+button, input, select, textarea { font: inherit; }
 * { box-sizing: border-box; }
 /* Paint the entire browser canvas, including iOS safe areas and any
    viewport space exposed as Safari's toolbars expand or collapse. */
@@ -31,7 +41,10 @@ body {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .loading-group { display: flex; flex-direction: column; align-items: center; gap: 9px; }
-.loading-text { display: block; width: 144px; height: auto; overflow: visible; }
+.loading-fallback { display: block; width: 168px; height: auto; overflow: visible; }
+.loading-official { display: none; color: #fff; font: 400 26px/1.1 var(--game-font); text-transform: lowercase; letter-spacing: .04em; transform: scaleX(1.12); -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+.official-font-ready .loading-fallback { display: none; }
+.official-font-ready .loading-official { display: block; }
 .loader { width: 124px; height: 15px; padding: 2px; border: 3px solid #000; background: #000; overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: #fff; animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }

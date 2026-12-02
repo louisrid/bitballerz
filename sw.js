@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v6';
-const CORE = ['./', './index.html', './src/style.css?v=6', './src/game.js?v=6', './manifest.webmanifest', './assets/images/pitch-fallback.svg'];
+const CACHE = 'bitballerz-v7';
+const CORE = ['./', './index.html', './src/style.css?v=7', './src/game.js?v=7', './manifest.webmanifest', './assets/images/pitch-fallback.svg'];
 const OPTIONAL = ['./assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/images/splash.webp'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
