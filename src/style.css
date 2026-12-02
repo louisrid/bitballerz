@@ -1,9 +1,9 @@
-/* Clean arcade controls: thick, black frames on pure white faces. */
+/* Outlined white arcade lettering and icons, without visible control boxes. */
 @font-face { font-family: "Name Smile"; src: local("Name Smile"), local("Name Smile Regular"); font-style: normal; font-weight: 400; font-display: swap; }
 :root {
   --game-font: "Name Smile", monospace;
   --ink: #000; --paper: #fff; --pitch: #65ed00;
-  --frame-ratio: .20; --radius: 1px; --header-inset: 12px; --icon-size: 44px;
+  --outline-ratio: .15; --header-inset: 12px; --icon-size: 44px;
   font-family: var(--game-font); font-weight: 400; font-synthesis: none; text-transform: lowercase;
   color: var(--paper); -webkit-text-stroke: .30em var(--ink); paint-order: stroke fill;
 }
@@ -12,7 +12,7 @@
 html {
   margin: 0; width: 100%; min-height: 100%; min-height: 100vh; min-height: 100lvh;
   overflow: hidden; overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=23') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=24') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; }
@@ -24,7 +24,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
   position: fixed; inset: 0; display: grid; place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.svg?v=23'); }
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.svg?v=24'); }
 .game-header {
   position: absolute; z-index: 10;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -35,49 +35,51 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
 }
 .game-wordmark { width: min(150px, 58%); flex: 0 1 auto; }
 .game-wordmark img { width: 100%; height: auto; }
-/* Every white surface has a visible, size-proportional black frame. */
-.icon-button, .game-menu, .game-button, .loader {
-  --edge: max(3px, calc(var(--face-size) * var(--frame-ratio)));
-  border: var(--edge) solid var(--ink); border-radius: var(--radius); background: var(--paper);
-  box-shadow: none;
+/* Invisible hit targets; only the outlined artwork is visible. */
+.icon-button, .game-button, .menu-item {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--paper); padding: 0; -webkit-text-stroke: 0;
 }
-.icon-button, .game-button { display: grid; place-items: center; color: var(--ink); -webkit-text-stroke: 0; }
+.icon-button, .game-button { display: grid; place-items: center; }
 .icon-button {
-  --face-size: 18px; width: var(--icon-size); height: var(--icon-size); flex: 0 0 var(--icon-size);
-  padding: 0; margin-left: auto; pointer-events: auto;
+  width: var(--icon-size); height: var(--icon-size); flex: 0 0 var(--icon-size);
+  margin-left: auto; pointer-events: auto;
 }
-.icon-button img { width: 26px; height: 26px; }
+.icon-button img { width: 32px; height: 32px; }
 .icon-button[aria-expanded="false"] .menu-close-icon,
 .icon-button[aria-expanded="true"] .menu-open-icon { display: none; }
 .game-menu {
-  position: absolute; top: calc(100% + 5px); right: 0; width: min(210px, 100%);
-  --face-size: 15px; --row-icon-size: calc(var(--face-size) * 1.6);
-  overflow: hidden; pointer-events: auto;
+  position: absolute; top: calc(100% + 3px); right: 0; width: min(222px, 100%);
+  --face-size: 16px; --row-icon-size: 30px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  border: 0; background: transparent; box-shadow: none; pointer-events: auto;
 }
 @supports (width: 1cqw) {
-  .game-menu { --face-size: clamp(9px, calc((min(210px, 100cqw) - 42px) / 10.6), 15px); }
+  .game-menu {
+    --face-size: clamp(9px, calc((min(222px, 100cqw) - 48px) / 8.8), 16px);
+    --row-icon-size: calc(var(--face-size) * 1.875);
+  }
 }
 .menu-item {
-  width: 100%; min-height: 48px; font-size: var(--face-size); color: var(--ink); -webkit-text-stroke: 0;
-  display: flex; align-items: center; gap: 10px; padding: 0 10px;
-  border: 0; background: var(--paper); text-align: left;
+  width: 100%; min-height: 44px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 0 6px; text-align: right;
 }
-.menu-item + .menu-item { border-top: var(--edge) solid var(--ink); }
 .menu-item-icon { width: var(--row-icon-size); height: var(--row-icon-size); flex: 0 0 var(--row-icon-size); }
-.menu-item-label { width: auto; height: calc(var(--face-size) * 1.1); max-width: calc(100% - var(--row-icon-size) - 10px); object-fit: contain; object-position: left center; }
-.menu-item:focus-visible { outline-offset: -4px; }
-.icon-button:active, .menu-item:active, .game-button:active { background: #dedede; }
-@media (hover: hover) { .icon-button:hover, .menu-item:hover, .game-button:hover { background: #f0f0f0; } }
+.menu-item-label { width: auto; height: calc(var(--face-size) * 1.4); max-width: calc(100% - var(--row-icon-size) - 8px); object-fit: contain; object-position: right center; }
+.menu-item:focus-visible { outline-offset: 0; }
+.icon-button:active img, .menu-item:active img, .game-button:active img { opacity: .72; }
+@media (hover: hover) { .icon-button:hover img, .menu-item:hover img, .game-button:hover img { opacity: .88; } }
 .menu-item[aria-busy="true"] .menu-item-icon { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.game-button { --face-size: 18px; font-size: var(--face-size); width: min(156px, 80%); min-height: 50px; padding: 8px 12px; }
-.play-button { --face-size: 22px; width: min(180px, 82%); min-height: 62px; }
-.button-word { width: auto; max-width: 100%; height: calc(var(--face-size) * 1.1); object-fit: contain; }
+.game-button { --face-size: 19px; font-size: var(--face-size); width: min(156px, 80%); min-height: 50px; padding: 6px 10px; }
+.play-button { --face-size: 28px; width: min(200px, 86%); min-height: 62px; }
+.button-word { width: auto; max-width: 100%; height: calc(var(--face-size) * 1.4); object-fit: contain; }
 .soon-word { width: min(225px, 86%); height: auto; }
 .loading-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; }
 .loading-text { width: min(205px, 88%); height: auto; }
-.loader { --face-size: 17px; width: min(124px, 70%); height: var(--face-size); padding: 1px; background: var(--ink); overflow: hidden; }
+.loader { width: min(124px, 70%); height: 15px; border: 3px solid var(--ink); padding: 0; border-radius: 0; background: var(--ink); overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: var(--paper); animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -91,9 +93,9 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
     position: fixed; top: 0; bottom: 0; left: 50%; right: auto;
     width: min(100%, calc(100vh * 9 / 19.5)); width: min(100%, calc(100dvh * 9 / 19.5));
     transform: translateX(-50%); padding: 0; overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.svg?v=23') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.svg?v=24') center / cover no-repeat;
   }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.svg?v=23'); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.svg?v=24'); }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
-@media (max-height: 400px) { .game-header { --header-inset: 8px; --icon-size: 40px; gap: 5px; } .icon-button img { width: 24px; height: 24px; } }
+@media (max-height: 400px) { .game-header { --header-inset: 8px; --icon-size: 40px; gap: 5px; } .icon-button img { width: 28px; height: 28px; } }
