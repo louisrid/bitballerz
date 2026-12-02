@@ -14,7 +14,7 @@ if ('serviceWorker' in navigator) {
 }
 const shell = [
   './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
-  './manifest.webmanifest', './assets/images/splash.svg?v=' + version, './assets/images/pitch-fallback.svg',
+  './manifest.webmanifest', './assets/images/splash.svg?v=' + version, './assets/images/guide.webp?v=' + version, './assets/images/speech-bubble.webp?v=' + version, './assets/images/pitch-fallback.svg',
   './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
   './assets/ui/wordmark.svg?v=' + version, './assets/ui/loading.svg?v=' + version, './assets/ui/back.svg?v=' + version, './assets/ui/coming-soon.svg?v=' + version, './assets/ui/refresh-label.svg?v=' + version, './assets/ui/close-label.svg?v=' + version, './assets/ui/menu-icon.svg?v=' + version, './assets/ui/close-icon.svg?v=' + version, './assets/ui/refresh-icon.svg?v=' + version
 ];

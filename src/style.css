@@ -12,7 +12,7 @@
 html {
   margin: 0; width: 100%; min-height: 100%; min-height: 100vh; min-height: 100lvh;
   overflow: hidden; overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=27') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; }
@@ -28,7 +28,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
 /* Same angled pitch throughout. Only the loading background is filtered. */
 html[data-screen="loading"] .splash::before {
   content: ""; position: absolute; inset: -20px; z-index: -1; pointer-events: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=27') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
   filter: blur(5.7px);
 }
 .game-header {
@@ -91,6 +91,44 @@ html[data-screen="loading"] .splash::before {
   .loader-fill { animation: none; transform: translateX(69%); }
   .menu-item[aria-busy="true"] .menu-item-icon { animation: none; }
 }
+/* Character entrance begins only when the loading screen is hidden. */
+#home-screen {
+  position: absolute; inset: 0; display: block; pointer-events: none;
+}
+.welcome-scene {
+  position: absolute; left: 0; right: 0;
+  bottom: max(12%, calc(env(safe-area-inset-bottom, 0px) + 20px));
+  height: min(43%, 380px);
+}
+.welcome-guide {
+  position: absolute; left: 4%; bottom: 0; width: auto;
+  height: 100%; max-width: 61%; object-fit: contain; object-position: left bottom;
+  animation: guide-enter .7s cubic-bezier(.18,.72,.24,1) both;
+}
+.welcome-dialogue {
+  position: absolute; right: 4%; top: 0; width: min(56%, 232px, 27vh);
+  aspect-ratio: 704 / 546;
+  animation: bubble-enter .32s ease-out .55s both;
+}
+.welcome-bubble {
+  width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1);
+}
+.welcome-dialogue-text {
+  position: absolute; inset: 12% 10% 30%;
+  display: grid; place-items: center; color: var(--ink);
+  text-align: center; font-size: clamp(13px, 3.8vw, 18px);
+  font-weight: 700; -webkit-text-stroke: 0;
+}
+@keyframes guide-enter { from { transform: translateX(-125%); } to { transform: translateX(0); } }
+@keyframes bubble-enter {
+  from { opacity: 0; transform: translateY(-72%) scale(.94); }
+  to { opacity: 1; transform: translateY(-84%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-guide { animation: none; }
+  .welcome-dialogue { animation: none; transform: translateY(-84%); }
+}
+
 /* Desktop stays inside a centred portrait viewport. */
 @media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
   html, html[data-screen="home"], html[data-screen="match"] { background: #000000; }
@@ -98,7 +136,7 @@ html[data-screen="loading"] .splash::before {
     position: fixed; top: 0; bottom: 0; left: 50%; right: auto;
     width: min(100%, calc(100vh * 9 / 19.5)); width: min(100%, calc(100dvh * 9 / 19.5));
     transform: translateX(-50%); padding: 0; overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.svg?v=27') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
   }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
