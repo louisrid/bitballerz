@@ -16,7 +16,7 @@ const shell = [
   './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
   './manifest.webmanifest', './assets/images/splash.svg?v=' + version, './assets/images/pitch-fallback.svg',
   './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
-  './assets/ui/wordmark.svg?v=' + version, './assets/ui/loading.svg?v=' + version, './assets/ui/play.svg?v=' + version, './assets/ui/back.svg?v=' + version, './assets/ui/coming-soon.svg?v=' + version, './assets/ui/refresh-label.svg?v=' + version, './assets/ui/close-label.svg?v=' + version, './assets/ui/menu-icon.svg?v=' + version, './assets/ui/close-icon.svg?v=' + version, './assets/ui/refresh-icon.svg?v=' + version
+  './assets/ui/wordmark.svg?v=' + version, './assets/ui/loading.svg?v=' + version, './assets/ui/back.svg?v=' + version, './assets/ui/coming-soon.svg?v=' + version, './assets/ui/refresh-label.svg?v=' + version, './assets/ui/close-label.svg?v=' + version, './assets/ui/menu-icon.svg?v=' + version, './assets/ui/close-icon.svg?v=' + version, './assets/ui/refresh-icon.svg?v=' + version
 ];
 function freshURL(path, token) {
   const url = new URL(path, entryURL);
@@ -82,7 +82,6 @@ const home = document.getElementById('home-screen');
 const match = document.getElementById('match-screen');
 const menuButton = document.getElementById('menu-button');
 const menu = document.getElementById('game-menu');
-const play = document.getElementById('play-button');
 const back = document.getElementById('back-button');
 const closeMenu = document.getElementById('close-menu');
 let currentScreen = 'loading';
@@ -105,11 +104,10 @@ document.addEventListener('pointerdown', event => {
   if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
 });
 closeMenu.addEventListener('click', () => { setMenu(false); menuButton.focus(); });
-play.addEventListener('click', () => showScreen('match'));
 back.addEventListener('click', () => showScreen('home'));
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !menu.hidden) { setMenu(false); menuButton.focus(); }
   else if (event.key === 'Escape' && currentScreen === 'match') showScreen('home');
 });
 showScreen('loading');
-setTimeout(() => showScreen('home'), 2000);
+setTimeout(() => showScreen('home'), 4600);
