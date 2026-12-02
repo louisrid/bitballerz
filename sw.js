@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v7';
-const CORE = ['./', './index.html', './src/style.css?v=7', './src/game.js?v=7', './manifest.webmanifest', './assets/images/pitch-fallback.svg'];
+const CACHE = 'bitballerz-v8';
+const CORE = ['./', './index.html', './src/style.css?v=8', './src/game.js?v=8', './manifest.webmanifest', './assets/images/pitch-fallback.svg'];
 const OPTIONAL = ['./assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/images/splash.webp'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -14,6 +14,10 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (new URL(event.request.url).searchParams.has('refresh')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
