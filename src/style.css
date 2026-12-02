@@ -40,7 +40,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #19d20a;
-  background-image: url('../assets/images/splash.webp?v=13');
+  background-image: url('../assets/images/splash.webp?v=14');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -77,3 +77,35 @@ body {
 /* Compact brand mark, aligned with the refresh control. */
 .game-wordmark { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); height: 48px; width: min(145px, 50vw); display: flex; align-items: center; pointer-events: none; }
 .game-wordmark svg { display: block; width: 100%; height: auto; overflow: visible; -webkit-text-stroke: 0; }
+
+/* Desktop presents the same portrait game as the iPhone, rather than stretching it. */
+@media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  html { background: #242424; }
+  .splash {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    right: auto;
+    width: min(100%, calc(100vh * 9 / 19.5));
+    width: min(100%, calc(100dvh * 9 / 19.5));
+    transform: translateX(-50%);
+    padding: 0;
+    overflow: hidden;
+    background: #19d20a url('../assets/images/splash.webp?v=14') center / cover no-repeat;
+  }
+  .game-wordmark {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: min(145px, 50%);
+  }
+  .refresh-game {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  .loading-group { width: 100%; }
+  .loading-fallback { width: min(192px, 85%); }
+  .loader { width: min(124px, 65%); }
+}
