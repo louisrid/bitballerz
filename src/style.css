@@ -1,7 +1,7 @@
 /* Outlined white arcade lettering and icons, without visible control boxes. */
-@font-face { font-family: "Name Smile"; src: local("Name Smile"), local("Name Smile Regular"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fluid Lighter"; src: local("Fluid Lighter"), local("FluidLighter"); font-style: normal; font-weight: 400; font-display: swap; }
 :root {
-  --game-font: "Name Smile", monospace;
+  --game-font: "Fluid Lighter", monospace;
   --ink: #000; --paper: #fff; --pitch: #65ed00;
   --outline-ratio: .15; --header-inset: 12px; --icon-size: 44px;
   font-family: var(--game-font); font-weight: 400; font-synthesis: none; text-transform: lowercase;
@@ -12,7 +12,7 @@
 html {
   margin: 0; width: 100%; min-height: 100%; min-height: 100vh; min-height: 100lvh;
   overflow: hidden; overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=29') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; }
@@ -28,7 +28,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
 /* Same angled pitch throughout. Only the loading background is filtered. */
 html[data-screen="loading"] .splash::before {
   content: ""; position: absolute; inset: -20px; z-index: -1; pointer-events: none;
-  background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.svg?v=29') center / cover no-repeat;
   filter: blur(5.7px);
 }
 .game-header {
@@ -72,7 +72,7 @@ html[data-screen="loading"] .splash::before {
   padding: 0 6px; text-align: right;
 }
 .menu-item-icon { width: var(--row-icon-size); height: var(--row-icon-size); flex: 0 0 var(--row-icon-size); }
-.menu-item-label { width: auto; height: calc(var(--face-size) * 1.4); max-width: calc(100% - var(--row-icon-size) - 8px); object-fit: contain; object-position: right center; }
+.menu-item-label { width: auto; height: calc(var(--face-size) * 1.625); max-width: calc(100% - var(--row-icon-size) - 8px); object-fit: contain; object-position: right center; }
 .menu-item:focus-visible { outline-offset: 0; }
 .icon-button:active img, .menu-item:active img, .game-button:active img { opacity: .72; }
 @media (hover: hover) { .icon-button:hover img, .menu-item:hover img, .game-button:hover img { opacity: .88; } }
@@ -83,7 +83,7 @@ html[data-screen="loading"] .splash::before {
 .button-word { width: auto; max-width: 100%; height: calc(var(--face-size) * 1.4); object-fit: contain; }
 .soon-word { width: min(225px, 86%); height: auto; }
 .loading-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; }
-.loading-text { width: min(205px, 88%); height: auto; }
+.loading-text { width: min(205px, 88%); height: auto; max-height: 42px; object-fit: contain; }
 .loader { width: min(124px, 70%); height: 15px; border: 3px solid var(--ink); padding: 0; border-radius: 0; background: var(--ink); overflow: hidden; }
 .loader-fill { display: block; height: 100%; width: 42%; background: var(--paper); animation: loading 3.68s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }
@@ -117,7 +117,7 @@ html[data-screen="loading"] .splash::before {
   position: absolute; inset: 12% 10% 30%;
   display: grid; place-items: center; color: var(--ink);
   text-align: center; font-size: clamp(13px, 3.8vw, 18px);
-  font-weight: 700; -webkit-text-stroke: 0;
+  font-weight: 400; -webkit-text-stroke: 0;
 }
 @keyframes guide-enter { from { transform: translateX(-125%); } to { transform: translateX(0); } }
 @keyframes bubble-enter {
@@ -136,7 +136,7 @@ html[data-screen="loading"] .splash::before {
     position: fixed; top: 0; bottom: 0; left: 50%; right: auto;
     width: min(100%, calc(100vh * 9 / 19.5)); width: min(100%, calc(100dvh * 9 / 19.5));
     transform: translateX(-50%); padding: 0; overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.svg?v=28') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.svg?v=29') center / cover no-repeat;
   }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }

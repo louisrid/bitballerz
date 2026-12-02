@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="bitballerz-version" content="28">
+  <meta name="bitballerz-version" content="29">
   <meta name="theme-color" content="#65ed00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,52 +12,52 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
   <link rel="icon" href="./assets/icons/icon-192.png">
-  <link rel="preload" as="image" href="./assets/images/splash.svg?v=28" fetchpriority="high">
-  <link rel="preload" as="image" href="./assets/images/guide.webp?v=28">
-  <link rel="preload" as="image" href="./assets/images/speech-bubble.webp?v=28">
-  <link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/loading.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/back.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/coming-soon.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/refresh-label.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/close-label.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/menu-icon.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/close-icon.svg?v=28">
-  <link rel="preload" as="image" href="./assets/ui/refresh-icon.svg?v=28">
-  <style>html{background:#65ed00 url("./assets/images/splash.svg?v=28") center/cover no-repeat;min-height:100%;min-height:100vh;min-height:100lvh;margin:0}body{margin:0}.splash{position:fixed;inset:0;isolation:isolate;overflow:hidden}html[data-screen="loading"] .splash::before{content:"";position:absolute;inset:-20px;z-index:-1;pointer-events:none;background:#65ed00 url("./assets/images/splash.svg?v=28") center/cover no-repeat;filter:blur(5.7px)}@media (hover:hover) and (pointer:fine),(min-width:900px) and (min-aspect-ratio:1/1){html{background:#000000}.splash{left:50%;right:auto;width:min(100%,calc(100vh * 9 / 19.5));width:min(100%,calc(100dvh * 9 / 19.5));transform:translateX(-50%);background:#65ed00 url("./assets/images/splash.svg?v=28") center/cover no-repeat}}</style>
-  <link rel="stylesheet" href="./src/style.css?v=28">
+  <link rel="preload" as="image" href="./assets/images/splash.svg?v=29" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/images/guide.webp?v=29">
+  <link rel="preload" as="image" href="./assets/images/speech-bubble.webp?v=29">
+  <link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/loading.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/back.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/coming-soon.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/refresh-label.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/close-label.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/menu-icon.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/close-icon.svg?v=29">
+  <link rel="preload" as="image" href="./assets/ui/refresh-icon.svg?v=29">
+  <style>html{background:#65ed00 url("./assets/images/splash.svg?v=29") center/cover no-repeat;min-height:100%;min-height:100vh;min-height:100lvh;margin:0}body{margin:0}.splash{position:fixed;inset:0;isolation:isolate;overflow:hidden}html[data-screen="loading"] .splash::before{content:"";position:absolute;inset:-20px;z-index:-1;pointer-events:none;background:#65ed00 url("./assets/images/splash.svg?v=29") center/cover no-repeat;filter:blur(5.7px)}@media (hover:hover) and (pointer:fine),(min-width:900px) and (min-aspect-ratio:1/1){html{background:#000000}.splash{left:50%;right:auto;width:min(100%,calc(100vh * 9 / 19.5));width:min(100%,calc(100dvh * 9 / 19.5));transform:translateX(-50%);background:#65ed00 url("./assets/images/splash.svg?v=29") center/cover no-repeat}}</style>
+  <link rel="stylesheet" href="./src/style.css?v=29">
 </head>
 <body>
   <main id="game" class="splash" aria-label="bitballerz loading screen">
     <header class="game-header">
-      <div class="game-wordmark" role="img" aria-label="bitballerz"><img src="./assets/ui/wordmark.svg?v=28" alt="" draggable="false"></div>
+      <div class="game-wordmark" role="img" aria-label="bitballerz"><img src="./assets/ui/wordmark.svg?v=29" alt="" draggable="false"></div>
       <button id="menu-button" class="icon-button" type="button" aria-label="menu" aria-expanded="false" aria-controls="game-menu" hidden>
-        <img class="menu-open-icon" src="./assets/ui/menu-icon.svg?v=28" alt="" draggable="false">
-        <img class="menu-close-icon" src="./assets/ui/close-icon.svg?v=28" alt="" draggable="false">
+        <img class="menu-open-icon" src="./assets/ui/menu-icon.svg?v=29" alt="" draggable="false">
+        <img class="menu-close-icon" src="./assets/ui/close-icon.svg?v=29" alt="" draggable="false">
       </button>
       <section id="game-menu" class="game-menu" aria-label="menu" hidden>
-        <button id="refresh-game" class="menu-item" type="button" aria-label="refresh game"><img class="menu-item-icon" src="./assets/ui/refresh-icon.svg?v=28" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/refresh-label.svg?v=28" alt="" draggable="false"></button>
-        <button id="close-menu" class="menu-item" type="button" aria-label="close"><img class="menu-item-icon" src="./assets/ui/close-icon.svg?v=28" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/close-label.svg?v=28" alt="" draggable="false"></button>
+        <button id="refresh-game" class="menu-item" type="button" aria-label="refresh game"><img class="menu-item-icon" src="./assets/ui/refresh-icon.svg?v=29" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/refresh-label.svg?v=29" alt="" draggable="false"></button>
+        <button id="close-menu" class="menu-item" type="button" aria-label="close"><img class="menu-item-icon" src="./assets/ui/close-icon.svg?v=29" alt="" draggable="false"><img class="menu-item-label" src="./assets/ui/close-label.svg?v=29" alt="" draggable="false"></button>
       </section>
     </header>
     <div id="loading-screen" class="loading-group">
-      <img class="loading-text" src="./assets/ui/loading.svg?v=28" alt="loading..." draggable="false">
+      <img class="loading-text" src="./assets/ui/loading.svg?v=29" alt="loading..." draggable="false">
       <div class="loader" role="progressbar" aria-label="loading"><span class="loader-fill"></span></div>
     </div>
     <section id="home-screen" class="home-screen" aria-label="home" hidden>
       <div class="welcome-scene">
-        <img class="welcome-guide" src="./assets/images/guide.webp?v=28" alt="Waving football character" width="643" height="1000" draggable="false">
+        <img class="welcome-guide" src="./assets/images/guide.webp?v=29" alt="Waving football character" width="643" height="1000" draggable="false">
         <div class="welcome-dialogue">
-          <img class="welcome-bubble" src="./assets/images/speech-bubble.webp?v=28" width="704" height="546" alt="" draggable="false">
+          <img class="welcome-bubble" src="./assets/images/speech-bubble.webp?v=29" width="704" height="546" alt="" draggable="false">
           <div class="welcome-dialogue-text" aria-live="polite"></div>
         </div>
       </div>
     </section>
     <section id="match-screen" class="home-screen" aria-label="match" hidden>
-      <img class="soon-word" src="./assets/ui/coming-soon.svg?v=28" alt="coming soon" draggable="false">
-      <button id="back-button" class="game-button back-button" type="button" aria-label="back"><img class="button-word" src="./assets/ui/back.svg?v=28" alt="" draggable="false"></button>
+      <img class="soon-word" src="./assets/ui/coming-soon.svg?v=29" alt="coming soon" draggable="false">
+      <button id="back-button" class="game-button back-button" type="button" aria-label="back"><img class="button-word" src="./assets/ui/back.svg?v=29" alt="" draggable="false"></button>
     </section>
   </main>
-  <script defer src="./src/game.js?v=28"></script>
+  <script defer src="./src/game.js?v=29"></script>
 </body>
 </html>
