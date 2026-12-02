@@ -8,9 +8,9 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parent.parent
 html=(root/'index.html').read_text();css=(root/'src/typography.css').read_text()+(root/'src/style.css').read_text()
 pitch='data:image/svg+xml;base64,'+base64.b64encode((root/'assets/images/splash.svg').read_bytes()).decode()
-html=html.replace('./assets/images/splash.svg?v=33',pitch);css=css.replace('../assets/images/splash.svg?v=33',pitch)
+html=html.replace('./assets/images/splash.svg?v=34',pitch);css=css.replace('../assets/images/splash.svg?v=34',pitch)
 html=re.sub(r'<link[^>]*>','',html)
-html=html.replace('</head>','<style>'+css+'</style></head>').replace('<script type="module" src="./src/game.js?v=33"></script>','')
+html=html.replace('</head>','<style>'+css+'</style></head>').replace('<script type="module" src="./src/game.js?v=34"></script>','')
 html=html.replace('<html lang="en-GB" data-screen="loading">','<html lang="en-GB" data-screen="home">')
 html=re.sub(r'<section id="screen"[\s\S]*?</section>','<section id="screen" class="screen"><div class="page"><div class="content centered"><input id="test-input" value="Club name"/></div><div class="footer"><button id="test-continue" class="primary">Continue</button></div></div></section>',html,count=1)
 # Only geometry is tested here; the full integrated screen flow is tested separately.

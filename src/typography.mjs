@@ -1,6 +1,6 @@
-import {TYPE} from './type-meta.mjs?v=33';
+import {TYPE} from './type-meta.mjs?v=34';
 const knownText = new Map(Object.entries(TYPE).map(([id,t])=>[t.text,{id,...t}]));
-export function paintFixedLabels(root,href='./assets/ui/type.svg?v=33') {
+export function paintFixedLabels(root,href='./assets/ui/type.svg?v=34') {
   if(!root)return;
   const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const selected=[];
