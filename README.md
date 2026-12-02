@@ -1,6 +1,6 @@
-# BitBallerz v0.32
+# BitBallerz v0.33
 
-The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses Fluid Lighter if installed on the device, otherwise a heavy system sans-serif.
+The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses the single Fluid Lighter face at its original regular weight when installed on the device; a browser sans-serif fallback is necessary until a separately licensed webfont is available.
 
 ## Deployment
 
@@ -26,3 +26,7 @@ Larger crest editor and kit preview, quieter account/friend controls, single-req
 ## v0.32
 
 A single visual viewport measurement sizes the game on mobile, PWA and desktop; mobile has a matching pitch behind the game and desktop keeps pure black gutters. Safe-area padding is applied to controls once. All Fluid Lighter SVG lettering is solid black and normalized to a shared vertical metric; dynamic lettering uses three responsive sizes and no outline or underline. Icon outlines and badge artwork remain unchanged.
+
+## v0.33
+
+A shared Fluid Lighter typography stylesheet is used by the game and gallery, with the original 400 face weight, no synthetic bold or separate monospace/Arial styles. Additional fixed captions, status labels, controls and match messages use complete-phrase SVG artwork. User-entered text remains native and editable. The supplied non-commercial font program is not hosted or redistributed.

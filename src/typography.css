@@ -1,0 +1,7 @@
+/* One typeface and the original regular face weight throughout the game. */
+@font-face{font-family:"Fluid Lighter";src:local("Fluid Lighter"),local("FluidLighter");font-style:normal;font-weight:400;font-display:swap}
+:root{--face:"Fluid Lighter",sans-serif;font-family:var(--face);font-weight:400;font-style:normal;font-synthesis:none}
+button,input,textarea,select,option,label,strong,b,h1,h2,h3,h4,summary,code,pre{font-family:inherit;font-weight:400;font-synthesis:none}
+.fixed-label{display:inline-flex;position:relative;max-width:100%;min-width:0;align-items:center;vertical-align:middle;line-height:1.2}
+.fixed-label>svg{display:block;width:auto;height:1.3em;max-width:100%;overflow:visible;flex:0 1 auto}
+.fixed-label>.fixed-accessible{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}

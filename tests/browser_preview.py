@@ -13,16 +13,16 @@ try:
  for p in (root/'assets').rglob('*'):
   if p.is_file() and p.suffix in ['.svg','.webp','.png'] and p.name!='type.svg':
    mime=mimetypes.guess_type(p.name)[0];assets[p.name]='data:'+mime+';base64,'+base64.b64encode(p.read_bytes()).decode()
- css=(root/'src/style.css').read_text();html=(root/'index.html').read_text();sprite=(root/'assets/ui/type.svg').read_text().replace('<svg xmlns=','<svg style="position:absolute;width:0;height:0;overflow:hidden" xmlns=',1)
+ css=(root/'src/typography.css').read_text()+(root/'src/style.css').read_text();html=(root/'index.html').read_text();sprite=(root/'assets/ui/type.svg').read_text().replace('<svg xmlns=','<svg style="position:absolute;width:0;height:0;overflow:hidden" xmlns=',1)
  for name,data in assets.items():
   for source in ['../assets/images/','./assets/images/','../assets/ui/','./assets/ui/','./assets/icons/']:
-   html=html.replace(source+name+'?v=32',data).replace(source+name+'"',data+'"');css=css.replace(source+name+'?v=32',data)
- html=re.sub(r'<link[^>]+(?:rel="manifest"|rel="apple-touch-icon"|rel="icon"|rel="preload"|rel="modulepreload")[^>]*>','',html);html=html.replace('<link rel="stylesheet" href="./src/style.css?v=32">','<style>'+css+'</style>')
- html=html.replace('<body>','<body>'+sprite)
- src='\n'.join(re.sub(r'^export\s+','', (root/f'src/{name}').read_text(),flags=re.M) for name in ['badges.mjs','type-meta.mjs','practice.mjs'])
+   html=html.replace(source+name+'?v=33',data).replace(source+name+'"',data+'"');css=css.replace(source+name+'?v=33',data)
+ html=re.sub(r'<link[^>]+(?:rel="manifest"|rel="apple-touch-icon"|rel="icon"|rel="preload"|rel="modulepreload")[^>]*>','',html);html=html.replace('<link rel="stylesheet" href="./src/style.css?v=33">','<style>'+css+'</style>')
+ html=html.replace('<link rel="stylesheet" href="./src/typography.css?v=33">','');html=html.replace('<body>','<body>'+sprite)
+ src='\n'.join(re.sub(r'^import .*?;\n','',re.sub(r'^export\s+','', (root/f'src/{name}').read_text(),flags=re.M),flags=re.M) for name in ['badges.mjs','type-meta.mjs','typography.mjs','practice.mjs'])
  js=(root/'src/game.js').read_text();js=re.sub(r'^import .*?;\n','',js,flags=re.M)
  js=js.replace('const asset=name=>`./assets/ui/${name}.svg?v=${VERSION}`;',"const asset=name=>name==='type'?'':__ASSETS[name+'.svg'];").replace('const image=name=>`./assets/images/${name}?v=${VERSION}`;',"const image=name=>__ASSETS[name];").replace("if('serviceWorker'in navigator)","if(false)").replace('crypto.randomUUID()+crypto.randomUUID().replaceAll(\'-\',\'\')',"('local-test-nonce-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2))")
- base=html.replace('<script type="module" src="./src/game.js?v=32"></script>','<script type="module">const __ASSETS='+json.dumps(assets)+';'+src+'\n'+js+'</script>')
+ base=html.replace('<script type="module" src="./src/game.js?v=33"></script>','<script type="module">const __ASSETS='+json.dumps(assets)+';'+src+'\n'+js+'</script>')
  class Client:
   def __init__(self):self.cookie='';self.storage={}
   def call(self,body):
@@ -55,5 +55,5 @@ try:
   a.storage=page.evaluate('window.__testStorage')
   for name,w,h,touch in [('small',320,568,True),('large',430,932,True),('desktop',1440,900,False),('short-desktop',1024,440,False)]:
    c,q=a.open(browser,{'width':w,'height':h},touch);q.locator('#start-match').wait_for(timeout=12000);data=q.evaluate('''()=>{const r=e=>e.getBoundingClientRect(),g=r(document.querySelector('#game')),b=r(document.querySelector('#start-match')),l=r(document.querySelector('.wordmark'));return {frame:[g.x,g.y,g.width,g.height],footer:[b.x,b.y,b.width,b.height],logo:[l.x,l.y,l.width,l.height],bodyWidth:document.body.scrollWidth,bodyHeight:document.body.scrollHeight,innerWidth,innerHeight}}''');print(name,data,flush=True);assert data['footer'][1]+data['footer'][3]<=data['frame'][1]+data['frame'][3]+1;assert data['logo'][0]+data['logo'][2]<=data['frame'][0]+data['frame'][2]+1;assert data['bodyWidth']<=w+1;q.screenshot(path=str(out/f'{name}.png'));c.close()
-  g=browser.new_page(viewport={'width':1050,'height':800});gallery=(root/'gallery.html').read_text().replace("import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,renderBadge} from './src/badges.mjs?v=32';",re.sub(r'^export\s+','',(root/'src/badges.mjs').read_text(),flags=re.M));g.set_content(gallery);g.locator('.size-row').first.wait_for();assert g.locator('article').count()==87;assert g.locator('.size-row svg').count()==120;g.screenshot(path=str(out/'08-gallery.png'),full_page=True);browser.close();print('Gallery: 87 components/presets, 120 size previews rendered',flush=True)
+  g=browser.new_page(viewport={'width':1050,'height':800});gallery=(root/'gallery.html').read_text().replace("import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,renderBadge} from './src/badges.mjs?v=33';",re.sub(r'^export\s+','',(root/'src/badges.mjs').read_text(),flags=re.M));gallery=gallery.replace('<link rel="stylesheet" href="./src/typography.css?v=33">','<style>'+(root/'src/typography.css').read_text()+'</style>').replace('<body>','<body>'+sprite);gallery=gallery.replace("import {paintFixedLabels} from './src/typography.mjs?v=33';",re.sub(r'^import .*?;\n','',re.sub(r'^export\s+','',(root/'src/type-meta.mjs').read_text()+'\n'+(root/'src/typography.mjs').read_text(),flags=re.M),flags=re.M)).replace('paintFixedLabels(document.body);',"paintFixedLabels(document.body,'');");g.set_content(gallery);g.locator('.size-row').first.wait_for();assert g.locator('article').count()==87;assert g.locator('.size-row svg.crest, .size-row svg:not(.fixed-label svg)').count()==120;g.screenshot(path=str(out/'08-gallery.png'),full_page=True);browser.close();print('Gallery: 87 components/presets, 120 size previews rendered',flush=True)
 finally:server.terminate();server.wait(timeout=5)
