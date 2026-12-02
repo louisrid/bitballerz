@@ -13,10 +13,12 @@
   --yellow: #ffe600;
   --pitch: #19d20a;
   --frame: 2px;
+  --menu-frame: 3px;
+  --menu-border: var(--menu-frame) solid var(--ink);
   --radius: 1px;
   --border: var(--frame) solid var(--ink);
   --header-inset: 12px;
-  --icon-size: 42px;
+  --icon-size: 44px;
   font-family: var(--game-font);
   font-weight: 400;
   font-synthesis: none;
@@ -35,7 +37,7 @@ html {
   min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--pitch) url('../assets/images/splash.webp?v=18') center / cover no-repeat;
+  background: var(--pitch) url('../assets/images/splash.webp?v=19') center / cover no-repeat;
 }
 body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; -webkit-text-stroke: inherit; paint-order: inherit; }
@@ -50,7 +52,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; pointer-events
   place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=18'); }
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=19'); }
 
 /* Header is positioned relative to the game frame, not the desktop window. */
 .game-header {
@@ -83,20 +85,21 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
   flex: 0 0 var(--icon-size);
   padding: 0;
   margin-left: auto;
+  border: var(--menu-border);
   pointer-events: auto;
 }
 .icon-button img { width: 24px; height: 24px; }
 .icon-button[aria-expanded="false"] .menu-close-icon,
 .icon-button[aria-expanded="true"] .menu-open-icon { display: none; }
-.icon-button[aria-expanded="true"] { background: var(--paper); }
+.icon-button[aria-expanded="true"] { background: var(--yellow); }
 
 /* One flat dropdown surface with clean, equally spaced rows. */
 .game-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 5px);
   right: 0;
-  width: min(182px, 100%);
-  border: var(--border);
+  width: min(176px, 100%);
+  border: var(--menu-border);
   border-radius: var(--radius);
   background: var(--yellow);
   overflow: hidden;
@@ -104,18 +107,18 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
 }
 .menu-item {
   width: 100%;
-  height: 44px;
+  height: 46px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 9px;
+  gap: 10px;
+  padding: 0 11px;
   border: 0;
   background: transparent;
   text-align: left;
 }
-.menu-item + .menu-item { border-top: 1px solid var(--ink); }
+.menu-item + .menu-item { border-top: 2px solid var(--ink); }
 .menu-item-icon { width: 22px; height: 22px; flex: 0 0 22px; }
-.menu-item-label { width: auto; height: 18px; max-width: calc(100% - 31px); object-fit: contain; object-position: left center; }
+.menu-item-label { width: auto; height: 18px; max-width: calc(100% - 32px); object-fit: contain; object-position: left center; }
 .menu-item:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .menu-item[aria-busy="true"] .menu-item-icon { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -163,13 +166,13 @@ html[data-screen="home"], html[data-screen="match"] { background-image: url('../
     transform: translateX(-50%);
     padding: 0;
     overflow: hidden;
-    background: var(--pitch) url('../assets/images/splash.webp?v=18') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.webp?v=19') center / cover no-repeat;
   }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=18'); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=19'); }
   .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
 @media (max-height: 400px) {
   .game-header { --header-inset: 8px; gap: 5px; }
   .icon-button { --icon-size: 38px; }
-  .game-menu { width: min(182px, calc(100% + 0px)); }
+  .game-menu { width: min(176px, 100%); }
 }
