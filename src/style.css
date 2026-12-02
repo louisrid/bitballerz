@@ -10,7 +10,7 @@
   --game-font: "Name Smile", monospace;
   --game-text-fill: #fff;
   --game-text-outline: #000;
-  --game-text-outline-width: 0.24em;
+  --game-text-outline-width: 0.29em;
   font-family: var(--game-font);
   font-weight: 400;
   font-style: normal;
@@ -40,7 +40,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #19d20a;
-  background-image: url('../assets/images/splash.webp?v=11');
+  background-image: url('../assets/images/splash.webp?v=12');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -73,3 +73,7 @@ body {
 .refresh-game[aria-busy="true"] svg { animation: refresh-spin .8s linear infinite; }
 .refresh-game:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
+
+/* Compact brand mark, aligned with the refresh control. */
+.game-wordmark { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); height: 48px; width: min(145px, 50vw); display: flex; align-items: center; pointer-events: none; }
+.game-wordmark svg { display: block; width: 100%; height: auto; overflow: visible; -webkit-text-stroke: 0; }
