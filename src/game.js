@@ -1,7 +1,7 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=34';
-import {TYPE} from './type-meta.mjs?v=34';
-import {paintFixedLabels} from './typography.mjs?v=34';
-import {startPractice} from './practice.mjs?v=34';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=35';
+import {TYPE} from './type-meta.mjs?v=35';
+import {paintFixedLabels,startTypography,refreshInputs} from './typography.mjs?v=35';
+import {startPractice} from './practice.mjs?v=35';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -117,8 +117,8 @@ function renderName(){
   let generated=draft.clubSuggested===true||(!account?.club&&draft.clubSuggested===undefined&&namesA.some(a=>namesB.some(b=>value===a+' '+b)));
   const changed=()=>{generated=false;const club=input.value;changeDraft({club,abbreviation:abbr(club),clubSuggested:false});showMessage('name-message','')};
   input.addEventListener('input',changed);
-  input.addEventListener('focus',()=>{if(generated){input.value='';changed()}});
-  bind('random-name',()=>{const club=randomName();input.value=club;generated=true;changeDraft({club,abbreviation:abbr(club),clubSuggested:true});showMessage('name-message','')});
+  input.addEventListener('focus',()=>{if(generated){input.value='';changed();refreshInputs()}});
+  bind('random-name',()=>{const club=randomName();input.value=club;generated=true;changeDraft({club,abbreviation:abbr(club),clubSuggested:true});showMessage('name-message','');refreshInputs()});
   bind('restore-link',()=>{recoveryFrom='name';render('recover')});
   bind('continue',()=>run('continue',async()=>{const club=cleanName(input.value);if(!validName(club)){showMessage('name-message','Use 2–28 letters, numbers, spaces or punctuation.');return}const selection=clone({...draft,club,abbreviation:abbr(club)});if(!account){const ok=await connect({forceNew:true});if(!ok){render('access');return}}const initialBadge=validBadge(selection.badge)?selection.badge:randomBadge();changeDraft({...selection,badge:initialBadge,clubSuggested:false});await save(1,{club,abbreviation:account.club===club&&account.abbreviation?account.abbreviation:abbr(club),badge:initialBadge});storage.remove('bb.guest.draft');category=0;optionPage=0;goStep(1)}));
   input.addEventListener('keydown',event=>{if(event.key==='Enter')$('continue').click()});
@@ -139,7 +139,7 @@ async function checkUsername(n,id='username-message'){const seq=++usernameSeq;if
 async function suggestUsername(){const gen=generation,seq=++usernameSeq;try{const a=await api('suggest-username');if(gen!==generation||seq!==usernameSeq||!$('username-input')||$('username-input').value.trim()||document.activeElement===$('username-input')||draft.usernameSuggested===false)return;if(a.username){$('username-input').value=a.username;changeDraft({username:a.username,usernameSuggested:true});showMessage('username-message','Available',true)}}catch(err){if(gen===generation&&seq===usernameSeq)showMessage('username-message','Choose your own username.')}}
 function renderUsername(){page(`${title('username')}${identity({...draft,username:''})}<div class="field"><label class="outlined" for="username-input">Username</label><div class="input-prefix"><span>@</span><input id="username-input" value="${e(draft.username)}" placeholder="username" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="username-message"></div><p class="message" id="username-message" aria-live="polite"></p></div>`,`${primary('continue')}<button class="link-btn outlined" id="owner-access">Owner access</button>`);
  const input=$('username-input');const schedule=()=>{clearTimeout(suggestTimer);changeDraft({username:input.value,usernameSuggested:false});usernameSeq++;showMessage('username-message','');if(input.value.trim())suggestTimer=setTimeout(()=>checkUsername(input.value),230)};
- input.addEventListener('input',schedule);input.addEventListener('focus',()=>{if(draft.usernameSuggested===true){input.value='';schedule()}else if(!input.value){schedule()}});if(input.value)checkUsername(input.value);else if(draft.usernameSuggested!==false)suggestUsername();
+ input.addEventListener('input',schedule);input.addEventListener('focus',()=>{if(draft.usernameSuggested===true){input.value='';schedule();refreshInputs()}else if(!input.value){schedule()}});if(input.value)checkUsername(input.value);else if(draft.usernameSuggested!==false)suggestUsername();
  bind('continue',()=>run('continue',async()=>{const n=input.value.trim();if(!validUser(n)){showMessage('username-message','Use 3–16 letters, numbers or underscores.');return}try{await save(3,{username:n});goStep(3)}catch(err){if(conflict(err))render('username');else showMessage('username-message',err.message)}}));input.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('continue').click()});
  bind('owner-access',()=>{const code=prompt('Enter your private owner activation code.');if(!code)return;run('owner-access',async()=>{const out=await api('claim-owner',{code:code.trim()});applySnapshot(out);goStep(3)})})
 }
@@ -186,4 +186,5 @@ async function synchronize(force=false){
 let registration=null;if('serviceWorker'in navigator){registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null)}
 async function refreshGame(){const reg=await registration;if(reg)await reg.update().catch(()=>{});try{const r=await fetch(`./?refresh=${Date.now()}`,{cache:'no-store'});const text=await r.text();const version=new DOMParser().parseFromString(text,'text/html').querySelector('meta[name="bitballerz-version"]')?.content;if(version&&version!==VERSION){location.replace(`./?refresh=${Date.now()}`);return}}catch{}await synchronize(true);notify('Club refreshed')}
 window.addEventListener('focus',()=>synchronize());document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize()});window.addEventListener('pageshow',event=>{if(event.persisted)synchronize()});window.addEventListener('storage',ev=>{if(ev.key==='bb.hasAccount')synchronize()});setInterval(synchronize,12000);
+startTypography(game,asset('type'));
 (async()=>{const start=performance.now();let result,error;try{result=await connect()}catch(err){error=err}await pause(Math.max(0,4600-(performance.now()-start)));if(error){showError(error);return}if(result===true)render(accountReady()?'home':STEPS[activeStep]);else if(result===false)render('access');else{activeStep=0;render('name')}})();

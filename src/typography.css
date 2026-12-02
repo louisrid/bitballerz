@@ -1,7 +1,20 @@
 /* One typeface and the original regular face weight throughout the game. */
-@font-face{font-family:"Fluid Lighter";src:local("Fluid Lighter"),local("FluidLighter");font-style:normal;font-weight:400 900;font-display:swap}
-:root{--face:"Fluid Lighter",system-ui,sans-serif;font-family:var(--face);font-weight:800;font-style:normal;font-synthesis:none}
-button,input,textarea,select,option,label,strong,b,h1,h2,h3,h4,summary,code,pre{font-family:inherit;font-weight:800;font-synthesis:none}
+@font-face{font-family:"Fluid Lighter";src:local("Fluid Lighter"),local("FluidLighter");font-style:normal;font-weight:400;font-display:swap}
+:root{--face:"Fluid Lighter";font-family:var(--face);font-weight:400;font-style:normal;font-synthesis:none}
+button,input,textarea,select,option,label,strong,b,h1,h2,h3,h4,summary,code,pre{font-family:inherit;font-weight:400;font-synthesis:none}
 .fixed-label{display:inline-flex;position:relative;max-width:100%;min-width:0;align-items:center;vertical-align:middle;line-height:1.2}
 .fixed-label>svg{display:block;width:auto;height:1.3em;max-width:100%;overflow:visible;flex:0 1 auto}
 .fixed-label>.fixed-accessible{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+
+/* Dynamic lettering reuses the exact same visible vector artwork as fixed labels. */
+.fixed-label.vector-label{display:inline;line-height:1.35;vertical-align:baseline}
+.vector-word{display:inline-block;max-width:100%;margin-inline-end:.23em;vertical-align:middle;line-height:1}
+.vector-word:last-child{margin-inline-end:0}.vector-word>svg{width:auto;height:1.3em;max-width:100%;display:block;overflow:visible}
+.letter-input{display:block;position:relative;flex:1;width:100%;min-width:0}
+.letter-input>.letter-native{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent!important;text-shadow:none!important;background:#fff}
+.letter-input>.letter-native::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important}
+.letter-input>.letter-native::selection{color:transparent!important;background:transparent!important;-webkit-text-fill-color:transparent!important}
+.letter-overlay{position:absolute;top:50%;transform:translateY(-50%);overflow:hidden;pointer-events:none;z-index:1}
+.letter-overlay>svg{width:100%;height:100%;display:block;overflow:hidden;max-width:none}
+.letter-caret{animation:letter-blink 1s steps(1,end) infinite}@keyframes letter-blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.letter-caret{animation:none}}
