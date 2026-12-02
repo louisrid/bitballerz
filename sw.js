@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v22';
-const CORE = ['./', './index.html', './src/style.css?v=22', './src/game.js?v=22', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.webp?v=22', './assets/images/home.webp?v=22', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/ui/wordmark.svg?v=22', './assets/ui/loading.svg?v=22', './assets/ui/play.svg?v=22', './assets/ui/back.svg?v=22', './assets/ui/coming-soon.svg?v=22', './assets/ui/refresh-label.svg?v=22', './assets/ui/close-label.svg?v=22', './assets/ui/menu-icon.svg?v=22', './assets/ui/close-icon.svg?v=22', './assets/ui/refresh-icon.svg?v=22'];
+const CACHE = 'bitballerz-v23';
+const CORE = ['./', './index.html', './src/style.css?v=23', './src/game.js?v=23', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.svg?v=23', './assets/images/home.svg?v=23', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/ui/wordmark.svg?v=23', './assets/ui/loading.svg?v=23', './assets/ui/play.svg?v=23', './assets/ui/back.svg?v=23', './assets/ui/coming-soon.svg?v=23', './assets/ui/refresh-label.svg?v=23', './assets/ui/close-label.svg?v=23', './assets/ui/menu-icon.svg?v=23', './assets/ui/close-icon.svg?v=23', './assets/ui/refresh-icon.svg?v=23'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -24,7 +24,6 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const navigation = event.request.mode === 'navigate';
-    // Precached artwork and styles are available immediately on a repeat launch.
     const asset = !navigation && (url.searchParams.has('v') || url.pathname.includes('/assets/'));
     if (asset && event.request.cache !== 'reload' && event.request.cache !== 'no-store') {
       const cached = await cache.match(event.request);

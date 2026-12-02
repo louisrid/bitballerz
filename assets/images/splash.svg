@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 1803" width="832" height="1803">
+<title>bitballerz angled pitch</title>
+<defs>
+  <pattern id="grass" width="218" height="218" patternUnits="userSpaceOnUse" patternTransform="rotate(34)"><path fill="#65ed00" d="M0 0H218V218H0Z"/><path fill="#a0fa00" d="M0 0H109V218H0Z"/></pattern>
+  <path id="quarter" d="M0 -150H42V-144H64V-132H84V-120H102V-102H120V-84H132V-64H144V-42H150V0"/>
+  <g id="ring"><use href="#quarter"/><use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/></g>
+  <g id="end"><path d="M140 0V210H710V0 M300 0V82H550V0"/><path d="M314 210H322V226H334V242H350V254H369V266H395V272H455V266H481V254H500V242H516V226H528V210H536"/><path d="M0 49H13V45H26V35H36V23H46V10H50V0 M850 49H837V45H824V35H814V23H804V10H800V0"/></g>
+</defs>
+<rect width="832" height="1803" fill="url(#grass)"/>
+<g transform="matrix(1 0.14 -0.12 1 136 45)" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="miter" stroke-linecap="square">
+  <rect x="0" y="0" width="850" height="1620"/>
+  <path d="M0 810H850"/>
+  <use href="#ring" transform="translate(425 810)"/>
+  <use href="#end"/><use href="#end" transform="translate(0 1620) scale(1 -1)"/>
+</g>
+</svg>
