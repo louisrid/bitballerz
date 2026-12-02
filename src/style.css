@@ -1,38 +1,32 @@
-/* Official typeface. Local use only until a web-distribution licence is available. */
+/* A single design system for every game control. No raster UI assets. */
 @font-face {
   font-family: "Name Smile";
   src: local("Name Smile"), local("Name Smile Regular");
-  font-weight: 400;
   font-style: normal;
+  font-weight: 400;
   font-display: swap;
 }
 :root {
   --game-font: "Name Smile", monospace;
-  --game-text-fill: #fff;
-  --game-text-outline: #000;
-  --game-text-outline-width: 0.29em;
-  --ui-border: 2px solid #000;
-  --ui-radius: 1px;
+  --ink: #000;
+  --paper: #fff;
+  --yellow: #ffe600;
+  --pitch: #19d20a;
+  --frame: 2px;
+  --radius: 1px;
+  --border: var(--frame) solid var(--ink);
+  --header-inset: 12px;
+  --icon-size: 42px;
   font-family: var(--game-font);
   font-weight: 400;
-  font-style: normal;
   font-synthesis: none;
   text-transform: lowercase;
-  color: var(--game-text-fill);
-  -webkit-text-stroke: var(--game-text-outline-width) var(--game-text-outline);
+  color: var(--paper);
+  -webkit-text-stroke: .20em var(--ink);
   paint-order: stroke fill;
 }
-button, input, select, textarea, option {
-  font: inherit;
-  color: inherit;
-  text-transform: lowercase;
-  -webkit-text-stroke: inherit;
-  paint-order: inherit;
-}
-input::placeholder, textarea::placeholder { color: inherit; opacity: 1; text-transform: lowercase; }
-* { box-sizing: border-box; }
-/* Paint the entire browser canvas, including iOS safe areas and any
-   viewport space exposed as Safari's toolbars expand or collapse. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html {
   margin: 0;
   width: 100%;
@@ -41,20 +35,14 @@ html {
   min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: #19d20a;
-  background-image: url('../assets/images/splash.webp?v=17');
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
+  background: var(--pitch) url('../assets/images/splash.webp?v=18') center / cover no-repeat;
 }
-body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: transparent;
-}
+body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
+button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; -webkit-text-stroke: inherit; paint-order: inherit; }
+button { appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; margin: 0; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+button:disabled { cursor: default; }
+img { display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .splash {
   position: fixed;
   inset: 0;
@@ -62,27 +50,108 @@ body {
   place-items: center;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
-.loading-group { display: flex; flex-direction: column; align-items: center; gap: 9px; }
-.loading-fallback { display: block; width: 192px; height: 31px; flex: 0 0 31px; overflow: visible; }
-.loader { width: 124px; height: 15px; padding: 1px; border: var(--ui-border); border-radius: var(--ui-radius); background: #000; overflow: hidden; }
-.loader-fill { display: block; height: 100%; width: 42%; background: #fff; animation: loading 1.6s ease-in-out infinite alternate; }
+html[data-screen="home"], html[data-screen="match"] { background-image: url('../assets/images/home.webp?v=18'); }
+
+/* Header is positioned relative to the game frame, not the desktop window. */
+.game-header {
+  position: absolute;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: calc(env(safe-area-inset-left, 0px) + var(--header-inset));
+  right: calc(env(safe-area-inset-right, 0px) + var(--header-inset));
+  height: var(--icon-size);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.game-wordmark { width: min(145px, 58%); flex: 0 1 auto; }
+.game-wordmark img { width: 100%; height: auto; }
+.icon-button, .game-button {
+  display: grid;
+  place-items: center;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--yellow);
+  box-shadow: none;
+  color: var(--paper);
+}
+.icon-button {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: 0 0 var(--icon-size);
+  padding: 0;
+  margin-left: auto;
+  pointer-events: auto;
+}
+.icon-button img { width: 24px; height: 24px; }
+.icon-button[aria-expanded="false"] .menu-close-icon,
+.icon-button[aria-expanded="true"] .menu-open-icon { display: none; }
+.icon-button[aria-expanded="true"] { background: var(--paper); }
+
+/* One flat dropdown surface with clean, equally spaced rows. */
+.game-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(182px, 100%);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--yellow);
+  overflow: hidden;
+  pointer-events: auto;
+}
+.menu-item {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.menu-item + .menu-item { border-top: 1px solid var(--ink); }
+.menu-item-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+.menu-item-label { width: auto; height: 18px; max-width: calc(100% - 31px); object-fit: contain; object-position: left center; }
+.menu-item:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.menu-item[aria-busy="true"] .menu-item-icon { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Shared game buttons and loading bar use the same frame weight. */
+.home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.game-button { width: min(156px, 80%); min-height: 48px; padding: 8px 14px; }
+.play-button { width: min(178px, 82%); min-height: 58px; }
+.button-word { width: auto; max-width: 100%; height: 25px; object-fit: contain; }
+.back-button .button-word { height: 22px; }
+.soon-word { width: min(210px, 86%); height: auto; }
+.icon-button:active, .game-button:active, .menu-item:active { background: #e6ce00; }
+@media (hover: hover) {
+  .icon-button:hover, .game-button:hover, .menu-item:hover { background: #fff24b; }
+}
+.loading-group { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.loading-text { width: min(192px, 88%); height: 31px; flex: 0 0 31px; object-fit: contain; }
+.loader {
+  width: min(124px, 70%);
+  height: 15px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--ink);
+  padding: 1px;
+  overflow: hidden;
+}
+.loader-fill { display: block; height: 100%; width: 42%; background: var(--paper); animation: loading 1.6s ease-in-out infinite alternate; }
 @keyframes loading { from { transform: translateX(-105%); } to { transform: translateX(242%); } }
-@media (prefers-reduced-motion: reduce) { .loader-fill { animation: none; transform: translateX(69%); } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-fill { animation: none; transform: translateX(69%); }
+  .menu-item[aria-busy="true"] .menu-item-icon { animation: none; }
+}
 
-/* Refresh is always visible above the game, within the safe area. */
-.refresh-game { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 48px; height: 48px; display: grid; place-items: center; padding: 7px; border: 0; background: transparent; color: white; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.refresh-game svg { width: 34px; height: 34px; display: block; }
-.refresh-game[aria-busy="true"] svg { animation: refresh-spin .8s linear infinite; }
-.refresh-game:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: var(--ui-radius); }
-@keyframes refresh-spin { to { transform: rotate(360deg); } }
-
-/* Compact brand mark, aligned with the refresh control. */
-.game-wordmark { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); height: 48px; width: min(145px, 50vw); display: flex; align-items: center; pointer-events: none; }
-.game-wordmark svg { display: block; width: 100%; height: auto; overflow: visible; -webkit-text-stroke: 0; }
-
-/* Desktop presents the same portrait game as the iPhone, rather than stretching it. */
+/* Desktop is a centred, portrait mobile viewport. */
 @media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  html { background: #242424; }
+  html, html[data-screen="home"], html[data-screen="match"] { background: #242424; }
   .splash {
     position: fixed;
     top: 0;
@@ -94,42 +163,13 @@ body {
     transform: translateX(-50%);
     padding: 0;
     overflow: hidden;
-    background: #19d20a url('../assets/images/splash.webp?v=17') center / cover no-repeat;
+    background: var(--pitch) url('../assets/images/splash.webp?v=18') center / cover no-repeat;
   }
-  .game-wordmark {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    width: min(145px, 50%);
-  }
-  .refresh-game {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-  }
-  .loading-group { width: 100%; }
-  .loading-fallback { width: min(192px, 85%); }
-  .loader { width: min(124px, 65%); }
+  html[data-screen="home"] .splash, html[data-screen="match"] .splash { background-image: url('../assets/images/home.webp?v=18'); }
+  .game-header { top: 10px; left: var(--header-inset); right: var(--header-inset); }
 }
-
-/* Screen changes stay inside the same mounted game; no document reload. */
-[hidden] { display: none !important; }
-html[data-screen="home"], html[data-screen="match"] {
-  background-image: url('../assets/images/home.webp?v=17');
+@media (max-height: 400px) {
+  .game-header { --header-inset: 8px; gap: 5px; }
+  .icon-button { --icon-size: 38px; }
+  .game-menu { width: min(182px, calc(100% + 0px)); }
 }
-@media (hover: hover) and (pointer: fine), (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  html[data-screen="home"], html[data-screen="match"] { background: #242424; }
-  html[data-screen="home"] .splash, html[data-screen="match"] .splash {
-    background-image: url('../assets/images/home.webp?v=17');
-  }
-}
-.home-screen { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-.game-button { display: grid; place-items: center; width: min(158px, 78%); min-height: 52px; padding: 8px 20px; background: #ffe600; border: var(--ui-border); border-radius: var(--ui-radius); box-shadow: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.game-button:active { transform: translateY(1px); }
-.game-button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.button-word { display: block; width: 100%; max-height: 36px; height: auto; overflow: visible; }
-.play-button { width: min(178px, 78%); min-height: 62px; }
-.play-button .button-word { width: 112px; max-width: 100%; }
-.game-menu { position: absolute; z-index: 11; top: calc(env(safe-area-inset-top, 0px) + 67px); right: calc(env(safe-area-inset-right, 0px) + 12px); width: min(174px, 80%); padding: 10px; background: #171717; border: var(--ui-border); border-radius: var(--ui-radius); display: flex; flex-direction: column; gap: 9px; }
-.game-menu .game-button { width: 100%; min-height: 42px; padding: 5px 12px; border: var(--ui-border); box-shadow: none; }
-.soon-word { width: min(216px, 80%); }

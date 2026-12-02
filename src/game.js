@@ -15,7 +15,8 @@ if ('serviceWorker' in navigator) {
 const shell = [
   './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
   './manifest.webmanifest', './assets/images/splash.webp?v=' + version, './assets/images/home.webp?v=' + version, './assets/images/pitch-fallback.svg',
-  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'
+  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
+  './assets/ui/wordmark.svg?v=' + version, './assets/ui/loading.svg?v=' + version, './assets/ui/play.svg?v=' + version, './assets/ui/back.svg?v=' + version, './assets/ui/coming-soon.svg?v=' + version, './assets/ui/refresh-label.svg?v=' + version, './assets/ui/close-label.svg?v=' + version, './assets/ui/menu-icon.svg?v=' + version, './assets/ui/close-icon.svg?v=' + version, './assets/ui/refresh-icon.svg?v=' + version
 ];
 function freshURL(path, token) {
   const url = new URL(path, entryURL);
@@ -100,6 +101,9 @@ function showScreen(screen) {
   setMenu(false);
 }
 menuButton.addEventListener('click', () => setMenu(menu.hidden));
+document.addEventListener('pointerdown', event => {
+  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
+});
 closeMenu.addEventListener('click', () => { setMenu(false); menuButton.focus(); });
 play.addEventListener('click', () => showScreen('match'));
 back.addEventListener('click', () => showScreen('home'));
