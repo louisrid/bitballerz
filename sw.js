@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v20';
-const CORE = ['./', './index.html', './src/style.css?v=20', './src/game.js?v=20', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.webp?v=20', './assets/images/home.webp?v=20', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/ui/wordmark.svg?v=20', './assets/ui/loading.svg?v=20', './assets/ui/play.svg?v=20', './assets/ui/back.svg?v=20', './assets/ui/coming-soon.svg?v=20', './assets/ui/refresh-label.svg?v=20', './assets/ui/close-label.svg?v=20', './assets/ui/menu-icon.svg?v=20', './assets/ui/close-icon.svg?v=20', './assets/ui/refresh-icon.svg?v=20'];
+const CACHE = 'bitballerz-v21';
+const CORE = ['./', './index.html', './src/style.css?v=21', './src/game.js?v=21', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.webp?v=21', './assets/images/home.webp?v=21', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/ui/wordmark.svg?v=21', './assets/ui/loading.svg?v=21', './assets/ui/play.svg?v=21', './assets/ui/back.svg?v=21', './assets/ui/coming-soon.svg?v=21', './assets/ui/refresh-label.svg?v=21', './assets/ui/close-label.svg?v=21', './assets/ui/menu-icon.svg?v=21', './assets/ui/close-icon.svg?v=21', './assets/ui/refresh-icon.svg?v=21'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
