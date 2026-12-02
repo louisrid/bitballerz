@@ -1,40 +1,6 @@
-const CACHE = 'bitballerz-v29';
-const CORE = ['./', './index.html', './src/style.css?v=29', './src/game.js?v=29', './manifest.webmanifest', './assets/images/pitch-fallback.svg', './assets/images/splash.svg?v=29', './assets/images/guide.webp?v=29', './assets/images/speech-bubble.webp?v=29', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/ui/wordmark.svg?v=29', './assets/ui/loading.svg?v=29', './assets/ui/back.svg?v=29', './assets/ui/coming-soon.svg?v=29', './assets/ui/refresh-label.svg?v=29', './assets/ui/close-label.svg?v=29', './assets/ui/menu-icon.svg?v=29', './assets/ui/close-icon.svg?v=29', './assets/ui/refresh-icon.svg?v=29'];
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(CORE.map(path => new Request(new URL(path, self.location.href), {cache: 'reload'})));
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('bitballerz-') && key !== CACHE).map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.searchParams.has('refresh')) {
-    event.respondWith(fetch(event.request, {cache: 'no-store'}));
-    return;
-  }
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const navigation = event.request.mode === 'navigate';
-    const asset = !navigation && (url.searchParams.has('v') || url.pathname.includes('/assets/'));
-    if (asset && event.request.cache !== 'reload' && event.request.cache !== 'no-store') {
-      const cached = await cache.match(event.request);
-      if (cached) return cached;
-    }
-    try {
-      const response = await fetch(event.request, {cache: 'no-cache'});
-      if (response.ok) await cache.put(event.request, response.clone());
-      return response;
-    } catch {
-      return (await cache.match(event.request)) || (navigation ? await cache.match('./index.html') : Response.error());
-    }
-  })());
-});
+const CACHE='bitballerz-v30';
+const V='30';
+const shell=['./','./index.html','./gallery.html','./manifest.webmanifest',...['style.css','game.js','badges.mjs','type-meta.mjs','practice.mjs'].map(n=>'./src/'+n+'?v='+V),...['splash.svg','guide.webp','speech-bubble.webp'].map(n=>'./assets/images/'+n+'?v='+V),...['icon-180.png','icon-192.png','icon-512.png'].map(n=>'./assets/icons/'+n),...['wordmark','loading','type','arrow-left-icon','arrow-right-icon','chevron-left-icon','chevron-right-icon','shuffle-icon','search-icon','dice-icon','check-icon','settings-icon','users-icon','menu-icon','close-icon','refresh-icon','play-icon'].map(n=>'./assets/ui/'+n+'.svg?v='+V)];
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(shell.map(path=>new Request(new URL(path,self.location.href),{cache:'reload'})));await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('bitballerz-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname.startsWith('/.netlify/functions/'))return;if(url.searchParams.has('refresh')){event.respondWith(fetch(event.request,{cache:'no-store'}));return}event.respondWith((async()=>{const cache=await caches.open(CACHE),navigation=event.request.mode==='navigate';if(!navigation&&url.searchParams.has('v')&&!['reload','no-store'].includes(event.request.cache)){const cached=await cache.match(event.request);if(cached)return cached}try{const response=await fetch(event.request,{cache:'no-cache'});if(response.ok)await cache.put(event.request,response.clone());return response}catch{return await cache.match(event.request)||(navigation?await cache.match('./index.html'):Response.error())}})())});

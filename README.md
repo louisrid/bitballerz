@@ -1,19 +1,21 @@
-# bitballerz
+# BitBallerz v0.30
 
-A lightweight iPhone football game PWA. Currently displays the pitch splash screen and a looping loading bar.
+The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses Fluid Lighter if installed on the device, otherwise a heavy system sans-serif.
 
-## Structure
+## Deployment
 
-- `index.html` - app entry point
-- `src/` - JavaScript and CSS
-- `assets/` - icons and images
-- `manifest.webmanifest` - home screen installation
-- `sw.js` - offline support
+The Netlify build uses Node 22, `npm run build`, and the `netlify/functions/account.mjs` API at `/api/club`. It uses a private Netlify Blobs store in the EU region with strong reads and conditional ETag writes. There is no exposed database or service credential. Account operations are same-origin, session-bound, validated server-side and `no-store`. Production and previews have separate stores; account data survives production deployments. The small initial account service deliberately uses one atomic state record, capped at 5 MiB / 8,000 accounts. Migrate to a relational database and introduce stronger abuse controls before a large public launch.
 
-## Run locally
+- Set `BB_RATE_SECRET` to a random server-only secret (functions scope).
+- Set `BB_OWNER_CLAIM_HASH` to the SHA-256 hash of a high-entropy private activation code. `Louis` is reserved in the server even without this environment variable. The code is entered via Owner access on the username or account screen. It binds the username to the caller's actual permanent account ID once, not a seeded or fabricated profile. The suggested friend only appears once that owner has a genuine club and username.
+- Account recovery codes are generated in Account settings. Save the code privately. Enter it on the restore-account screen of another device. Generating a new code revokes the old code. Do not clear an anonymous session without first saving a recovery code.
+- Club edits use revisions and conditional writes. Account API requests are never serviced from the PWA cache. Uncommitted local drafts are device-local; completed setup steps are server-side.
+- This repository previously had only a match placeholder; the initial 45-second practice drill uses client-reported practice scores with time and replay checks. It is not a ranked, server-simulated or multiplayer football engine.
 
-Serve the repository root over HTTP using `python3 -m http.server 8000`. Open http://localhost:8000. No dependencies or build step.
+## Development and verification
 
-## GitHub Pages
+Run `npm run build`, `npm test`, then `node tests/preview.mjs` for a local test server using an isolated in-memory store. Never use this test store in production. `tests/browser.py` is the standard browser flow test; `tests/browser_preview.py` mounts the same UI geometry and uses the local API when managed browser policy blocks URL navigation. The gallery at `/gallery.html` renders all 30 starter crests, all components and the four required sizes.
 
-Upload the extracted files and folders to the root of a GitHub repository. In Settings > Pages, select Deploy from a branch, main, and / (root). Open the published HTTPS URL in Safari and add it to the home screen.
+## Artwork
+
+Original game artwork and 24 newly authored heraldic silhouettes. The selected Coolicons retain their MIT license in `assets/ui/COOLICONS-LICENSE.txt`. No entire third-party icon library or font binaries are redistributed. Fluid Lighter artwork is derived from the supplied typeface.

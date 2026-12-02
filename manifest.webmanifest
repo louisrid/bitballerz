@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "bitballerz",
-  "short_name": "bitballerz",
+  "name": "BitBallerz",
+  "short_name": "BitBallerz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

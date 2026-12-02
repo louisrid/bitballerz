@@ -1,113 +1,152 @@
-// Keep the splash mounted, and never switch its loading lettering after first paint.
-const refreshButton = document.getElementById('refresh-game');
-const entryURL = new URL('./', location.href);
-const version = document.querySelector('meta[name="bitballerz-version"]').content;
-const cacheName = 'bitballerz-v' + version;
-const currentURL = new URL(location.href);
-if (currentURL.searchParams.has('refresh')) {
-  currentURL.searchParams.delete('refresh');
-  history.replaceState(null, '', currentURL.href);
-}
-let registrationPromise = Promise.resolve(null);
-if ('serviceWorker' in navigator) {
-  registrationPromise = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
-}
-const shell = [
-  './', './index.html', './src/style.css?v=' + version, './src/game.js?v=' + version,
-  './manifest.webmanifest', './assets/images/splash.svg?v=' + version, './assets/images/guide.webp?v=' + version, './assets/images/speech-bubble.webp?v=' + version, './assets/images/pitch-fallback.svg',
-  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
-  './assets/ui/wordmark.svg?v=' + version, './assets/ui/loading.svg?v=' + version, './assets/ui/back.svg?v=' + version, './assets/ui/coming-soon.svg?v=' + version, './assets/ui/refresh-label.svg?v=' + version, './assets/ui/close-label.svg?v=' + version, './assets/ui/menu-icon.svg?v=' + version, './assets/ui/close-icon.svg?v=' + version, './assets/ui/refresh-icon.svg?v=' + version
-];
-function freshURL(path, token) {
-  const url = new URL(path, entryURL);
-  url.searchParams.set('refresh', token);
-  return url;
-}
-async function fetchFresh(path, token) {
-  const response = await fetch(freshURL(path, token), { cache: 'no-store', credentials: 'same-origin' });
-  if (!response.ok) throw new Error('Unable to refresh ' + path);
-  return response;
-}
-refreshButton.addEventListener('click', async () => {
-  if (refreshButton.disabled) return;
-  refreshButton.disabled = true;
-  refreshButton.setAttribute('aria-busy', 'true');
-  refreshButton.title = 'Refreshing game';
-  const token = Date.now().toString();
-  let navigating = false;
-  try {
-    const response = await fetchFresh('./', token);
-    const latestDoc = new DOMParser().parseFromString(await response.clone().text(), 'text/html');
-    const latestVersion = latestDoc.querySelector('meta[name="bitballerz-version"]')?.content;
-    if (!latestVersion || !latestDoc.querySelector('#game')) throw new Error('Invalid game response');
-    const registration = await registrationPromise;
-    if (registration) await registration.update().catch(() => {});
-    if (latestVersion !== version) {
-      // Only navigate for a genuine version change. Warm the new splash first.
-      const urls = [...latestDoc.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="image"], script[src]')]
-        .map(node => node.getAttribute('href') || node.getAttribute('src'))
-        .filter(Boolean).filter(path => new URL(path, entryURL).origin === entryURL.origin);
-      await Promise.allSettled(urls.map(path => fetch(new URL(path, entryURL), {cache: 'reload'})));
-      navigating = true;
-      location.replace(freshURL('./', token).href);
-      return;
-    }
-    // Revalidate and refresh the offline shell without deleting the active cache,
-    // unregistering the worker, reloading the document or interrupting animation.
-    if ('caches' in window) {
-      const updates = await Promise.all(shell.map(async path => {
-        const fresh = path === './' ? response.clone() : await fetchFresh(path, token);
-        return [new URL(path, entryURL).href, fresh];
-      }));
-      const cache = await caches.open(cacheName);
-      await Promise.all(updates.map(([url, fresh]) => cache.put(url, fresh)));
-    }
-    refreshButton.title = 'Game is up to date';
-    refreshButton.setAttribute('aria-label', 'Refresh game to latest version');
-  } catch (error) {
-    refreshButton.title = 'Refresh unavailable. Check your internet connection.';
-    refreshButton.setAttribute('aria-label', refreshButton.title);
-    console.warn('Game refresh failed', error);
-  } finally {
-    if (!navigating) {
-      refreshButton.disabled = false;
-      refreshButton.removeAttribute('aria-busy');
-    }
-  }
-});
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=30';
+import {TYPE} from './type-meta.mjs?v=30';
+import {startPractice} from './practice.mjs?v=30';
 
-const game = document.getElementById('game');
-const loading = document.getElementById('loading-screen');
-const home = document.getElementById('home-screen');
-const match = document.getElementById('match-screen');
-const menuButton = document.getElementById('menu-button');
-const menu = document.getElementById('game-menu');
-const back = document.getElementById('back-button');
-const closeMenu = document.getElementById('close-menu');
-let currentScreen = 'loading';
-function setMenu(open) {
-  menu.hidden = !open;
-  menuButton.setAttribute('aria-expanded', String(open));
+const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
+const game=document.querySelector('#game'), screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
+const asset=name=>`./assets/ui/${name}.svg?v=${VERSION}`;
+const image=name=>`./assets/images/${name}?v=${VERSION}`;
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},remove(k){try{localStorage.removeItem(k)}catch{}}};
+const view=(name,kind='')=>{const t=TYPE[name];if(!t)throw new Error('Missing label '+name);const [, ,w,h]=t.view.split(' ');return `<svg class="type ${kind}" viewBox="0 0 ${w} ${h}" style="--ratio:${t.ratio}" role="img" aria-label="${e(t.text)}"><use href="${asset('type')}#type-${name}" width="${w}" height="${h}"></use></svg>`};
+const icon=name=>`<img src="${asset(name+'-icon')}" alt="" width="30" height="30" draggable="false">`;
+const ib=(name,label,id,extra='')=>`<button type="button" class="icon-btn ${extra}" id="${id}" aria-label="${e(label)}">${icon(name)}</button>`;
+const title=name=>`<h1 class="title-line">${view(name,'heading')}</h1>`;
+const primary=(name,id='continue',disabled=false)=>`<button type="button" class="primary" id="${id}"${disabled?' disabled':''} aria-label="${e(TYPE[name].text)}">${view(name)}</button>`;
+const secondary=(name,id)=>`<button type="button" class="secondary" id="${id}" aria-label="${e(TYPE[name].text)}">${view(name)}</button>`;
+const paragraph=(s,cl='body-text outlined')=>`<p class="${cl}">${e(s)}</p>`;
+const badge=(b,size)=>renderBadge(b,size).replace('role="img"','class="crest" role="img"');
+const $=id=>document.getElementById(id);
+const bind=(id,fn)=>{const n=$(id);if(n)n.addEventListener('click',fn)};
+const nonce=()=>crypto.randomUUID()+crypto.randomUUID().replaceAll('-','');
+const STEPS=['name','badge','username','friends'];
+const namesA=['Ashford','Bramley','Brookfield','Cedarwick','Crestwood','Eastmere','Elmstead','Foxbridge','Hawthorn','Highfield','Kingsmere','Larkstone','Millhaven','Northgate','Oakridge','Redbrook','Riverdale','Silvermere','Southbank','Stonebridge','Westmoor','Willowvale'];
+const namesB=['Athletic','City','County','FC','Rovers','Sporting','Town','United','Wanderers'];
+const randomName=()=>namesA[Math.floor(Math.random()*namesA.length)]+' '+namesB[Math.floor(Math.random()*namesB.length)];
+function abbr(s){let letters=(s.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=letters.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:letters.join('').slice(0,3)).padEnd(3,'X').slice(0,3)}
+function cleanName(s){return s.normalize('NFKC').replace(/[\u2018\u2019]/g,"'").trim().replace(/\s+/g,' ')}
+const validName=n=>n.length>=2&&n.length<=28&&/^[\p{L}\p{N} .'&-]+$/u.test(n);
+const validUser=n=>/^[A-Za-z0-9_]{3,16}$/.test(n);
+let account=null, friends=[], draft={}, route='loading', activeStep=0, category=0, optionPage=0, busy=false, dirty=false, generation=0, syncRunning=false, lastError='', recoveryCode='', matchController=null, menu=null, previousRoute='home', recoveryFrom='name', noticeTimer, suggestTimer, lookupTimer, searchSeq=0, usernameSeq=0;
+let connectionStarted=false;
+class ApiError extends Error{constructor(status,body){super(body.error||'The club service is unavailable.');this.status=status;this.body=body}}
+async function api(action,params={}){
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);let response;try{response=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:abort.signal,body:JSON.stringify({action,...params})})}finally{clearTimeout(timeout)}
+  let data;try{data=await response.json()}catch{throw new ApiError(response.status||503,{error:'The club service is unavailable. Try again.'})}
+  if(!response.ok)throw new ApiError(response.status,data);return data;
 }
-function showScreen(screen) {
-  currentScreen = screen;
-  document.documentElement.dataset.screen = screen;
-  game.setAttribute('aria-label', 'bitballerz ' + screen);
-  loading.hidden = screen !== 'loading';
-  home.hidden = screen !== 'home';
-  match.hidden = screen !== 'match';
-  menuButton.hidden = screen === 'loading';
-  setMenu(false);
+function notify(message){clearTimeout(noticeTimer);notice.textContent=message;notice.hidden=false;noticeTimer=setTimeout(()=>{notice.hidden=true},4800)}
+function showMessage(id,text,good=false){const n=$(id);if(n){n.textContent=text;n.classList.toggle('good',good);n.classList.toggle('bad',!good&&!!text)}}
+function key(){return account?'bb.draft.'+account.id:'bb.guest.draft'}
+function storeDraft(){const k=key();if(!k)return;storage.set(k,JSON.stringify({rev:account?.rev??null,activeStep,draft,dirty}));}
+function cleanDraft(a){return {club:a.club||'',abbreviation:a.abbreviation||'',username:a.username||'',badge:validBadge(a.badge)?clone(a.badge):randomBadge()}}
+function applySnapshot(data,{restore=false,preserve=false}={}){
+  if(!data.account)return;
+  const same=account?.id===data.account.id,oldRev=account?.rev;
+  account=data.account;friends=data.friends||[];
+  if(!same||!preserve){draft=cleanDraft(account);dirty=false}
+  if(restore){
+    let saved;try{saved=JSON.parse(storage.get(key())||'null')}catch{}
+    if(saved?.rev===account.rev&&saved.draft&&validBadge(saved.draft.badge)&&!account.complete){
+      draft={...draft,...saved.draft};activeStep=Math.max(0,Math.min(account.step,saved.activeStep|0));dirty=!!saved.dirty;
+    }else{activeStep=Math.min(3,account.step);if(saved&&saved.rev!==account.rev&&saved.dirty)notify('Your club was updated on another device.');}
+  }
+  if(preserve&&same&&oldRev!==account.rev){draft=cleanDraft(account);dirty=false}
+  storage.set('bb.hasAccount','1');if(!account.complete)storeDraft();else storage.remove(key());
 }
-menuButton.addEventListener('click', () => setMenu(menu.hidden));
-document.addEventListener('pointerdown', event => {
-  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
-});
-closeMenu.addEventListener('click', () => { setMenu(false); menuButton.focus(); });
-back.addEventListener('click', () => showScreen('home'));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !menu.hidden) { setMenu(false); menuButton.focus(); }
-  else if (event.key === 'Escape' && currentScreen === 'match') showScreen('home');
-});
-showScreen('loading');
-setTimeout(() => showScreen('home'), 4600);
+function changeDraft(patch){Object.assign(draft,patch);dirty=true;storeDraft()}
+function accountReady(){return !!account&&account.complete}
+async function session(){return api('session')}
+async function connect({forceNew=false}={}){
+  if(connectionStarted)return;
+  connectionStarted=true;
+  try{
+    const current=await session();
+    if(current.account){applySnapshot(current,{restore:true});return true}
+    // Do not silently create a replacement for a previously known account.
+    if(storage.get('bb.hasAccount')&&!forceNew)return false;
+    if(!forceNew)return null;
+    let n=storage.get('bb.bootstrap');if(!n){n=nonce();storage.set('bb.bootstrap',n)}
+    const out=await api('create',{nonce:n});storage.remove('bb.bootstrap');applySnapshot(out,{restore:true});return true;
+  }finally{connectionStarted=false}
+}
+function showError(err){lastError=err?.message||'The club service is unavailable.';render('error')}
+function conflict(err){if(err instanceof ApiError&&err.status===409&&err.body.account){const unsaved=clone(draft),edited=dirty,prior=cleanDraft(account);applySnapshot(err.body);if(edited){const changes={};for(const k of ['club','abbreviation','username','badge'])if(JSON.stringify(unsaved[k])!==JSON.stringify(prior[k]))changes[k]=unsaved[k];changeDraft(changes)}notify('Another device changed this club. Review your choices and save again.');return true}return false}
+async function run(button,task){if(busy)return;busy=true;const btn=typeof button==='string'?$(button):button;if(btn)btn.disabled=true;try{return await task()}catch(err){if(conflict(err))render(route);else notify(err.message||'Connection unavailable. Try again.')}finally{busy=false;if(btn?.isConnected)btn.disabled=false}}
+async function save(step,patch){const previous=clone(draft),base=cleanDraft(account);const result=await api('save',{rev:account.rev,step,patch});applySnapshot(result);if(!account.complete){const remaining={};for(const k of ['club','abbreviation','username','badge'])if(!(k in patch)&&JSON.stringify(previous[k])!==JSON.stringify(base[k]))remaining[k]=previous[k];if(Object.keys(remaining).length)changeDraft(remaining)}return result}
+function goStep(n){activeStep=Math.max(0,Math.min(3,n));storeDraft();render(STEPS[activeStep])}
+function closeMenu(){if(menu){menu.remove();menu=null}}
+function setHeader(name){header.replaceChildren();progress.hidden=true;progress.replaceChildren();const onboarding=STEPS.includes(name);if(onboarding){const n=STEPS.indexOf(name);header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(n>0)goStep(n-1);else render('access')});progress.hidden=false;progress.innerHTML=STEPS.map((_,i)=>`<span class="${i<n?'done':i===n?'active':''}"></span>`).join('');progress.setAttribute('aria-label',`Step ${n+1} of 4`);return}
+  if(name==='loading')return;
+  if(name==='home'&&accountReady()){header.innerHTML=`<button class="header-badge" id="profile-link" aria-label="Open club profile">${badge(account.badge,46)}</button>${ib('menu','Menu','menu-toggle')}`;bind('profile-link',()=>render('profile'));bind('menu-toggle',toggleMenu);return}
+  if(name==='access')return;
+  header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='match'){leaveMatch();return}if(name==='badge-edit'||name==='settings'||name==='account'||name==='friends-page'){render('profile');return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
+}
+function toggleMenu(){if(menu){closeMenu();return}menu=document.createElement('div');menu.className='menu-pop';menu.innerHTML=`<button id="menu-refresh" aria-label="Refresh">${icon('refresh')}${view('refresh')}</button><button id="menu-close" aria-label="Close">${icon('close')}${view('close')}</button>`;game.append(menu);bind('menu-close',closeMenu);bind('menu-refresh',()=>run('menu-refresh',async()=>{closeMenu();await refreshGame()}))}
+document.addEventListener('pointerdown',event=>{if(menu&&!menu.contains(event.target)&&!event.target.closest('#menu-toggle'))closeMenu()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu)closeMenu()});
+function page(content,footer='',classes='centered') {screen.innerHTML=`<div class="page"><div class="content ${classes}">${content}</div>${footer?`<div class="footer">${footer}</div>`:''}</div>`}
+function render(name){
+  generation++;clearTimeout(suggestTimer);clearTimeout(lookupTimer);usernameSeq++;searchSeq++;closeMenu();
+  if(matchController&&name!=='match'){matchController.destroy();matchController=null}
+  route=name;document.documentElement.dataset.screen=name;screen.setAttribute('aria-label',TYPE[name]?.text||({home:'Homepage',access:'Account access','badge-edit':'Edit badge','friends-page':'Friends',recover:'Restore account',match:'Practice match'}[name]||name));setHeader(name);
+  ({name:renderName,badge:()=>renderBadgeEditor(false),username:renderUsername,friends:()=>renderFriends(true),home:renderHome,profile:renderProfile,settings:renderSettings,'badge-edit':()=>renderBadgeEditor(true),account:renderAccount,'friends-page':()=>renderFriends(false),access:renderAccess,recover:renderRecover,error:renderError,match:renderMatch,'match-result':renderResult}[name]||renderError)();
+}
+function startNew(){return run('new-club',async()=>{const result=await connect({forceNew:true});if(result){activeStep=Math.min(account.step,3);render(accountReady()?'home':STEPS[activeStep])}else render('access')})}
+function renderAccess(){page(`${title('recovery')}${paragraph('Create a club or restore your existing account.')}`,`${primary('recover','existing')}${primary('continue','new-club')}`);$('new-club').setAttribute('aria-label','Create a new club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',()=>{if(storage.get('bb.hasAccount')&&!confirm('This device has no active session. Creating a new club will not restore your old account. Continue?'))return;storage.remove('bb.hasAccount');startNew()})}
+function renderError(){page(`${title('error')}${paragraph(lastError||'Check your connection and try again.')}`,`${primary('retry','retry')}<button class="link-btn outlined" id="access-link">Use existing account</button>`);bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));bind('access-link',()=>{recoveryFrom='access';render('recover')})}
+function renderName(){
+  if(!account&&!draft.club){let saved;try{saved=JSON.parse(storage.get('bb.guest.draft')||'null')}catch{}const club=randomName();draft=saved?.draft&&validBadge(saved.draft.badge)?saved.draft:{club,abbreviation:abbr(club),username:'',badge:randomBadge()};storeDraft()}
+  if(account&&!draft.club){const club=randomName();changeDraft({club,abbreviation:abbr(club)})}
+  const value=draft.club||randomName();
+  page(`${title('name')}<div class="welcome-scene"><img class="welcome-guide" src="${image('guide.webp')}" alt="Waving football character" width="643" height="1000" draggable="false"><div class="welcome-dialogue"><img class="welcome-bubble" src="${image('speech-bubble.webp')}" alt="" width="704" height="546"><div class="welcome-dialogue-text" aria-label="Let's create your club!">${view('welcome-top')}${view('welcome-bottom')}</div></div></div><div class="field"><label class="outlined" for="club-input">Club name</label><div class="field-row"><input id="club-input" type="text" maxlength="28" autocomplete="off" autocapitalize="words" value="${e(value)}" placeholder="Your club name">${ib('dice','Randomise club name','random-name')}</div><p class="message" id="name-message" aria-live="polite"></p></div>`,`${primary('continue','continue')} ${!account?'<button class="link-btn outlined" id="restore-link">Already have a club? Restore account</button>':''}`);
+  const input=$('club-input');const changed=()=>{const club=input.value;changeDraft({club,abbreviation:abbr(club)});showMessage('name-message','')};input.addEventListener('input',changed);bind('random-name',()=>{input.value=randomName();changed()});bind('restore-link',()=>{recoveryFrom='name';render('recover')});
+  bind('continue',()=>run('continue',async()=>{const club=cleanName(input.value);if(!validName(club)){showMessage('name-message','Use 2–28 letters, numbers, spaces or punctuation.');return}const selection=clone({...draft,club,abbreviation:abbr(club)});if(!account){const ok=await connect({forceNew:true});if(!ok){render('access');return}}const initialBadge=validBadge(selection.badge)?selection.badge:randomBadge();storage.remove('bb.guest.draft');await save(1,{club,abbreviation:account.club===club&&account.abbreviation?account.abbreviation:abbr(club),badge:initialBadge});category=0;optionPage=0;goStep(1)}));
+  input.addEventListener('keydown',event=>{if(event.key==='Enter')$('continue').click()});
+}
+const CATEGORIES=[['shape','shape',SHAPES],['symbol','symbol',SYMBOLS],['palette','colours',PALETTES],['pattern','pattern',PATTERNS]];
+function renderBadgeEditor(edit){if(!validBadge(draft.badge))changeDraft({badge:randomBadge()});page(`${title('badge')}<div class="badge-preview-row"><div></div><div class="badge-preview" id="badge-preview"></div>${ib('dice','Randomise badge','random-badge')}</div><div class="category-tabs" role="tablist" aria-label="Badge options">${CATEGORIES.map(([,label],i)=>`<button class="tab ${i===category?'active':''}" role="tab" aria-selected="${i===category}" data-cat="${i}">${view(label)}</button>`).join('')}</div><div id="category-content" class="category-content"></div>`,primary(edit?'save':'continue','continue'));
+  const update=()=>updateBadgeOptions();
+  screen.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{category=Number(b.dataset.cat);optionPage=0;screen.querySelectorAll('[data-cat]').forEach(el=>{const selected=Number(el.dataset.cat)===category;el.classList.toggle('active',selected);el.setAttribute('aria-selected',selected)});update()}));
+  bind('random-badge',()=>{let next=randomBadge();for(let i=0;i<4&&JSON.stringify(next)===JSON.stringify(draft.badge);i++)next=randomBadge();changeDraft({badge:next});update()});
+  update();bind('continue',()=>run('continue',async()=>{await save(edit?account.step:2,{badge:draft.badge});if(edit)render('profile');else goStep(2)}));
+}
+function updateBadgeOptions(){const [keyName,label,items]=CATEGORIES[category];const b=draft.badge;const nPer=8, total=Math.ceil(items.length/nPer);optionPage=Math.max(0,Math.min(optionPage,total-1));$('badge-preview').innerHTML=badge(b,192);
+ const caption=keyName==='pattern'?items[b[keyName]]:items[b[keyName]][0];const opts=items.slice(optionPage*nPer,(optionPage+1)*nPer).map((item,i)=>{const index=optionPage*nPer+i,selected=b[keyName]===index;const name=keyName==='pattern'?item:item[0];const thumb=keyName==='palette'?`<div class="swatch"><span style="background:${item[1]}"></span><span style="background:${item[2]}"></span></div>`:badge({...b,[keyName]:index},64);return `<button class="option${selected?' selected':''}" type="button" data-choice="${index}" aria-label="${e(name)}" title="${e(name)}" aria-pressed="${selected}">${thumb}</button>`}).join('');
+ $('category-content').innerHTML=`<div class="option-grid" role="group" aria-label="${e(TYPE[label].text)}">${opts}</div><p class="badge-caption outlined">${e(caption)}</p><div class="pager" ${total===1?'hidden':''}>${ib('chevron-left','Previous options','prev-options')}<strong class="outlined">${optionPage+1} / ${total}</strong>${ib('chevron-right','Next options','next-options')}</div>`;
+ screen.querySelectorAll('[data-choice]').forEach(el=>el.addEventListener('click',()=>{changeDraft({badge:{...b,[keyName]:Number(el.dataset.choice)}});updateBadgeOptions()}));bind('prev-options',()=>{optionPage=(optionPage+total-1)%total;updateBadgeOptions()});bind('next-options',()=>{optionPage=(optionPage+1)%total;updateBadgeOptions()})}
+function identity(a,profile=false){return `<div class="identity">${badge(a.badge,profile?160:112)}<div class="club outlined">${e(a.club)}</div>${a.username?`<div class="handle outlined">@${e(a.username)}</div>`:''}</div>`}
+async function checkUsername(n,id='username-message'){const seq=++usernameSeq;if(!validUser(n)){showMessage(id,'Use 3–16 letters, numbers or underscores.');return false}showMessage(id,'Checking availability…');try{const a=await api('available',{username:n});if(seq!==usernameSeq)return false;showMessage(id,a.available?'Available':a.reserved?'Reserved username':'Username is taken',a.available);return a.available}catch(err){if(seq===usernameSeq)showMessage(id,err.message);return false}}
+async function suggestUsername(){const gen=generation;const base=(draft.club||'club').normalize('NFKD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase().slice(0,12)||'club';for(const n of [base,base+Math.floor(10+Math.random()*90),base+Math.floor(100+Math.random()*900)]){if(gen!==generation||!$('username-input')||$('username-input').value.trim())return;try{const a=await api('available',{username:n});if(gen!==generation||$('username-input')?.value.trim())return;if(a.available){$('username-input').value=n;changeDraft({username:n});showMessage('username-message','Available',true);return}}catch{return}}}
+function renderUsername(){page(`${title('username')}${identity({...draft,username:''})}<div class="field"><label class="outlined" for="username-input">Username</label><div class="input-prefix"><span>@</span><input id="username-input" value="${e(draft.username)}" placeholder="username" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="username-message"></div><p class="message" id="username-message" aria-live="polite"></p></div>`,`${primary('continue')}<button class="link-btn outlined" id="owner-access">Owner access</button>`);
+ const input=$('username-input');const schedule=()=>{clearTimeout(suggestTimer);changeDraft({username:input.value});usernameSeq++;showMessage('username-message','');suggestTimer=setTimeout(()=>checkUsername(input.value),230)};input.addEventListener('input',schedule);if(input.value)checkUsername(input.value);else suggestUsername();
+ bind('continue',()=>run('continue',async()=>{const n=input.value.trim();if(!validUser(n)){showMessage('username-message','Use 3–16 letters, numbers or underscores.');return}try{await save(3,{username:n});goStep(3)}catch(err){if(conflict(err))render('username');else showMessage('username-message',err.message)}}));input.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('continue').click()});
+ bind('owner-access',()=>{const code=prompt('Enter your private owner activation code.');if(!code)return;run('owner-access',async()=>{const out=await api('claim-owner',{code:code.trim()});applySnapshot(out);goStep(3)})})
+}
+function friendButtons(p,relationship='none',incoming=false){let options=[];if(relationship==='pending'){options=incoming?[['accept','Accept'],['decline','Decline']]:[['cancel','Cancel request']]}else if(relationship==='accepted')options=[['remove','Remove']];else options=[['request','Add friend']];options.push(['block','Block']);return options.map(([op,label])=>`<button type="button" class="small-btn${op==='block'?' danger':''}" data-friend="${op}" data-target="${e(p.id)}">${label}</button>`).join('')}
+function playerCard(p,buttons){return `<div class="player">${badge(p.badge,44)}<div class="player-info"><strong>${e(p.club)}</strong><span>@${e(p.username)}</span></div><div class="player-actions">${buttons}</div></div>`}
+function relationships(){const grouped=[['Incoming requests',friends.filter(f=>f.status==='pending'&&f.to===account.id)],['Friends',friends.filter(f=>f.status==='accepted')],['Sent requests',friends.filter(f=>f.status==='pending'&&f.from===account.id)]];return grouped.map(([name,list])=>list.length?`<h2 class="section-label outlined">${name}</h2>${list.map(f=>playerCard(f.player,friendButtons(f.player,f.status,f.to===account.id))).join('')}`:'').join('')}
+function bindFriendActions(root,refresh){root.querySelectorAll('[data-friend]').forEach(b=>b.addEventListener('click',()=>run(b,async()=>{const op=b.dataset.friend;if(['remove','block'].includes(op)&&!confirm(op==='block'?'Block this player?':'Remove this friend?'))return;const out=await api('friend',{target:b.dataset.target,op});applySnapshot(out);await refresh();notify({request:'Request sent',accept:'Friend added',decline:'Request declined',cancel:'Request cancelled',remove:'Friend removed',block:'Player blocked',unblock:'Player unblocked'}[op])}))) }
+async function searchPlayers(q=''){const gen=generation,seq=++searchSeq,list=$('search-results');if(!list)return;list.innerHTML=paragraph(q?'Searching…':'Finding suggested friends…','subtle outlined');try{const result=await api('search',{query:q});if(gen!==generation||seq!==searchSeq)return;const players=result.players||[];list.innerHTML=players.length?`${q?'':'<h2 class="section-label outlined">Suggested friend</h2>'}${players.map(p=>playerCard(p,friendButtons(p,p.relationship,p.incoming))).join('')}`:paragraph(q?'No matching players.':'No suggestions yet. Search for a friend by username.','subtle outlined');bindFriendActions(list,async()=>{renderRelationshipList();await searchPlayers($('friend-query')?.value.trim()||'')})}catch(err){if(gen===generation&&seq===searchSeq)list.innerHTML=paragraph(err.message,'subtle outlined')}}
+function renderRelationshipList(){const root=$('relationship-list');if(root){root.innerHTML=relationships();bindFriendActions(root,async()=>{renderRelationshipList();await searchPlayers($('friend-query')?.value.trim()||'')})}}
+function renderFriends(onboarding){page(`${title('friends')}${paragraph(onboarding?'Find friends or skip for now.':'Manage requests and find new friends.','body-text outlined')}<div class="search-row"><div class="input-prefix"><span>@</span><input id="friend-query" placeholder="Search username" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false"></div>${ib('search','Search usernames','search-friends')}</div><div id="search-results" class="player-list" aria-live="polite"></div><div id="relationship-list" class="player-list"></div>`,primary(onboarding?'letsplay':'backhome','continue'),'');const input=$('friend-query');const search=()=>{clearTimeout(lookupTimer);searchPlayers(input.value.trim().replace(/^@/,''))};input.addEventListener('input',()=>{clearTimeout(lookupTimer);lookupTimer=setTimeout(search,300)});input.addEventListener('keydown',ev=>{if(ev.key==='Enter')search()});bind('search-friends',search);renderRelationshipList();searchPlayers();bind('continue',()=>run('continue',async()=>{if(onboarding){await save(4,{});storage.remove(key());render('home')}else render('home')}))}
+function kitsMarkup(a,interactive=false){const kits=kitColours(a.badge);return `<div class="kits">${[['home','Home'],['away','Away'],['keeper','Keeper']].map(([key,label])=>interactive?`<button class="kit" data-kit="${key}" aria-pressed="${key==='home'}" aria-label="Preview ${label.toLowerCase()} kit">${renderKit(kits[key],64)}<span class="outlined">${label}</span></button>`:`<div class="kit">${renderKit(kits[key],64)}<span class="outlined">${label}</span></div>`).join('')}</div>`}
+function statMarkup(a){const s=a.stats||{};return `<div class="stats">${[['played','Played'],['won','Won'],['drawn','Drawn'],['lost','Lost']].map(([key,label])=>`<div class="stat"><strong>${Number(s[key])||0}</strong><span>${label}</span></div>`).join('')}</div>`}
+function renderHome(){if(!accountReady()){goStep(Math.min(account?.step||0,3));return}page(`${identity(account,true)}<div class="home-character"><canvas id="kit-character" class="kit-character" width="321" height="500" role="img" aria-label="Your player in the club's home kit"></canvas></div>${kitsMarkup(account,true)}<div class="action-row">${secondary('friendsbutton','home-friends')}${secondary('editclub','home-profile')}</div>`,primary('start','start-match'));bind('home-friends',()=>render('friends-page'));bind('home-profile',()=>render('profile'));bind('start-match',()=>run('start-match',async()=>{const data=await api('match-start');activeMatch=data.match;render('match')}));recolourCharacter($('kit-character'),kitColours(account.badge).home);screen.querySelectorAll('[data-kit]').forEach(b=>b.addEventListener('click',()=>{screen.querySelectorAll('[data-kit]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));recolourCharacter($('kit-character'),kitColours(account.badge)[b.dataset.kit])}))}
+function renderProfile(){page(`${title('profile')}${identity(account,true)}${statMarkup(account)}${kitsMarkup(account)}<div class="action-row">${secondary('editclub','edit-club')}${secondary('editbadge','edit-badge')}</div><div class="action-row">${secondary('friendsbutton','club-friends')}${secondary('accountbutton','club-account')}</div>${friends.filter(f=>f.status==='accepted').length?`<h2 class="section-label outlined">Friends</h2><div class="player-list">${friends.filter(f=>f.status==='accepted').slice(0,10).map(f=>playerCard(f.player,`<button class="small-btn" data-open-friends>Manage friends</button>`)).join('')}</div>`:paragraph('No friends added yet.','subtle outlined')}`,primary('backhome','continue'),'');bind('continue',()=>render('home'));bind('edit-club',()=>{draft=cleanDraft(account);dirty=false;render('settings')});bind('edit-badge',()=>{draft=cleanDraft(account);dirty=false;category=0;optionPage=0;render('badge-edit')});bind('club-friends',()=>render('friends-page'));bind('club-account',()=>render('account'));screen.querySelectorAll('[data-open-friends]').forEach(b=>b.addEventListener('click',()=>render('friends-page')))}
+function renderSettings(){page(`${title('settings')}<div class="settings-fields"><div class="field"><label class="outlined" for="edit-name">Club name</label><input id="edit-name" maxlength="28" value="${e(draft.club)}" autocomplete="off"></div><div class="field"><label class="outlined" for="edit-abbr">Abbreviation</label><input id="edit-abbr" maxlength="3" value="${e(draft.abbreviation)}" autocapitalize="characters" autocomplete="off"></div><div class="field"><label class="outlined" for="edit-username">Username</label><div class="input-prefix"><span>@</span><input id="edit-username" maxlength="16" value="${e(draft.username)}" autocomplete="off" autocapitalize="none" spellcheck="false" ${account.isOwner?'readonly':''}></div><p class="message" id="edit-user-message"></p></div></div>`,primary('save','continue'));
+ const read=()=>changeDraft({club:$('edit-name').value,abbreviation:$('edit-abbr').value.toUpperCase(),username:$('edit-username').value});for(const id of ['edit-name','edit-abbr','edit-username'])$(id).addEventListener('input',read);$('edit-username').addEventListener('input',()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(()=>checkUsername($('edit-username')?.value||'','edit-user-message'),250)});bind('edit-settings-badge',()=>{category=0;optionPage=0;render('badge-edit')});bind('continue',()=>run('continue',async()=>{read();const club=cleanName(draft.club),abbreviation=draft.abbreviation.trim().toUpperCase(),username=draft.username.trim();if(!validName(club)||!(/^[A-Z0-9]{3}$/).test(abbreviation)||!validUser(username)){notify('Check the name, abbreviation and username.');return}await save(4,{club,abbreviation,username,badge:draft.badge});render('profile')}))}
+function renderAccount(){page(`${title('account')}<div class="info-panel"><strong>Account recovery</strong><p>${account.hasRecovery?'You have a recovery code. Generating another will revoke the old code.':'Save a private recovery code to restore this club on another device.'}</p>${recoveryCode?`<div class="code-box" id="recovery-value">${e(recoveryCode)}</div><button class="small-btn" id="copy-code">Copy recovery code</button>`:''}<button class="secondary wide" id="generate-code">${account.hasRecovery?'Generate new code':'Create recovery code'}</button><button class="secondary wide" id="restore-account">${view('recover')}</button></div>${account.blocked?.length?`<h2 class="section-label outlined">Blocked players</h2><div class="player-list" id="blocked-list">${account.blocked.map(p=>playerCard(p,`<button class="small-btn" data-friend="unblock" data-target="${e(p.id)}">Unblock</button>`)).join('')}</div>`:''}<div class="info-panel"><strong>Account ID</strong><p class="code-box">${e(account.id)}</p>${account.isOwner?'<p>Verified owner · @Louis</p>':'<button class="secondary wide" id="owner-account">Owner access</button>'}<a href="./gallery.html" class="link-btn" aria-label="Open badge gallery">Badge gallery</a></div>`,primary('backhome','continue'),'');bind('continue',()=>render('home'));bind('generate-code',()=>run('generate-code',async()=>{if(account.hasRecovery&&!confirm('Replace your existing recovery code?'))return;const out=await api('recovery-create');applySnapshot(out);recoveryCode=out.code;render('account')}));bind('copy-code',()=>run('copy-code',async()=>{await navigator.clipboard.writeText(recoveryCode);notify('Recovery code copied. Keep it private.')}));bind('restore-account',()=>{recoveryCode='';recoveryFrom='account';render('recover')});bind('owner-account',()=>{const code=prompt('Enter your private owner activation code.');if(code)run('owner-account',async()=>{const out=await api('claim-owner',{code:code.trim()});applySnapshot(out);render('account')})});if($('blocked-list'))bindFriendActions($('blocked-list'),async()=>render('account'))}
+function renderRecover(){page(`${title('recovery')}<div class="field"><label class="outlined" for="recovery-input">Recovery code</label><input id="recovery-input" type="password" placeholder="BB-…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="46"><p id="recovery-message" class="message" aria-live="polite"></p></div>${paragraph('Use the private code saved on your other device. Your club, friends and progress will be restored.','subtle outlined')}`,primary('recoverbutton','continue'));bind('continue',()=>run('continue',async()=>{try{const code=$('recovery-input').value.trim(),out=await api('recover',{code});applySnapshot(out,{restore:true});recoveryCode='';storage.remove('bb.bootstrap');render(accountReady()?'home':STEPS[activeStep])}catch(err){showMessage('recovery-message',err.message)}}))}
+let activeMatch=null,matchResult=null;
+function renderMatch(){if(!activeMatch){render('home');return}screen.innerHTML=`<div class="page"><div class="match-content"><div class="scoreboard"><span>${e(account.abbreviation)}</span><span class="score" id="match-score">0 : 0</span><span class="clock" id="match-clock">0:45</span></div><canvas class="pitch-canvas" id="match-pitch" width="300" height="460" aria-label="Football practice pitch"></canvas><div class="match-controls"><div class="match-joystick">${ib('arrow-left','Move up','move-up','up')}${ib('arrow-left','Move left','move-left','left')}${ib('arrow-left','Move right','move-right','right')}${ib('arrow-left','Move down','move-down','down')}</div>${primary('shoot','shoot')}</div><p class="match-tip outlined">Move using arrows or drag on the pitch. Shoot past the keeper.</p></div></div>`;const id=activeMatch;matchController=startPractice({canvas:$('match-pitch'),score:$('match-score'),clock:$('match-clock'),shoot:$('shoot'),directions:{up:$('move-up'),down:$('move-down'),left:$('move-left'),right:$('move-right')},kits:kitColours(account.badge),async finish(goals,conceded){if(activeMatch!==id)return;matchResult={goals,conceded,saved:false};try{const out=await api('match-finish',{match:id,goals,conceded});applySnapshot(out);matchResult.saved=true;activeMatch=null}catch(err){notify(err.message)}render('match-result')}})}
+async function leaveMatch(){if(route==='match'&&!confirm('Leave this practice match?'))return;const id=activeMatch;activeMatch=null;if(matchController){matchController.destroy();matchController=null}if(id)try{await api('match-abandon',{match:id})}catch{}render('home')}
+function renderResult(){const r=matchResult||{goals:0,conceded:0,saved:false};page(`${title('matchresult')}${identity(account)}<div class="scoreboard"><span>${e(account.abbreviation)}</span><strong class="score">${r.goals} : ${r.conceded}</strong><span>Keeper</span></div>${paragraph(r.saved?'Practice result saved.':'Result could not be saved yet.')}`,`${!r.saved&&activeMatch?'<button class="primary" id="retry-result">Save result</button>':''}${primary('backhome','continue')}`);bind('retry-result',()=>run('retry-result',async()=>{const out=await api('match-finish',{match:activeMatch,goals:r.goals,conceded:r.conceded});applySnapshot(out);activeMatch=null;r.saved=true;render('match-result')}));bind('continue',()=>{if(activeMatch)leaveMatch();else render('home')})}
+async function recolourCharacter(canvas,kit){if(!canvas)return;const img=new Image();img.src=image('guide.webp');try{await img.decode()}catch{return}if(!canvas.isConnected)return;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=data.data;const rgb=kit.shirt.slice(1).match(/../g).map(n=>parseInt(n,16));for(let i=0;i<pixels.length;i+=4){const y=Math.floor(i/4/canvas.width)/canvas.height,r=pixels[i],g=pixels[i+1],b=pixels[i+2];if(y>.38&&y<.70&&pixels[i+3]>0&&r>g*1.65&&r>b*1.28&&g<100&&r>85){const lum=r/255;pixels[i]=Math.round(rgb[0]*lum);pixels[i+1]=Math.round(rgb[1]*lum);pixels[i+2]=Math.round(rgb[2]*lum)}}ctx.putImageData(data,0,0)}
+async function synchronize(force=false){if(syncRunning||(!force&&busy)||!account||route==='loading'||route==='match'||document.hidden)return;syncRunning=true;try{const out=await session();if(!out.account){lastError='Your session expired. Restore your account.';render('recover');return}if(out.account.id!==account.id){applySnapshot(out,{restore:true});render(accountReady()?'home':STEPS[activeStep]);return}if(out.account.rev!==account.rev){if(dirty){notify('Your club changed on another device. Save will check for conflicts.');return}applySnapshot(out);if(account.complete&&STEPS.includes(route))render('home');else if(['home','profile','account','settings','friends','friends-page'].includes(route))render(route)}else{friends=out.friends||[];if(['friends','friends-page'].includes(route))renderRelationshipList()}}catch{}finally{syncRunning=false}}
+let registration=null;if('serviceWorker'in navigator){registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null)}
+async function refreshGame(){const reg=await registration;if(reg)await reg.update().catch(()=>{});try{const r=await fetch(`./?refresh=${Date.now()}`,{cache:'no-store'});const text=await r.text();const version=new DOMParser().parseFromString(text,'text/html').querySelector('meta[name="bitballerz-version"]')?.content;if(version&&version!==VERSION){location.replace(`./?refresh=${Date.now()}`);return}}catch{}await synchronize(true);notify('Club refreshed')}
+window.addEventListener('focus',()=>synchronize());document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize()});window.addEventListener('pageshow',event=>{if(event.persisted)synchronize()});window.addEventListener('storage',ev=>{if(ev.key==='bb.hasAccount')synchronize()});setInterval(synchronize,12000);
+(async()=>{const start=performance.now();let result,error;try{result=await connect()}catch(err){error=err}await pause(Math.max(0,4600-(performance.now()-start)));if(error){showError(error);return}if(result===true)render(accountReady()?'home':STEPS[activeStep]);else if(result===false)render('access');else{activeStep=0;render('name')}})();
