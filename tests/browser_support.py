@@ -1,0 +1,59 @@
+"""Run browser checks against a built site with the real account handler and test storage."""
+from contextlib import contextmanager
+from pathlib import Path
+import os
+import subprocess
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'test-results'
+
+
+@contextmanager
+def preview():
+    if not (ROOT / 'dist/index.html').exists():
+        raise RuntimeError('Run npm run build before testing the browser.')
+    OUT.mkdir(exist_ok=True)
+    env = dict(os.environ, BITBALLERZ_TEST_PORT='0')
+    process = subprocess.Popen(
+        ['node', 'tests/preview.mjs'], cwd=ROOT, stdout=subprocess.PIPE, text=True, env=env,
+    )
+    try:
+        line = process.stdout.readline().strip()
+        if not line.startswith('Preview ready on '):
+            raise RuntimeError('Local preview did not start')
+        yield 'http://127.0.0.1:' + line.split()[-1] + '/'
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
+
+
+def launch(playwright):
+    executable = os.environ.get('BITBALLERZ_TEST_BROWSER')
+    return playwright.chromium.launch(executable_path=executable, args=['--no-sandbox'])
+
+
+def open_page(browser, width, height, touch, **kwargs):
+    context = browser.new_context(
+        viewport={'width': width, 'height': height}, is_mobile=touch, has_touch=touch,
+        device_scale_factor=1, reduced_motion='reduce', **kwargs,
+    )
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    return context, page
+
+
+def screen(page, name, control=None):
+    page.locator(f'html[data-screen="{name}"]').wait_for(state='attached')
+    if control:
+        page.locator(control).wait_for()
+    page.evaluate('document.fonts.ready')
+
+
+def assert_type(locator):
+    family, stroke, ink = locator.evaluate("""element => {
+      const style = getComputedStyle(element);
+      return [style.fontFamily, style.webkitTextStrokeWidth, style.color];
+    }""")
+    assert family.split(',')[0].strip('"') == 'Anton', family
+    assert float(stroke.removesuffix('px')) > 0, stroke
+    assert ink in ('rgb(0, 0, 0)', 'rgb(255, 255, 255)'), ink

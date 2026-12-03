@@ -1,12 +1,12 @@
 {
   "id": "./",
-  "name": "10ball",
-  "short_name": "10ball",
+  "name": "bitballerz",
+  "short_name": "bitballerz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#65ed00",
-  "background_color": "#65ed00",
+  "theme_color": "#008600",
+  "background_color": "#008600",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",

@@ -1,7 +1,83 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>10ball badge gallery</title><link rel="stylesheet" href="./src/typography.css?v=41"><style>html{background:#000;color:#fff;font-family:var(--face);font-weight:400}body{margin:0 auto;padding:24px;max-width:1150px}h1{font-size:24px}h2{font-size:18px;margin:25px 0 12px}a{color:#fff}section{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px}article{display:flex;align-items:center;flex-direction:column;gap:9px;background:#fff;color:#000;padding:12px;text-align:center;border-radius:8px;font-size:12px}article svg{max-width:100%;height:auto}.size-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#65ed00;padding:14px;border-radius:8px;color:#000}.size-row>div{display:flex;flex-direction:column;align-items:center;gap:4px}h1,h2,a,body>p{color:#fff}h1 .fixed-label svg,h2 .fixed-label svg,a .fixed-label svg,body>p .fixed-label svg{filter:invert(1)}</style></head><body><a href="./">Back to 10ball</a><h1>Badge gallery</h1><p>Internal visual quality review. Original crest geometry, colours and symbols.</p><main id="gallery"></main><script type="module">
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,PRESETS,renderBadge} from './src/badges.mjs?v=41';
-import {paintFixedLabels,startTypography} from './src/typography.mjs?v=41';
-const root=document.querySelector('#gallery');const base=PRESETS[0];const groups=[['30 starter badges',PRESETS.map((b,i)=>['Starter '+String(i+1).padStart(2,'0'),b])],['8 shapes',SHAPES.map((a,i)=>[a[0],{...base,shape:i}])],['24 symbols',SYMBOLS.map((a,i)=>[a[0],{...base,symbol:i}])],['20 palettes',PALETTES.map((a,i)=>[a[0],{...base,palette:i,pattern:4}])],['5 patterns',PATTERNS.map((a,i)=>[a,{...base,pattern:i}])]];
-for(const [label,list]of groups){const h=document.createElement('h2');h.textContent=label;root.append(h);const grid=document.createElement('section');for(const [name,b]of list){const item=document.createElement('article');item.innerHTML=renderBadge(b,96);const cap=document.createElement('span');cap.textContent=name;item.append(cap);grid.append(item)}root.append(grid)}const h=document.createElement('h2');h.textContent='24 / 48 / 96 / 192 px';root.append(h);for(const b of PRESETS){const row=document.createElement('div');row.className='size-row';row.style.marginBottom='10px';row.innerHTML=[24,48,96,192].map(n=>`<div>${renderBadge(b,n)}<span>${n}px</span></div>`).join('');root.append(row)}
-startTypography(document.body);
-</script></body></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008600">
+<title>bitballerz badge gallery</title>
+<link rel="stylesheet" href="./src/typography.css?v=42">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: #008600; }
+  body { margin: 0; }
+  .gallery {
+    background: #008600;
+    max-width: 940px;
+    min-height: 100vh;
+    margin: auto;
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .gallery-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .gallery-nav a { padding: 8px 10px; border: 2px solid #000; border-radius: 10px; background: #fff; text-decoration: none; }
+  .gallery-brand { font-size: clamp(23px, 6vw, 32px); --stroke: .14em; letter-spacing: -.025em; }
+  h1 { text-transform: uppercase; font-size: clamp(32px, 8vw, 53px); line-height: 1.1; margin: 26px 0; }
+  h2 { font-size: 21px; text-transform: uppercase; margin: 20px 0 8px; }
+  section { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 7px; }
+  article, .size-row { background: #fff; border: 2px solid #000; border-radius: 10px; padding: 9px; }
+  article, .size-row > div { display: grid; justify-items: center; gap: 5px; text-align: center; overflow-wrap: anywhere; }
+  svg { display: block; max-width: 100%; height: auto; }
+  .size-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) { html { background: #000; } }
+</style>
+</head>
+<body>
+<main class="gallery">
+  <nav class="gallery-nav" aria-label="Game navigation"><a class="paper" href="./">Back to game</a><span class="gallery-brand">bitballerz</span></nav>
+  <h1>Badge gallery</h1>
+  <div id="gallery"></div>
+</main>
+<script type="module">
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=42';
+
+const gallery = document.querySelector('#gallery');
+const base = PRESETS[0];
+const groups = [
+  ['30 starter badges', PRESETS.map((b, i) => ['Starter ' + String(i + 1).padStart(2, '0'), b])],
+  ['8 shapes', SHAPES.map(([name], i) => [name, {...base, shape: i}])],
+  ['24 symbols', SYMBOLS.map(([name], i) => [name, {...base, symbol: i}])],
+  ['20 palettes', PALETTES.map(([name], i) => [name, {...base, palette: i, pattern: 4}])],
+  ['5 patterns', PATTERNS.map((name, i) => [name, {...base, pattern: i}])],
+];
+
+function heading(label) {
+  const title = document.createElement('h2');
+  title.textContent = label;
+  gallery.append(title);
+}
+
+for (const [label, badges] of groups) {
+  heading(label);
+  const grid = document.createElement('section');
+  for (const [name, badge] of badges) {
+    const item = document.createElement('article');
+    item.className = 'paper';
+    item.innerHTML = renderBadge(badge, 96);
+    const caption = document.createElement('span');
+    caption.textContent = name;
+    item.append(caption);
+    grid.append(item);
+  }
+  gallery.append(grid);
+}
+
+heading('24 / 48 / 96 / 192 px');
+for (const badge of PRESETS) {
+  const row = document.createElement('div');
+  row.className = 'size-row paper';
+  row.innerHTML = [24, 48, 96, 192].map(size => `<div>${renderBadge(badge, size)}<span>${size}px</span></div>`).join('');
+  gallery.append(row);
+}
+</script>
+</body>
+</html>

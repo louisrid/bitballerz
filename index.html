@@ -3,62 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bitballerz-version" content="41">
-<meta name="theme-color" content="#65ed00" media="not all and (min-width:768px) and (hover:hover) and (pointer:fine)">
+<meta name="bitballerz-version" content="42">
 <meta name="theme-color" content="#000000" media="(min-width:768px) and (hover:hover) and (pointer:fine)">
+<meta name="theme-color" content="#008600">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="10ball">
-<title>10ball</title>
-<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="bitballerz">
+<title>bitballerz</title>
+<link rel="manifest" href="./manifest.webmanifest?v=42">
 <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
 <link rel="icon" href="./assets/icons/icon-192.png">
-<link rel="preload" as="image" href="./assets/images/splash.svg?v=41" fetchpriority="high">
-<link rel="preload" as="image" href="./assets/ui/loading.svg?v=41">
-<link rel="preload" as="image" href="./assets/ui/wordmark.svg?v=41">
-<link rel="preload" as="image" href="./assets/images/guide.webp?v=41">
-<link rel="preload" as="image" href="./assets/images/speech-bubble.webp?v=41">
-<link rel="modulepreload" href="./src/game.js?v=41">
-<link rel="modulepreload" href="./src/badges.mjs?v=41">
-<link rel="modulepreload" href="./src/type-meta.mjs?v=41">
-<link rel="modulepreload" href="./src/type-art.mjs?v=41">
-<link rel="preload" as="image" href="./assets/ui/type.svg?v=41">
-<style>
-/* Mobile root canvas carries the pitch, including the safe areas. The game
-   is transparent, so a short UI viewport cannot expose a second background. */
-:root{--app-height:100vh;--app-top:0px;--app-end:calc(var(--app-top) + var(--app-height));--pitch:#65ed00;--surface-height:max(100%,var(--app-end));--pitch-image:url('./assets/images/splash.svg?v=41')}
-@supports(height:100dvh){:root{--app-height:100dvh;--surface-height:max(100%,100dvh,var(--app-end))}}
-@supports(height:100lvh){:root{--surface-height:max(100%,100lvh,100dvh,var(--app-end))}}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
-html{min-height:var(--surface-height);background:var(--pitch) var(--pitch-image) center center/cover no-repeat;color-scheme:light}
-body{background:transparent}
-#game{position:fixed;top:0;left:0;right:auto;bottom:auto;width:100%;height:var(--surface-height);--ui-top:var(--app-top);--ui-height:var(--app-height);overflow:hidden;isolation:isolate;background:transparent}
-html[data-screen=loading] #game::before{content:"";position:absolute;inset:-20px;z-index:-1;pointer-events:none;background:var(--pitch) var(--pitch-image) center/cover no-repeat;filter:blur(5.7px)}
-@media(min-width:768px) and (hover:hover) and (pointer:fine){
- html{min-height:100%;background:#000}
- #game{left:50%;width:min(100%,calc(100vh * 9 / 19.5));height:100%;min-height:var(--app-end);transform:translateX(-50%);background:var(--pitch) var(--pitch-image) center/cover no-repeat}
- @supports(height:100dvh){#game{width:min(100%,calc(100dvh * 9 / 19.5));height:100dvh}}
-}
-</style>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/Anton-Regular.woff2?v=42">
+<link rel="preload" as="image" href="./assets/images/guide.webp?v=42" fetchpriority="high">
+<link rel="modulepreload" href="./src/game.js?v=42">
+<link rel="stylesheet" href="./src/typography.css?v=42">
+<link rel="stylesheet" href="./src/style.css?v=42">
 <script>
-// Measure controls against the visible viewport; keep the pitch independent.
-(()=>{const root=document.documentElement;let frame=0;
-function fit(){const v=window.visualViewport;if(v&&Math.abs(v.scale-1)>.01)return;const h=v?.height||window.innerHeight;const y=v?.offsetTop||0;if(Number.isFinite(h)&&h>0){root.style.setProperty('--app-height',Math.ceil(h)+'px');root.style.setProperty('--app-top',Math.floor(Math.max(0,y))+'px')}}
-function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(fit)}
-fit();window.addEventListener('resize',schedule,{passive:true});window.addEventListener('orientationchange',schedule,{passive:true});window.addEventListener('pageshow',schedule);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
+// Fit controls to the visual viewport while leaving the green canvas full height.
+(() => {
+  const root = document.documentElement;
+  let frame;
+  function fit() {
+    const viewport = window.visualViewport;
+    if (viewport && Math.abs(viewport.scale - 1) > .01) return;
+    const height = viewport?.height || window.innerHeight;
+    if (height > 0) {
+      root.style.setProperty('--app-height', Math.ceil(height) + 'px');
+      root.style.setProperty('--app-top', Math.floor(Math.max(0, viewport?.offsetTop || 0)) + 'px');
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement) field.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }
+  }
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fit);
+  }
+  fit();
+  for (const event of ['resize', 'orientationchange', 'pageshow', 'focusin', 'focusout']) {
+    window.addEventListener(event, schedule, {passive: true});
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+  window.visualViewport?.addEventListener('resize', schedule, {passive: true});
+  window.visualViewport?.addEventListener('scroll', schedule, {passive: true});
 })();
 </script>
-<link rel="stylesheet" href="./src/typography.css?v=41">
-<link rel="stylesheet" href="./src/style.css?v=41">
 </head>
 <body>
-<main id="game" aria-label="10ball">
-<header id="header" class="game-header"><div id="header-left" class="header-left"></div><div id="progress" class="progress" hidden></div><img class="wordmark" src="./assets/ui/wordmark.svg?v=41" alt="10ball" draggable="false"></header>
-<section id="screen" class="screen" aria-label="Loading">
-<div id="loading-screen" class="loading-group"><img class="loading-text" src="./assets/ui/loading.svg?v=41" alt="Loading..." draggable="false"><div class="loader" role="progressbar" aria-label="Loading"><span class="loader-fill"></span></div></div>
-</section>
-<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<main id="game" aria-label="bitballerz">
+  <header class="game-header">
+    <div id="header-left" class="header-left"></div>
+    <div id="progress" class="progress" hidden></div>
+    <span class="wordmark">bitballerz</span>
+  </header>
+  <section id="screen" class="screen" aria-label="Loading">
+    <div class="loading-group">
+      <h1 class="wordmark splash-wordmark">bitballerz</h1>
+      <img class="loading-player" src="./assets/images/guide.webp?v=42" width="643" height="1000" alt="" draggable="false">
+      <div class="loading-status" role="status">Loading…</div>
+      <div class="loader" role="progressbar" aria-label="Loading"><span class="loader-fill"></span></div>
+    </div>
+  </section>
+  <div id="notice" class="notice paper" role="status" aria-live="polite" hidden></div>
+  <dialog class="paper" id="game-dialog" aria-labelledby="dialog-title"></dialog>
 </main>
-<script type="module" src="./src/game.js?v=41"></script>
+<script type="module" src="./src/game.js?v=42"></script>
 </body>
 </html>

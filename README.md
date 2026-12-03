@@ -1,6 +1,6 @@
-# 10ball v0.41
+# bitballerz v0.42
 
-The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses the single Fluid Lighter face at its original regular weight when installed on the device; a browser sans-serif fallback is necessary until a separately licensed webfont is available.
+A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, practice matches and recovery-code device linking. The visual design uses a flat green interface, locally bundled Anton and outlined native text. The original guide, speech bubble, badges, pitch and PWA icons are retained.
 
 ## Deployment
 
@@ -14,11 +14,11 @@ The Netlify build uses Node 22, `npm run build`, and the `netlify/functions/acco
 
 ## Development and verification
 
-Run `npm run build`, `npm test`, then `node tests/preview.mjs` for a local test server using an isolated in-memory store. Never use this test store in production. `tests/browser.py` is the standard browser flow test; `tests/browser_preview.py` mounts the same UI geometry and uses the local API when managed browser policy blocks URL navigation. The gallery at `/gallery.html` renders all 30 starter crests, all components and the four required sizes.
+Run `npm run build` and `npm test`. The Playwright scripts in `tests/` use the built app and an isolated in-memory version of the account service. Install Playwright Chromium or set `BITBALLERZ_TEST_BROWSER` to a Chromium executable. The gallery at `/gallery.html` renders all 30 starter crests, crest components and four preview sizes.
 
 ## Artwork
 
-Original game artwork and 24 newly authored heraldic silhouettes. The selected Coolicons retain their MIT license in `assets/ui/COOLICONS-LICENSE.txt`. No entire third-party icon library or font binaries are redistributed. Fluid Lighter artwork is derived from the supplied typeface.
+Original game artwork and 24 heraldic silhouettes. The selected Coolicons retain their MIT licence in `assets/ui/COOLICONS-LICENSE.txt`. Anton by Vernon Adams is bundled in WOFF2 format with its SIL Open Font License in `assets/fonts/Anton-OFL.txt`.
 
 ## v0.31
 Larger crest editor and kit preview, quieter account/friend controls, single-request username suggestions, guarded account synchronisation, expired-session recovery, and explicit unfinished-practice restart. Recovery and owner activation attempts are rate-limited. Production data format and existing account IDs are unchanged.
