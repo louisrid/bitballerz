@@ -1,13 +1,19 @@
 export const roleGroup=r=>['RB','CB','LB','DEF'].includes(r)?'DEF':['CM','CDM','CAM','MID'].includes(r)?'MID':['RW','ST','LW','FWD'].includes(r)?'FWD':r;
-export const fitsRole=(p,r)=>p.position===r||(['DEF','MID','FWD'].includes(p.position)&&p.position===roleGroup(r));
-// Maximize total OVR among legal lineups, including broad-position players and two CB slots.
+export const fitsRole=(p,r)=>!!p&&(p.gamePositions?.length?p.gamePositions:[p.position]).some(pos=>pos===r||(['DEF','MID','FWD'].includes(pos)&&pos===roleGroup(r)));
+// Rectangular Hungarian assignment. Globally maximize OVR while assigning each owned
+// player once, even when their documented alternate roles cross positional groups.
 export function bestLineup(players,roles){
- const lineup=Array(roles.length).fill(null);
- for(const group of new Set(roles.map(roleGroup))){
-  const slots=roles.map((r,i)=>roleGroup(r)===group?i:-1).filter(i=>i>=0),count=1<<slots.length;
-  let dp=Array(count).fill(null);dp[0]={score:0,ids:Array(slots.length).fill(null)};
-  for(const p of players){if(roleGroup(p.position)!==group)continue;const next=dp.slice();for(let mask=0;mask<count;mask++){if(!dp[mask])continue;for(let j=0;j<slots.length;j++){if(mask&(1<<j)||!fitsRole(p,roles[slots[j]]))continue;const m=mask|(1<<j),score=dp[mask].score+p.ovr;if(next[m]?.score>=score)continue;const ids=dp[mask].ids.slice();ids[j]=p.id;next[m]={score,ids};}}dp=next;}
-  const result=dp[count-1];if(!result)return null;slots.forEach((slot,j)=>lineup[slot]=result.ids[j]);
+ const n=roles.length,m=players.length;if(m<n)return null;
+ const u=new Float64Array(n+1),v=new Float64Array(m+1),p=new Int32Array(m+1),way=new Int32Array(m+1);
+ const legal=roles.map(r=>players.map(x=>fitsRole(x,r)));
+ const cost=(i,j)=>legal[i-1][j-1]?100-players[j-1].ovr:1000000;
+ for(let i=1;i<=n;i++){
+  p[0]=i;let j0=0;const minv=new Float64Array(m+1).fill(Infinity),used=new Uint8Array(m+1);
+  do{used[j0]=1;const i0=p[j0];let delta=Infinity,j1=0;for(let j=1;j<=m;j++){if(used[j])continue;const cur=cost(i0,j)-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<delta){delta=minv[j];j1=j;}}
+   for(let j=0;j<=m;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}j0=j1;
+  }while(p[j0]!==0);
+  do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0!==0);
  }
- return lineup;
+ const result=Array(n).fill(null);for(let j=1;j<=m;j++)if(p[j]){if(!legal[p[j]-1][j-1])return null;result[p[j]-1]=players[j-1].id;}
+ return result.every(Boolean)?result:null;
 }

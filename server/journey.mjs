@@ -1,9 +1,10 @@
+import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
-export const MATCHES_PER_STAGE=18;
+export const MATCHES_PER_STAGE=16;
 export const STAGES=Object.freeze([
- {rating:40,signings:3,wins:3},
- {rating:52,signings:5,wins:4},
- {rating:62,signings:7,wins:5}
+ {rating:52,signings:3,wins:3},
+ {rating:57,signings:5,wins:4},
+ {rating:60,signings:7,wins:4}
 ]);
 export function lineupStrength(state,lineup){
  const starterIds=new Set(state.starters.map(p=>p.id));
@@ -11,26 +12,28 @@ export function lineupStrength(state,lineup){
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
+export const UPPER_PROMOTION_OVR=Object.freeze({4:65,5:71,6:77});
 const BONUS=[null,[1500,1],[3000,2],[6000,3],[10000,2],[20000,3],[50000,5]];
 const WINS=[[1,250,0],[10,1000,1],[25,2000,1]];
 const METRICS=['goals','assists','shots','onTarget','passes','completed','dribbles','tackles','interceptions','saves','xg'];
 const failure=(status,message)=>Object.assign(new Error(message),{status});
 const blankStats=()=>Object.fromEntries(METRICS.map(k=>[k,0]));
 const tierIndex=(divisions,elo)=>Math.max(0,divisions.findLastIndex(d=>elo>=d.min));
-function unlock(state,id,title,gold,packs){
- if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title,gold,packs,claimed:false});
+function unlock(state,id,title,gold,packs,packType=packKeyForStage(state.journey.stage)){
+ if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title,gold,packs,packType,claimed:false});
 }
 export function ensureExtras(state,divisions){
  if(!state.journey)state.journey={stage:Math.min(3,tierIndex(divisions,state.eloMilli)),stageStart:state.stats.played,reviewed:false,qualified:0,wins:0};
  state.journey.qualified??=0;state.journey.wins??=0;state.rewards??=[];state.freePacks??=0;state.welcomePacksRemaining??=0;state.packsOpened??=0;
  state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{}};
- unlock(state,'welcome','welcome pack',0,10);
+ state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill(packKeyForStage(state.journey.stage))];
+ unlock(state,'welcome','welcome pack',0,10,'welcome');
 }
 export function claimReward(state,id,now){
  const reward=state.rewards.find(r=>r.id===id);
  if(!reward)throw failure(404,'Reward is not available.');
  if(reward.claimed)throw failure(409,'Reward already claimed.');
- reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;if(id==='welcome')state.welcomePacksRemaining+=10;
+ reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):(reward.packType||packKeyForStage(state.journey.stage));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=10;
  return {type:'reward',rewardId:id,gold:reward.gold,packs:reward.packs};
 }
 export function reviewLineup(state,lineup){
@@ -48,9 +51,11 @@ export function afterResult(state,divisions,eloBefore,active,score){
   state.eloMilli=Math.min(ceiling-1,Math.max(state.eloMilli,floor));
   if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins)state.eloMilli=ceiling+5000;
  }
+ // Above League Two, both earned Elo and the actual frozen XI must support promotion.
+ if(j.stage>=3&&previous>=3&&previous<6&&state.eloMilli>=divisions[previous+1].min&&(active.lineupStrength?.ovr??0)<UPPER_PROMOTION_OVR[previous+1])state.eloMilli=divisions[previous+1].min-1;
  const current=tierIndex(divisions,state.eloMilli);
  if(current>previous){
-  for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs);}
+  for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
  if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;}
@@ -74,5 +79,6 @@ export function recordPerformance(state,active,result){
 }
 export function journeyView(state,divisions,lineup){
  const j=state.journey, strength=lineupStrength(state,lineup), req=STAGES[j.stage]||null;
- return {complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
+ const tier=tierIndex(divisions,state.eloMilli);const upper=j.stage>=3&&tier>=3&&tier<6?{next:divisions[tier+1].name,requiredOvr:UPPER_PROMOTION_OVR[tier+1],requiredElo:divisions[tier+1].min/1000,xiOvr:strength.ovr}:null;
+ return {upper,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
 }
