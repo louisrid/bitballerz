@@ -1,4 +1,4 @@
-# BitBallerz v0.40
+# 10ball v0.41
 
 The existing mobile-first PWA, extended with four-stage club creation, a modular crest editor, personal club profiles, friends, secure anonymous sessions, and recovery-code device linking. Existing pitch, character, bubble and PWA icon artwork are retained. The original Fluid Lighter font is used for outlined, fixed SVG text; the font binary is not redistributed. Editable and dynamic text uses the single Fluid Lighter face at its original regular weight when installed on the device; a browser sans-serif fallback is necessary until a separately licensed webfont is available.
 
@@ -56,3 +56,7 @@ The root document paints the complete pitch on touch devices; the mobile game co
 ## v0.40
 
 Default friend recommendations use the real registered @lou account only, excluding self, blocked players and existing pending/accepted connections. Friend actions retain the target's permanent account ID. If @lou has no eligible registered profile, no suggestion is fabricated. The home menu opens a compact white dropdown beneath its button, with Refresh and Close, outside-click dismissal, keyboard navigation, Escape and focus return.
+
+## v0.41
+
+The public app name, wordmark, gallery and PWA installation metadata are now `10ball`. The existing hosting origin, manifest ID, account service, private storage namespace, session cookies and saved progress are unchanged. The legacy internal release and cache identifiers are retained for compatible updates from installed versions.
