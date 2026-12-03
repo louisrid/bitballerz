@@ -1,4 +1,4 @@
-import { newCareer, settleDue, applyCommand, publicCareer } from './career.mjs';
+import { newCareer, settleDue, applyCommand, publicCareer, pendingMatches } from './career.mjs';
 const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
@@ -15,18 +15,24 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
    if(body.action!=='sync'&&(typeof body.commandId!=='string'||!UUID.test(body.commandId)))return reply({error:'A unique command ID is required.'},400);
    const account=await authenticate(req,context);if(!account?.complete||!UUID.test(account.id)||!account.club)return reply({error:'Finish creating your club first.'},401);
    // Do not trust account IDs, balances, scores, elapsed time or player attributes supplied by clients.
-   const now=clock();
-   const result=await store.transact(account.id,()=>newCareer(account,catalogue,now),async(state,tx)=>{
+   const result=await store.transact(account.id,()=>newCareer(account,catalogue,clock()),async(state,tx)=>{
     if(state.accountId!==account.id)throw Error('Career/account mismatch');
-    const records=settleDue(state,account,catalogue,now,settlementOptions);
-    for(const record of records)await tx.addFixture(record);
-    let receipt=null;
-    if(body.action!=='sync'){
+    // Use server time after acquiring the lock. A queued command must not edit a match that has already kicked off.
+    let records=[],receipt=null;
+    if(body.action==='sync'){
+     records=settleDue(state,account,catalogue,clock(),settlementOptions);
+     for(const record of records)await tx.addFixture(record);
+    }else{
      const previous=await tx.receipt(body.commandId);
      if(previous){if(previous.action!==body.action)throw Object.assign(new Error('Command ID already used.'),{status:409});receipt=previous.receipt;}
-     else {receipt=applyCommand(state,account,catalogue,body,now,commandOptions);await tx.addReceipt(body.commandId,body.action,receipt);}
+     else {
+      const now=clock();
+      // Rejected commands must never simulate and then roll back a costly catch-up batch.
+      if(pendingMatches(state,now)>0)throw Object.assign(new Error('Finish syncing missed fixtures before making changes.'),{status:409});
+      receipt=applyCommand(state,account,catalogue,body,now,commandOptions);await tx.addReceipt(body.commandId,body.action,receipt);
+     }
     }
-    return {...publicCareer(state,account,catalogue,now),serverNow:clock(),settled:records.length,receipt};
+    return {...publicCareer(state,account,catalogue,clock()),settled:records.length,receipt};
    });return reply(result);
   }catch(e){if(!e.status)console.error('bitballerz career:',e.name,e.message);return reply({error:e.status?e.message:'Career service temporarily unavailable. Retry to resume your saved progress.'},e.status||503)}
  };

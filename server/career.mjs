@@ -3,7 +3,7 @@ import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '..
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
 
-export const RULES = Object.freeze({ version:1, engineVersion:'v38', slotMs:SCHEDULE.slotMs, startElo:500000, startGold:0, eloK:250, winGold:100, drawGold:50, lossGold:20, packPrice:6000, batchLimit:6, batchBudgetMs:12000 });
+export const RULES = Object.freeze({ version:1, engineVersion:'v38', slotMs:SCHEDULE.slotMs, startElo:500000, startGold:0, eloK:250, winGold:100, drawGold:50, lossGold:20, packPrice:6000, batchLimit:24, batchBudgetMs:9000 });
 export const DIVISIONS = Object.freeze([
   {name:'National League 3',min:500000,ovr:45,kind:'fictional'},
   {name:'National League 2',min:650000,ovr:50,kind:'fictional'},
@@ -42,7 +42,8 @@ export function fictionalRoster(key,ovr){
   return {id,name,position,ovr:rating,rarity:'Base',number:i+1,attributes,attributeStatus:'fictional-provisional'};
  });
 }
-function catalogueIndex(catalogue){return new Map(catalogue.clubs.flatMap(c=>c.players.map(p=>[p.id,p])))}
+const catalogueIndexes=new WeakMap();
+function catalogueIndex(catalogue){let index=catalogueIndexes.get(catalogue);if(!index){index=new Map(catalogue.clubs.flatMap(c=>c.players.map(p=>[p.id,p])));catalogueIndexes.set(catalogue,index);}return index;}
 function inventory(state,index){return [...state.starters,...state.ownedIds.map(id=>index.get(id)).filter(Boolean)]}
 function group(p){return ['RB','CB','LB','DEF'].includes(p)?'DEF':['CM','CDM','CAM','MID'].includes(p)?'MID':['RW','ST','LW','FWD'].includes(p)?'FWD':p}
 export function compatible(player,role){return !!player&&(player.position===role||(['DEF','MID','FWD'].includes(player.position)&&group(role)===player.position))}
