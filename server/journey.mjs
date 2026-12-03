@@ -1,10 +1,10 @@
 import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
-export const MATCHES_PER_STAGE=16;
+export const MATCHES_PER_STAGE=15;
 export const STAGES=Object.freeze([
  {rating:52,signings:3,wins:3},
- {rating:57,signings:5,wins:4},
- {rating:60,signings:7,wins:4}
+ {rating:58,signings:5,wins:3},
+ {rating:62,signings:7,wins:4}
 ]);
 export function lineupStrength(state,lineup){
  const starterIds=new Set(state.starters.map(p=>p.id));
@@ -12,28 +12,28 @@ export function lineupStrength(state,lineup){
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
-export const UPPER_PROMOTION_OVR=Object.freeze({4:65,5:71,6:77});
+export const UPPER_PROMOTION_OVR=Object.freeze({4:68,5:73,6:78});
 const BONUS=[null,[1500,1],[3000,2],[6000,3],[10000,2],[20000,3],[50000,5]];
 const WINS=[[1,250,0],[10,1000,1],[25,2000,1]];
 const METRICS=['goals','assists','shots','onTarget','passes','completed','dribbles','tackles','interceptions','saves','xg'];
 const failure=(status,message)=>Object.assign(new Error(message),{status});
 const blankStats=()=>Object.fromEntries(METRICS.map(k=>[k,0]));
 const tierIndex=(divisions,elo)=>Math.max(0,divisions.findLastIndex(d=>elo>=d.min));
-function unlock(state,id,title,gold,packs,packType=packKeyForStage(state.journey.stage)){
+function unlock(state,id,title,gold,packs,packType){
  if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title,gold,packs,packType,claimed:false});
 }
 export function ensureExtras(state,divisions){
  if(!state.journey)state.journey={stage:Math.min(3,tierIndex(divisions,state.eloMilli)),stageStart:state.stats.played,reviewed:false,qualified:0,wins:0};
  state.journey.qualified??=0;state.journey.wins??=0;state.rewards??=[];state.freePacks??=0;state.welcomePacksRemaining??=0;state.packsOpened??=0;
  state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{}};
- state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill(packKeyForStage(state.journey.stage))];
+ state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill((state.journey.stage>=3?'standard':packKeyForStage(state.journey.stage)))];
  unlock(state,'welcome','welcome pack',0,10,'welcome');
 }
-export function claimReward(state,id,now){
+export function claimReward(state,id,now,division){
  const reward=state.rewards.find(r=>r.id===id);
  if(!reward)throw failure(404,'Reward is not available.');
  if(reward.claimed)throw failure(409,'Reward already claimed.');
- reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):(reward.packType||packKeyForStage(state.journey.stage));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=10;
+ reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=10;
  return {type:'reward',rewardId:id,gold:reward.gold,packs:reward.packs};
 }
 export function reviewLineup(state,lineup){
@@ -59,7 +59,7 @@ export function afterResult(state,divisions,eloBefore,active,score){
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
  if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;}
- for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs);
+ for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
 }
 export function recordPerformance(state,active,result){
  const stats=result.statistics;if(!Array.isArray(stats?.players)||stats.players.length!==22||!stats.teams?.[0])return null;

@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
-import { drawPack, packOffer } from './pack-balance.mjs';
+import { drawPack, packOffer, PACKS } from './pack-balance.mjs';
 import { fitsRole } from '../src/squad-tools.mjs';
 import { ensureExtras, claimReward, reviewLineup, afterResult, recordPerformance, journeyView, lineupStrength } from './journey.mjs';
 
@@ -53,29 +53,70 @@ export const compatible=fitsRole;
 export function validateLineup(state,ids,index){
  if(!Array.isArray(ids)||ids.length!==11||new Set(ids).size!==11||ids.some(id=>typeof id!=='string'))throw err(400,'Select eleven distinct owned players.');
  const owned=new Map(inventory(state,index).map(p=>[p.id,p]));
- for(let i=0;i<11;i++)if(!compatible(owned.get(ids[i]),ROLES[i]))throw err(400,`Select an owned ${ROLES[i]} for slot ${i+1}.`);
+ for(let i=0;i<ROLES.length;i++){
+  const player=owned.get(ids[i]);
+  const previouslySaved=state.lineup[i]===ids[i]&&player?.legacyGamePositions;
+  if(!compatible(player,ROLES[i])&&!(previouslySaved&&compatible({...player,gamePositions:player.legacyGamePositions},ROLES[i]))){
+   throw err(400,`Select an owned ${ROLES[i]} for slot ${i+1}.`);
+  }
+ }
  return ids.map(id=>owned.get(id));
 }
 function teamFromRoster(id,name,code,roster){return {id,name,code,formation:'4-3-3',mentality:'Balanced',players:ROLES.map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,attributes:{...roster[i].attributes}}))};}
-function npcTeam(div,index){const key=`npc:${div.min}:${index}`,name=NPC_NAMES[index]+(div.min===650000?' reserves':div.min===800000?' first team':'');const rating=div.ovr+variant(`${key}:ovr`,-2,2);const roster=fictionalRoster(key,rating);for(const p of roster)if(['RW','LW','ST','CAM'].includes(p.position)){p.attributes.finishing=clamp(p.attributes.finishing+10);p.attributes.attacking=clamp(p.attributes.attacking+6);p.attributes.longShots=clamp(p.attributes.longShots+5);}return {team:teamFromRoster(key,name,codeFor(name),roster),rating}}
+function npcTeam(division, index, assessment) {
+ const key=`npc:${division.min}:${index}`;
+ const suffix=assessment||division.min===800000?' first team':division.min===650000?' reserves':'';
+ const name=NPC_NAMES[index]+suffix;
+ const rating=division.ovr+variant(`${key}:ovr`,-2,2);
+ const roster=fictionalRoster(key,rating);
+ for(const player of roster){
+  if(['RW','LW','ST','CAM'].includes(player.position)){
+   player.attributes.finishing=clamp(player.attributes.finishing+10);
+   player.attributes.attacking=clamp(player.attributes.attacking+6);
+   player.attributes.longShots=clamp(player.attributes.longShots+5);
+  }
+  // The original squad starts in assessment fixtures against the NPC first team.
+  // Starting a recruited player unlocks the regular divisional opponents.
+  if(assessment)for(const skill of Object.keys(player.attributes))player.attributes[skill]=clamp(player.attributes[skill]+25);
+ }
+ return {team:teamFromRoster(key,name,codeFor(name),roster),rating:rating+(assessment?25:0)};
+}
+const ladderCache = new WeakMap();
+function opponentLadder(catalogue, tier) {
+ const byTier=ladderCache.get(catalogue)??new Map();
+ ladderCache.set(catalogue,byTier);
+ if(!byTier.has(tier)){
+  const teams=catalogue.clubs.filter(club=>club.division===tier.name).map(club=>{
+   const starters=club.players.filter(player=>player.squadRole==='starter');
+   const rating=starters.reduce((sum,player)=>sum+player.ovr,0)/starters.length;
+   const team=makeClub(catalogue,club.id);
+   return {club,team:{...team,code:codeFor(team.name)},rating};
+  }).sort((a,b)=>a.rating-b.rating||a.club.id.localeCompare(b.club.id));
+  if(!teams.length)throw Error(`No clubs for ${tier.name}`);
+  byTier.set(tier,teams.map((entry,i)=>({...entry,rating:Math.round(entry.rating),
+   elo:tier.min+Math.round(199000*i/Math.max(1,teams.length-1))})));
+ }
+ return byTier.get(tier);
+}
 export function createFixture(account,state,catalogue,slot){
  const tier=divisionFor(state.eloMilli),index=catalogueIndex(catalogue),lineup=validateLineup(state,state.lineup,index);
+ const strength=lineupStrength(state,lineup);
  const home=teamFromRoster(`user:${account.id}`,account.club,account.abbreviation||codeFor(account.club),lineup);
  const key=`${account.id}:${slot}:career-v1`,choice=hash32(`${key}:opponent`);
  let away,awayOvr,opponentEloMilli;
- if(tier.kind==='fictional'){const npc=npcTeam(tier,choice%NPC_NAMES.length);away=npc.team;awayOvr=npc.rating;}
+ if(tier.kind==='fictional'){const assessment=tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,choice%NPC_NAMES.length,assessment);away=npc.team;awayOvr=npc.rating;}
  else {
   // Clubs have stable strength-based Elo within their division. Choose one of the eight closest, not a forced result.
-  const eligible=catalogue.clubs.filter(c=>c.division===tier.name).sort((a,b)=>a.targetOvr-b.targetOvr||a.id.localeCompare(b.id));if(!eligible.length)throw Error(`No clubs for ${tier.name}`);
-  const ladder=eligible.map((club,i)=>({club,elo:tier.min+Math.round(199000*i/Math.max(1,eligible.length-1))}));
-  const nearby=ladder.sort((a,b)=>Math.abs(a.elo-state.eloMilli)-Math.abs(b.elo-state.eloMilli)||a.club.id.localeCompare(b.club.id)).slice(0,8);
-  const opponent=nearby[choice%nearby.length];const club=opponent.club;away=makeClub(catalogue,club.id);away.code=codeFor(away.name);awayOvr=club.targetOvr;opponentEloMilli=opponent.elo;
+  const nearby=opponentLadder(catalogue,tier).slice()
+    .sort((a,b)=>Math.abs(a.elo-state.eloMilli)-Math.abs(b.elo-state.eloMilli)||a.club.id.localeCompare(b.club.id)).slice(0,8);
+  const opponent=nearby[choice%nearby.length];
+  away={...opponent.team};awayOvr=opponent.rating;opponentEloMilli=opponent.elo;
  }
  if(home.code===away.code)away.code=away.code.slice(0,2)+(away.code.endsWith('A')?'B':'A');
  const teams=[{...home,...PAINT[0]},{...away,...PAINT[1]}];
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  opponentEloMilli??=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
- return {slot,eloK:tier.kind==='catalogue'?750:RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:lineupStrength(state,lineup),kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
+ return {slot,eloK:tier.kind==='catalogue'?1500:RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
  const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);
@@ -108,12 +149,12 @@ export function priceFor(player){const rarity=player.rarity.toLowerCase();if(rar
 function playerSummary(p){return {id:p.id,name:p.name,position:p.position,primaryPosition:p.primaryPosition||p.position,secondaryPositions:p.secondaryPositions||[],gamePositions:p.gamePositions||[p.position],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:{...p.attributes},attributeStatus:p.attributeStatus};}
 function offerSummary(p){return {...playerSummary(p),price:priceFor(p)};}
 export function shopFor(catalogue,now){return {slot:Math.floor(now/600000),nextRefresh:(Math.floor(now/600000)+1)*600000,players:shopPreview(catalogue,now).map(offerSummary)};}
-function choose(pool,rng){if(!pool.length)throw err(409,'No unowned players remain in this card tier. No gold spent.');return pool[rng(pool.length)];}
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
  ensureExtras(state,DIVISIONS);if(body.action==='sync')return null;
  if(pendingMatches(state,now)>0)throw err(409,'Finish syncing missed fixtures before making changes.');
  const index=catalogueIndex(catalogue);
- if(body.action==='claim-reward')return claimReward(state,body.rewardId,now);
+ const division=DIVISIONS.indexOf(divisionFor(state.eloMilli));
+ if(body.action==='claim-reward')return claimReward(state,body.rewardId,now,division);
  if(body.action==='set-lineup'){
   validateLineup(state,body.lineup,index);state.lineup=[...body.lineup];reviewLineup(state,validateLineup(state,state.lineup,index));
   // Only a fixture whose kickoff is strictly in the future can be changed.
@@ -128,14 +169,26 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
-  const offer=packOffer(state);if(state.gold<offer.price)throw err(409,'Not enough gold.');
-  const {players}=drawPack(state,[...index.values()],inventory(state,index),ROLES,rng);
-  if(offer.free){state.freePacks--;state.freePackTypes.shift();if(offer.key==='welcome')state.welcomePacksRemaining=Math.max(0,state.welcomePacksRemaining-1);}else state.gold-=offer.price;
-  state.packsOpened++;return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,players:grant(players)};
+  const offer=packOffer(state,division);
+  if(state.gold<offer.price)throw err(409,'Not enough gold.');
+  const players=drawPack({...offer,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining)},[...index.values()],inventory(state,index),ROLES,rng);
+  if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
+  if(offer.free){
+   state.freePacks--;state.freePackTypes.shift();
+   if(offer.key==='welcome')state.welcomePacksRemaining=Math.max(0,state.welcomePacksRemaining-1);
+   if(!players.length){
+    const gold=PACKS[offer.key].price||PACKS.recruit0.price;
+    state.gold+=gold;
+    return {type:'pack-exchange',packType:offer.key,gold};
+   }
+  }else state.gold-=offer.price;
+  state.packsOpened++;
+  return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,players:grant(players)};
  }
  throw err(400,'Unknown career action.');
 }
 export function publicCareer(state,account,catalogue,now){
  ensureExtras(state,DIVISIONS);const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=divisionFor(state.eloMilli);
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:packOffer(state).price,pack:packOffer(state),freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index)),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
+ const offer=packOffer(state,DIVISIONS.indexOf(division));
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:offer.price,pack:offer,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index)),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
 }

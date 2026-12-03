@@ -57,3 +57,27 @@ Each starter promotion now requires 16 qualifying three-minute fixtures, actual 
 Catalogue audit: 508 unique name-and-club matches against the unofficial 11 October 2026 research dataset; 11 original Mersey benchmark players stay locked, leaving 497 reference-informed draft records. 251 OVRs were adjusted using bounded independent game-rating corrections; qualitative relative skill bands inform profile-based attributes, without copying exact source rating arrays. The other 1,148 records are provisional. Preferred and secondary positions are separated from assigned game slots; previous slot eligibility is retained to protect saved squads. Global best-XI assignment handles cross-group alternate positions without duplicating a player. Card details now expose attributes, position eligibility and earned performance. Source: https://github.com/mattabelhom/fc-27-players-dataset (blob 09b215b6867338a48da105ea8a10a7ff85661f92). This is a research cross-check, not a licensed or empirically verified football database. Review permissions and likeness issues before commercial use. The previous spreadsheet snapshot has not been updated to these new values.
 
 Run `npm test` and `node benchmark-v48.mjs 2177 real`. The latter uses V38 outcomes; `stub` mode deliberately uses wins to isolate recruitment and bookkeeping. 100 fixed-seed stub trials reached League Two after 48-49 fixtures with 55-59 OVR best welcome XIs. These are not actual win-rate tests. Hosted mobile rendering, authenticated database integration, exact 96% untouched loss target, full player validation, long-term economy calibration and continuous background scheduling remain outstanding.
+
+## v0.49 recruitment ladder
+
+All matches still run on the seeded V38 engine, in 180-second slots. A new, unreinforced starting XI initially plays assessment fixtures against stronger first teams. Put a signing in the saved XI to enter the regular National League 3 fixtures from the next available kick-off. Opening a pack alone does not change the scheduled XI. An in-progress fixture keeps its original recipe.
+
+The ten welcome packs still guarantee role coverage across the first eleven secondary slots wherever the unowned positional pool allows it. A welcome card has a 0.25% legendary or 0.05% diamond chance in the featured slot. Ordinary welcome cards remain in the starter range. The home screen links to the next action and the league screen shows the specific OVR and match requirements.
+
+| Current league | Paid pack | Base OVR | Featured rare / legendary / diamond odds | Promotion requirements |
+|---|---:|---:|---:|---|
+| National League 3 | 900 | 50–57 | 1.70% / 0.25% / 0.05% | 52 OVR, 3 signings, 15 qualifying fixtures, 3 wins |
+| National League 2 | 1,500 | 61–66 | 3.40% / 0.50% / 0.10% | 58 OVR, 5 signings, 15 qualifying fixtures, 3 wins |
+| National League 1 | 2,400 | 65–70 | 6.00% / 0.80% / 0.20% | 62 OVR, 7 signings, 15 qualifying fixtures, 4 wins |
+| League Two | 3,600 | 68–73 | 16.65% / 1.10% / 0.25% | 68 OVR, 1,200 Elo |
+| League One | 5,200 | 71–76 | 37.65% / 2.00% / 0.35% | 73 OVR, 1,400 Elo |
+| Championship | 7,500 | 73–76 | 94.55% / 5.00% / 0.45% | 78 OVR, 1,600 Elo |
+| Premier League | 6,000 | 50–76 or rare | 92.00% / 7.50% / 0.50% | Top division |
+
+Featured rare pools are capped at 79 OVR in League Two and 81 in League One. Recruitment packs target upgrades for the weakest eligible positions. The Premier League has the broader standard pack for collecting. Depleted rarity pools fall back to lower tiers. A paid pack with too few eligible players leaves gold untouched. A free pack in that situation can be redeemed for its gold value. Existing rewards and queued free packs retain their recorded tiers.
+
+Upper-division opponents are seeded from the eight nearest clubs by strength-based Elo, derived from their current starting players' ratings. New upper-division fixtures use K=1.5. Their results still come from the individual player attributes and the match engine. Existing fixture recipes retain their teams, seed, stats and Elo parameters.
+
+The catalogue has 1,515 reference-informed drafts, 11 locked original benchmark players and 130 provisional players. The expanded matching used the editorial workbook and the 12 September 2026 [FC 27 ratings snapshot](https://github.com/LakshmiKanth11/EA_FC_ANALYSIS/tree/c0b2542), using exact normalized name and club, or a globally unique full-name match where the snapshot has a different club. Ratings and attributes are bounded game estimates. Stable IDs and NPC starting slots are preserved. New user selections use the updated role eligibility. Previously saved positions may continue until replaced.
+
+Run `npm test` and `npm run build` for the regression suite. `node scripts/benchmark-career.mjs real 54 5100 66` tests active starter careers using actual V38 matches. `untouched` and `profiles` measure real matches for untouched squads and upper-division XIs. `economy` and `passive` exercise the same server-side rules over longer journeys using explicitly modelled match scores. Hosted database integration and unattended settlement are still separate from these local checks.

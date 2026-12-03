@@ -45,3 +45,7 @@ console.log(result.score);
 ## V48 catalogue revision
 
 See `CAREER-PREVIEW.md` in the host repository. Runtime version `2026-12-03-draft2` retains all IDs and original ordered formation slots, includes preferred and alternate positions, and adds an auditable reference-informed classification. There are 11 original exact benchmark records, 497 reference-informed game estimates and 1,148 provisional records. The comparison used a public unofficial research snapshot and independent bounded adjustments to game ratings and qualitative skill profiles. It is not a fully verified real-player rating database. Rarity is recalculated from the same 77/83/88 boundaries. The source workbook is still the earlier draft.
+
+## V49 catalogue revision
+
+Runtime version `2026-12-03-draft3` adds 1,018 reference-informed player records from a second snapshot, bringing the total to 1,515 reference-informed drafts, 11 exact benchmark records and 130 provisional players. The runtime keeps fictional names and stable IDs. Its audit metadata records the sources, revisions and matching method. The source workbook remains an editorial snapshot. See [the career preview guide](../../../../CAREER-PREVIEW.md) for pack pools and progression thresholds.
