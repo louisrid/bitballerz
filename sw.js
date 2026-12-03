@@ -1,15 +1,15 @@
-const CACHE = 'bitballerz-v42';
-const VERSION = '42';
+const CACHE = 'bitballerz-v43';
+const VERSION = '43';
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
   './', './index.html', './gallery.html',
   ...versioned([
     'manifest.webmanifest',
-    ...['typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs', 'practice.mjs'].map(name => 'src/' + name),
+    ...['typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs'].map(name => 'src/' + name),
     'assets/fonts/Anton-Regular.woff2',
     'assets/images/guide.webp', 'assets/images/speech-bubble.webp',
     ...['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'search', 'dice', 'check', 'settings',
-      'users', 'menu', 'close', 'refresh', 'play', 'profile', 'whistle'].map(name => 'assets/ui/' + name + '-icon.svg'),
+      'users', 'menu', 'close', 'refresh'].map(name => 'assets/ui/' + name + '-icon.svg'),
   ]),
   ...[180, 192, 512].map(size => './assets/icons/icon-' + size + '.png'),
 ];

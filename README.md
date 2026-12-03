@@ -1,6 +1,6 @@
-# bitballerz v0.42
+# bitballerz v0.43
 
-A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, practice matches and recovery-code device linking. The visual design uses a flat green interface, locally bundled Anton and outlined native text. The original guide, speech bubble, badges, pitch and PWA icons are retained.
+A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, three kit previews and recovery-code device linking. The visual design uses a flat green interface, locally bundled Anton and outlined native text. The original guide, speech bubble, badges and PWA icons are retained.
 
 ## Deployment
 
@@ -10,7 +10,8 @@ The Netlify build uses Node 22, `npm run build`, and the `netlify/functions/acco
 - Set `BB_OWNER_CLAIM_HASH` to the SHA-256 hash of a high-entropy private activation code. `Louis` is reserved in the server even without this environment variable. The code is entered via Owner access on the username or account screen. It binds the username to the caller's actual permanent account ID once, not a seeded or fabricated profile. The reserved owner account remains unchanged. The default recommended friend is the genuine registered @lou profile (case-insensitive exact username match), not the owner reservation.
 - Account recovery codes are generated in Account settings. Save the code privately. Enter it on the restore-account screen of another device. Generating a new code revokes the old code. Do not clear an anonymous session without first saving a recovery code.
 - Club edits use revisions and conditional writes. Account API requests are never serviced from the PWA cache. Uncommitted local drafts are device-local; completed setup steps are server-side.
-- This repository previously had only a match placeholder; the initial 45-second practice drill uses client-reported practice scores with time and replay checks. It is not a ranked, server-simulated or multiplayer football engine.
+
+The practice simulator and its API actions were retired in v0.43. Existing account records and historical results remain in storage.
 
 ## Development and verification
 

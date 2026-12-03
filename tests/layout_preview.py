@@ -51,8 +51,8 @@ with preview() as url, sync_playwright() as playwright:
         screen(page, 'friends', '#friend-query')
         aligned(reference, geometry(page))
         page.locator('#continue').click()
-        screen(page, 'home', '#start-match')
-        footer = page.locator('#start-match').bounding_box()
+        screen(page, 'home', '#home-profile')
+        footer = page.locator('#home-profile').bounding_box()
         assert footer['y'] + footer['height'] <= height + 1
         context.close()
         print(f'{width}×{height}: onboarding rails and badge actions aligned.', flush=True)

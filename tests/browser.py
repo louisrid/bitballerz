@@ -8,8 +8,8 @@ def capture(page, size, name, control=None):
     assert page.evaluate("Array.from(document.fonts).some(face => face.family === 'Anton' && face.status === 'loaded')")
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     if name == 'home':
-        assert_type(page.locator('#start-match span'))
-    elif name not in ('match',):
+        assert_type(page.locator('#home-profile span'))
+    else:
         assert_type(page.locator('.loading-status' if name == 'loading' else '.page-title span'))
     footer = page.locator('.footer-main')
     if footer.count():
@@ -55,10 +55,21 @@ def onboarding(page, url, size):
     capture(page, size, 'friends', '#friend-query')
     expect(page.locator('#progress')).to_contain_text('4 of 4')
     page.locator('#continue').click()
-    capture(page, size, 'home', '#start-match')
+    capture(page, size, 'home', '#home-profile')
     expect(page.locator('.club-title')).to_have_text(name)
-    page.locator('[data-kit="away"]').click()
-    expect(page.locator('[data-kit="away"]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('[data-kit]')).to_have_count(3)
+    assert not page.get_by_role('button', name='Play match').count()
+    canvas = page.locator('#kit-character')
+    page.wait_for_function("document.querySelector('#kit-character').getContext('2d').getImageData(160, 250, 1, 1).data[3] > 0")
+    images = [canvas.evaluate('(element) => element.toDataURL()')]
+    for kit in ('away', 'keeper', 'home'):
+        option = page.locator(f'[data-kit="{kit}"]')
+        option.click()
+        expect(option).to_have_attribute('aria-pressed', 'true')
+        expect(canvas).to_have_attribute('aria-label', f'Your player in the {kit} kit')
+        page.wait_for_function("previous => document.querySelector('#kit-character').toDataURL() !== previous", arg=images[-1])
+        images.append(canvas.evaluate('(element) => element.toDataURL()'))
+    assert len(set(images[:3])) == 3 and images[0] == images[3]
 
 
 def club_pages(page, url, size):
@@ -67,7 +78,7 @@ def club_pages(page, url, size):
     page.locator('#edit-name').fill('Northbridge City')
     page.locator('#continue').click()
     expect(page.locator('.club-title')).to_have_text('Northbridge City')
-    page.locator('#profile-link').click()
+    page.locator('#home-profile').click()
     capture(page, size, 'profile', '#club-account')
     page.locator('#edit-badge').click()
     capture(page, size, 'badge-edit', '#badge-preview')
@@ -100,7 +111,6 @@ def club_pages(page, url, size):
 with preview() as url, sync_playwright() as playwright:
     browser = launch(playwright)
     errors = []
-    sessions = []
     for size, width, height, touch in [('mobile', 390, 844, True), ('desktop', 1440, 900, False)]:
         context, page = open_page(browser, width, height, touch, permissions=['clipboard-read', 'clipboard-write'])
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -120,36 +130,14 @@ with preview() as url, sync_playwright() as playwright:
         expect(recovery.locator('#recovery-message')).to_have_text('Invalid recovery code.')
         recovery.locator('#recovery-input').fill(code)
         recovery.locator('#continue').click()
-        screen(recovery, 'home', '#start-match')
+        screen(recovery, 'home', '#home-profile')
         expect(recovery.locator('.club-title')).to_have_text('Northbridge City')
         restored.close()
 
-        page.locator('#practice-match').click()
-        capture(page, size, 'match', '#match-pitch')
-        page.locator('#shoot').click()
-        expect(page.locator('#match-flash')).to_be_visible(timeout=3500)
-        assert_type(page.locator('#match-flash'))
-        page.locator('#header-back').click()
-        expect(page.locator('#game-dialog')).to_be_visible()
-        page.locator('#dialog-cancel').click()
-        expect(page.locator('#match-pitch')).to_be_visible()
-        page.locator('#header-back').click()
-        page.locator('#dialog-confirm').click()
-        screen(page, 'home', '#start-match')
-        page.locator('#start-match').click()
-        screen(page, 'match', '#match-pitch')
-        sessions.append((size, context, page))
-
-    for size, context, page in sessions:
-        expect(page.locator('.page-title span')).to_have_text('Full time', timeout=55000)
-        capture(page, size, 'match-result', '#continue')
-        expect(page.get_by_text('Practice result saved.')).to_be_visible()
-        page.locator('#continue').click()
-        screen(page, 'home', '#start-match')
         page.wait_for_function('navigator.serviceWorker.controller !== null')
         assert page.evaluate('''async () => {
-          const cache = await caches.open('bitballerz-v42');
-          return Boolean(await cache.match('./assets/fonts/Anton-Regular.woff2?v=42'));
+          const cache = await caches.open('bitballerz-v43');
+          return Boolean(await cache.match('./assets/fonts/Anton-Regular.woff2?v=43'));
         }''')
         context.set_offline(True)
         page.reload()
@@ -158,6 +146,6 @@ with preview() as url, sync_playwright() as playwright:
         assert page.locator('article').count() == 87
         assert_type(page.locator('h1'))
         context.close()
-        print(f'{size}: onboarding, club pages, recovery, gameplay, results and offline font passed.', flush=True)
+        print(f'{size}: onboarding, club pages, recovery, three kit previews and offline font passed.', flush=True)
     assert not errors, errors
     browser.close()

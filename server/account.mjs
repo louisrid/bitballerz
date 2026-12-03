@@ -113,14 +113,6 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
       else if(op==='remove'){if(l?.status!=='accepted')fail(404,'Not friends.');l.status='removed';l.updated=now}
       else fail(400,'Unknown friend action.');return {write:true,body:snapshot(w,a)};
     }
-    if(action==='match-abandon'){if(a.match&&a.match.id===body.match){delete a.match;return {write:true,body:snapshot(w,a)}}return {write:false,body:snapshot(w,a)}}
-    if(action==='match-start'){
-      if(a.step!==4)fail(403,'Complete setup first.');if(a.match&&now-a.match.started<45000&&body.restart!==a.match.id)fail(409,'A practice match is already running.',{activeMatch:a.match.id});a.match={id:randomUUID(),started:now};return {write:true,body:{match:a.match.id}};
-    }
-    if(action==='match-finish'){
-      if(typeof body.match==='string'&&a.lastMatch===body.match)return {write:false,body:snapshot(w,a)};
-      if(!a.match||a.match.id!==body.match||now-a.match.started<45000||now-a.match.started>3600000)fail(409,'Invalid or expired practice match.');const x=body.goals,y=body.conceded;if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=20)||x+y>20)fail(400,'Invalid practice score.');a.lastMatch=a.match.id;delete a.match;a.stats.played++;a.stats.goals+=x;a.stats[x>y?'won':x<y?'lost':'drawn']++;revise(a);return {write:true,body:snapshot(w,a)};
-    }
     fail(400,'Unknown action.');
   });return response(out.body,out.status||200,out.token,out.clear);
  }catch(err){if(!err.status)console.error('BitBallerz account service:',err.name,err.message);return response({error:err.status?err.message:'The club service is unavailable. Try again.',...(err.extra||{})},err.status||503)}

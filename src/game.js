@@ -1,6 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=42';
-import {LABELS} from './labels.mjs?v=42';
-import {startPractice} from './practice.mjs?v=42';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=43';
+import {LABELS} from './labels.mjs?v=43';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -16,7 +15,7 @@ const title=name=>{
   const words = name === 'name' ? 'Name your<br>club' : name === 'badge' ? 'Create your<br>club badge' : e(LABELS[name]);
   return `<h1 class="page-title"><span>${words}</span></h1>`;
 };
-const primary=(name,id='continue',symbol='')=>`<button type="button" class="primary" id="${id}">${symbol==='play'?icon(symbol):''}<span>${e(LABELS[name])}</span>${symbol&&symbol!=='play'?icon(symbol):''}</button>`;
+const primary=(name,id='continue',symbol='')=>`<button type="button" class="primary" id="${id}"><span>${e(LABELS[name])}</span>${symbol?icon(symbol):''}</button>`;
 const secondary=(name,id)=>`<button type="button" class="secondary" id="${id}">${e(LABELS[name])}</button>`;
 const paragraph=(s,cl='body-text')=>`<p class="${cl}">${e(s)}</p>`;
 const badge=(b,size)=>renderBadge(b,size).replace('role="img"','class="crest" role="img"');
@@ -31,7 +30,7 @@ function abbr(s){let letters=(s.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').t
 function cleanName(s){return s.normalize('NFKC').replace(/[\u2018\u2019]/g,"'").trim().replace(/\s+/g,' ')}
 const validName=n=>n.length>=2&&n.length<=28&&/^[\p{L}\p{N} .'&-]+$/u.test(n);
 const validUser=n=>/^[A-Za-z0-9_]{3,16}$/.test(n);
-let account=null, friends=[], draft={}, route='loading', activeStep=0, category=-1, optionPage=0, busy=false, dirty=false, generation=0, syncRunning=false, lastError='', recoveryCode='', matchController=null, menu=null, recoveryFrom='name', settingsFrom='profile', friendsFrom='profile', noticeTimer, suggestTimer, lookupTimer, searchSeq=0, usernameSeq=0;
+let account=null, friends=[], draft={}, route='loading', activeStep=0, category=-1, optionPage=0, busy=false, dirty=false, generation=0, syncRunning=false, lastError='', recoveryCode='', menu=null, recoveryFrom='name', settingsFrom='profile', friendsFrom='profile', noticeTimer, suggestTimer, lookupTimer, searchSeq=0, usernameSeq=0;
 let connectionStarted=false, operationEpoch=0;
 class ApiError extends Error{constructor(status,body){super(body.error||'The club service is unavailable.');this.status=status;this.body=body}}
 async function api(action,params={}){
@@ -132,7 +131,7 @@ function setHeader(name){header.replaceChildren();progress.hidden=true;progress.
     return;
   }
   if(name==='access')return;
-  header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='match'){leaveMatch();return}if(name==='settings'){render(settingsFrom);return}if(name==='friends-page'){render(friendsFrom);return}if(name==='badge-edit'||name==='account'){render('profile');return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
+  header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='settings'){render(settingsFrom);return}if(name==='friends-page'){render(friendsFrom);return}if(name==='badge-edit'||name==='account'){render('profile');return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
 }
 function toggleMenu(){
   if(menu){closeMenu(true);return}
@@ -157,10 +156,9 @@ function page(content,footer='',classes='') {
 function render(name){
   const retainedScroll=route===name?(screen.querySelector('.content')?.scrollTop||0):0;
   generation++;clearTimeout(suggestTimer);clearTimeout(lookupTimer);usernameSeq++;searchSeq++;closeMenu();
-  if(matchController&&name!=='match'){matchController.destroy();matchController=null}
   if($('game-dialog').open)$('game-dialog').close();
-  route=name;document.documentElement.dataset.screen=name;screen.setAttribute('aria-label',LABELS[name]||({home:'Homepage',access:'Account access','badge-edit':'Edit badge','friends-page':'Friends',recover:'Restore account',match:'Practice match'}[name]||name));setHeader(name);
-  ({name:renderName,badge:()=>renderBadgeEditor(false),username:renderUsername,friends:()=>renderFriends(true),home:renderHome,profile:renderProfile,settings:renderSettings,'badge-edit':()=>renderBadgeEditor(true),account:renderAccount,'friends-page':()=>renderFriends(false),access:renderAccess,recover:renderRecover,error:renderError,match:renderMatch,'match-result':renderResult}[name]||renderError)();
+  route=name;document.documentElement.dataset.screen=name;screen.setAttribute('aria-label',LABELS[name]||({home:'Homepage',access:'Account access','badge-edit':'Edit badge','friends-page':'Friends',recover:'Restore account'}[name]||name));setHeader(name);
+  ({name:renderName,badge:()=>renderBadgeEditor(false),username:renderUsername,friends:()=>renderFriends(true),home:renderHome,profile:renderProfile,settings:renderSettings,'badge-edit':()=>renderBadgeEditor(true),account:renderAccount,'friends-page':()=>renderFriends(false),access:renderAccess,recover:renderRecover,error:renderError}[name]||renderError)();
 
   const content=screen.querySelector('.content');if(content&&retainedScroll)content.scrollTop=retainedScroll;
 }
@@ -318,7 +316,6 @@ function kitsMarkup(account, interactive = false) {
     ? `<button type="button" class="kit" data-kit="${key}" aria-pressed="${key==='home'}" aria-label="Preview ${label.toLowerCase()} kit">${renderKit(kits[key], 64)}<span>${label}</span></button>`
     : `<div class="kit">${renderKit(kits[key], 64)}<span>${label}</span></div>`).join('')}</div>`;
 }
-function statMarkup(a){const s=a.stats||{};return `<div class="stats">${[['played','Played'],['won','Won'],['drawn','Drawn'],['lost','Lost']].map(([key,label])=>`<div class="stat paper"><strong>${Number(s[key])||0}</strong><span>${label}</span></div>`).join('')}</div>`}
 function openFriends() {
   friendsFrom = route;
   render('friends-page');
@@ -329,20 +326,6 @@ function openSettings() {
   dirty = false;
   render('settings');
 }
-function startMatch(button) {
-  return run(button, async () => {
-    let data;
-    try {
-      data = await api('match-start');
-    } catch (err) {
-      if (err.status !== 409 || !err.body.activeMatch) throw err;
-      if (!await ask('Restart the unfinished practice match?', 'Restart match')) return;
-      data = await api('match-start', {restart: err.body.activeMatch});
-    }
-    activeMatch = data.match;
-    render('match');
-  });
-}
 function renderHome() {
   if (!accountReady()) {
     goStep(Math.min(account?.step || 0, 3));
@@ -350,10 +333,8 @@ function renderHome() {
   }
   const incoming = friends.filter(friend => friend.status === 'pending' && friend.to === account.id).length;
   const tiles = [
-    ['home-profile', 'profile', 'Profile', 'View club stats'],
     ['home-settings', 'settings', 'Settings', 'Edit club details'],
     ['home-friends', 'users', 'Friends', incoming ? `${incoming} pending ${incoming===1?'request':'requests'}` : 'Add and manage friends'],
-    ['practice-match', 'whistle', 'Practice match', '45-second practice'],
   ];
   page(`<div class="menu-anchor">${ib('menu','Menu','menu-toggle','surface-icon')}</div>
     <div class="home-hero">
@@ -361,7 +342,7 @@ function renderHome() {
       <div class="home-kit"><h2 class="kit-label">Kit</h2><div class="paper">${kitsMarkup(account, true)}</div></div>
     </div>
     <div class="home-controls">${tiles.map(([id, symbol, label, description]) => `<button type="button" class="home-tile" id="${id}">${icon(symbol)}<span class="tile-label">${label}</span><span class="tile-description">${description}</span></button>`).join('')}</div>`,
-    primary('start','start-match','play'), 'home-content');
+    primary('profile','home-profile','arrow-right'), 'home-content');
 
   const menuToggle = $('menu-toggle');
   menuToggle.setAttribute('aria-expanded', 'false');
@@ -370,8 +351,6 @@ function renderHome() {
   bind('home-profile', () => render('profile'));
   bind('home-settings', openSettings);
   bind('home-friends', openFriends);
-  bind('practice-match', () => startMatch('practice-match'));
-  bind('start-match', () => startMatch('start-match'));
 
   const kits = kitColours(account.badge);
   const canvas = $('kit-character');
@@ -383,19 +362,15 @@ function renderHome() {
     recolourCharacter(canvas, kits[button.dataset.kit]);
   }));
 }
-function renderProfile(){page(`${title('profile')}${identity(account,true)}${statMarkup(account)}${kitsMarkup(account)}<div class="action-row">${secondary('editclub','edit-club')}${secondary('editbadge','edit-badge')}</div><div class="action-row">${secondary('friendsbutton','club-friends')}${secondary('accountbutton','club-account')}</div>${paragraph(`${friends.filter(f=>f.status==='accepted').length} friends${friends.filter(f=>f.status==='pending'&&f.to===account.id).length?' · '+friends.filter(f=>f.status==='pending'&&f.to===account.id).length+' requests':''}`,'subtle')}`,primary('backhome','continue'),'');bind('continue',()=>render('home'));bind('edit-club',openSettings);bind('edit-badge',()=>{draft=cleanDraft(account);dirty=false;category=-1;optionPage=0;render('badge-edit')});bind('club-friends',openFriends);bind('club-account',()=>render('account'));}
+function renderProfile(){page(`${title('profile')}${identity(account,true)}${kitsMarkup(account)}<div class="action-row">${secondary('editclub','edit-club')}${secondary('editbadge','edit-badge')}</div><div class="action-row">${secondary('friendsbutton','club-friends')}${secondary('accountbutton','club-account')}</div>${paragraph(`${friends.filter(f=>f.status==='accepted').length} friends${friends.filter(f=>f.status==='pending'&&f.to===account.id).length?' · '+friends.filter(f=>f.status==='pending'&&f.to===account.id).length+' requests':''}`,'subtle')}`,primary('backhome','continue'),'');bind('continue',()=>render('home'));bind('edit-club',openSettings);bind('edit-badge',()=>{draft=cleanDraft(account);dirty=false;category=-1;optionPage=0;render('badge-edit')});bind('club-friends',openFriends);bind('club-account',()=>render('account'));}
 function renderSettings(){page(`${title('settings')}<div class="settings-fields"><div class="field"><label for="edit-name">Club name</label><input id="edit-name" maxlength="28" value="${e(draft.club)}" autocomplete="off" autocorrect="off" spellcheck="false"></div><div class="field"><label for="edit-abbr">Abbreviation</label><input id="edit-abbr" spellcheck="false" autocorrect="off" maxlength="3" value="${e(draft.abbreviation)}" autocapitalize="characters" autocomplete="off"></div><div class="field"><label for="edit-username">Username</label><div class="input-prefix"><span>@</span><input id="edit-username" maxlength="16" value="${e(draft.username)}" autocomplete="off" autocapitalize="none" spellcheck="false" ${account.isOwner?'readonly':''}></div><p class="message" id="edit-user-message"></p></div></div>`,primary('save','continue'));
  const read=()=>changeDraft({club:$('edit-name').value,abbreviation:$('edit-abbr').value.toUpperCase(),username:$('edit-username').value});for(const id of ['edit-name','edit-abbr','edit-username'])$(id).addEventListener('input',read);$('edit-username').addEventListener('input',()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(()=>checkUsername($('edit-username')?.value||'','edit-user-message'),250)});bind('continue',()=>run('continue',async()=>{read();const club=cleanName(draft.club),abbreviation=draft.abbreviation.trim().toUpperCase(),username=draft.username.trim();if(!validName(club)||!(/^[A-Z0-9]{3}$/).test(abbreviation)||!validUser(username)){notify('Check the name, abbreviation and username.');return}await save(4,{club,abbreviation,username,badge:draft.badge});render(settingsFrom)}))}
 function renderAccount(){page(`${title('account')}<div class="info-panel"><strong>Account recovery</strong><p>${account.hasRecovery?'You have a recovery code. Generating another will revoke the old code.':'Save a private recovery code to restore this club on another device.'}</p>${recoveryCode?`<div class="code-box paper" id="recovery-value">${e(recoveryCode)}</div><button class="small-btn" id="copy-code">Copy recovery code</button>`:''}<button class="secondary wide" id="generate-code">${account.hasRecovery?'Generate new code':'Create recovery code'}</button><button class="secondary wide" id="restore-account">${e(LABELS.recover)}</button></div>${account.blocked?.length?`<h2 class="section-label">Blocked players</h2><div class="player-list" id="blocked-list">${account.blocked.map(p=>playerCard(p,`<button class="small-btn" data-friend="unblock" data-target="${e(p.id)}">Unblock</button>`)).join('')}</div>`:''}<details class="account-details"><summary>Advanced account options</summary><div class="info-panel"><strong>Account ID</strong><p class="code-box paper">${e(account.id)}</p>${account.isOwner?'<p>Verified owner · @Louis</p>':'<button class="secondary wide" id="owner-account">Owner access</button>'}<a href="./gallery.html" class="link-btn" aria-label="Open badge gallery">Badge gallery</a></div></details>`,primary('backhome','continue'),'');bind('continue',()=>render('home'));bind('generate-code',()=>run('generate-code',async()=>{if(account.hasRecovery&&!await ask('Replace your existing recovery code?','Replace code'))return;const out=await api('recovery-create');applySnapshot(out);recoveryCode=out.code;render('account')}));bind('copy-code',()=>run('copy-code',async()=>{await navigator.clipboard.writeText(recoveryCode);notify('Recovery code copied. Keep it private.')}));bind('restore-account',()=>{recoveryCode='';recoveryFrom='account';render('recover')});bind('owner-account',()=>claimOwner('owner-account',()=>render('account')));if($('blocked-list'))bindFriendActions($('blocked-list'),async()=>render('account'))}
 function renderRecover(){page(`${title('recovery')}<div class="field"><label for="recovery-input">Recovery code</label><input id="recovery-input" type="password" placeholder="BB-…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="46"><p id="recovery-message" class="message" aria-live="polite"></p></div>${paragraph('Use the private code saved on your other device. Your club, friends and progress will be restored.','subtle')}`,primary('recoverbutton','continue'));bind('continue',()=>run('continue',async()=>{try{const code=$('recovery-input').value.trim(),out=await api('recover',{code});applySnapshot(out,{restore:true});recoveryCode='';storage.remove('bb.bootstrap');render(accountReady()?'home':STEPS[activeStep])}catch(err){showMessage('recovery-message',err.message)}}))}
-let activeMatch=null,matchResult=null;
-function renderMatch(){if(!activeMatch){render('home');return}screen.innerHTML=`<div class="page"><div class="match-content"><div class="scoreboard paper"><span>${e(account.abbreviation)}</span><span class="score" id="match-score">0 : 0</span><span class="clock" id="match-clock">0:45</span></div><div class="pitch-wrap"><canvas class="pitch-canvas" id="match-pitch" width="300" height="460" aria-label="Football practice pitch"></canvas><div id="match-flash" class="match-flash" hidden></div></div><div class="match-controls"><div class="match-joystick">${ib('arrow-left','Move up','move-up','up')}${ib('arrow-left','Move left','move-left','left')}${ib('arrow-left','Move right','move-right','right')}${ib('arrow-left','Move down','move-down','down')}</div>${primary('shoot','shoot')}</div><p class="match-tip">Move using arrows or drag on the pitch. Shoot past the keeper.</p></div></div>`;const id=activeMatch;matchController=startPractice({canvas:$('match-pitch'),flashLabel:$('match-flash'),score:$('match-score'),clock:$('match-clock'),shoot:$('shoot'),directions:{up:$('move-up'),down:$('move-down'),left:$('move-left'),right:$('move-right')},kits:kitColours(account.badge),async finish(goals,conceded){if(activeMatch!==id)return;matchResult={goals,conceded,saved:false};try{const out=await api('match-finish',{match:id,goals,conceded});applySnapshot(out);matchResult.saved=true;activeMatch=null}catch(err){notify(err.message)}render('match-result')}})}
-async function leaveMatch(){if(route==='match'&&!await ask('Leave this practice match?','Leave match'))return;const id=activeMatch;activeMatch=null;if(matchController){matchController.destroy();matchController=null}if(id)try{await api('match-abandon',{match:id})}catch{}render('home')}
-function renderResult(){const r=matchResult||{goals:0,conceded:0,saved:false};page(`${title('match-result')}${identity(account)}<div class="scoreboard paper"><span>${e(account.abbreviation)}</span><strong class="score">${r.goals} : ${r.conceded}</strong><span>Keeper</span></div>${paragraph(r.saved?'Practice result saved.':'Result could not be saved yet.')}`,`${!r.saved&&activeMatch?'<button class="primary" id="retry-result">Save result</button>':''}${primary('backhome','continue')}`);bind('retry-result',()=>run('retry-result',async()=>{const out=await api('match-finish',{match:activeMatch,goals:r.goals,conceded:r.conceded});applySnapshot(out);activeMatch=null;r.saved=true;render('match-result')}));bind('continue',()=>{if(activeMatch)leaveMatch();else render('home')})}
 const characterJobs=new WeakMap();
-async function recolourCharacter(canvas,kit){if(!canvas)return;const job=Symbol();characterJobs.set(canvas,job);const img=new Image();img.src=image('guide.webp');try{await img.decode()}catch{return}if(!canvas.isConnected||characterJobs.get(canvas)!==job)return;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=data.data;const rgb=kit.shirt.slice(1).match(/../g).map(n=>parseInt(n,16));for(let i=0;i<pixels.length;i+=4){const y=Math.floor(i/4/canvas.width)/canvas.height,r=pixels[i],g=pixels[i+1],b=pixels[i+2];if(y>.38&&y<.70&&pixels[i+3]>0&&r>g*1.65&&r>b*1.28&&g<100&&r>85){const lum=r/255;pixels[i]=Math.round(rgb[0]*lum);pixels[i+1]=Math.round(rgb[1]*lum);pixels[i+2]=Math.round(rgb[2]*lum)}}ctx.putImageData(data,0,0)}
+async function recolourCharacter(canvas,kit){if(!canvas)return;const job=Symbol();characterJobs.set(canvas,job);const img=new Image();img.src=image('guide.webp');try{await img.decode()}catch{return}if(!canvas.isConnected||characterJobs.get(canvas)!==job)return;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=data.data;const rgb=kit.shirt.slice(1).match(/../g).map(n=>parseInt(n,16));for(let i=0;i<pixels.length;i+=4){const y=Math.floor(i/4/canvas.width)/canvas.height,r=pixels[i],g=pixels[i+1],b=pixels[i+2];if(y>.38&&y<.70&&pixels[i+3]>0&&r>g*1.65&&r>b*1.28&&g<100&&r>85){const lum=r/255;pixels[i]=Math.round(rgb[0]*lum);pixels[i+1]=Math.round(rgb[1]*lum);pixels[i+2]=Math.round(rgb[2]*lum)}}ctx.putImageData(data,0,0)}
 async function synchronize(force=false){
- if(syncRunning||(!force&&busy)||!account||['loading','match','recover','access','error'].includes(route)||document.hidden)return;
+ if(syncRunning||(!force&&busy)||!account||['loading','recover','access','error'].includes(route)||document.hidden)return;
  const capturedId=account.id,capturedRev=account.rev,epoch=operationEpoch,gen=generation;syncRunning=true;
  try{
   const out=await session();
