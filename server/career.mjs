@@ -2,8 +2,8 @@ import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
-import { drawPack, packOffer, PACKS } from './pack-balance.mjs';
-import { fitsRole } from '../src/squad-tools.mjs';
+import { drawPack, packOffer, PACKS, validatePackSelection } from './pack-balance.mjs';
+import { fitsRole, packImprovement } from '../src/squad-tools.mjs';
 import { ensureExtras, claimReward, reviewLineup, afterResult, recordPerformance, journeyView, lineupStrength } from './journey.mjs';
 
 export const RULES = Object.freeze({ version:1, engineVersion:'v38', slotMs:SCHEDULE.slotMs, startElo:500000, startGold:0, eloK:250, winGold:100, drawGold:50, lossGold:20, packPrice:6000, batchLimit:24, batchBudgetMs:9000 });
@@ -170,8 +170,10 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  }
  if(body.action==='open-pack'){
   const offer=packOffer(state,division);
+  const focus=validatePackSelection(offer,body);
   if(state.gold<offer.price)throw err(409,'Not enough gold.');
-  const players=drawPack({...offer,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining)},[...index.values()],inventory(state,index),ROLES,rng);
+  const owned=inventory(state,index);
+  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining)},[...index.values()],owned,ROLES,rng);
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
   if(offer.free){
    state.freePacks--;state.freePackTypes.shift();
@@ -183,7 +185,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
    }
   }else state.gold-=offer.price;
   state.packsOpened++;
-  return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,players:grant(players)};
+  return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,focus,upgrade:packImprovement(owned,players,ROLES),players:grant(players)};
  }
  throw err(400,'Unknown career action.');
 }

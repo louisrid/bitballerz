@@ -17,3 +17,25 @@ export function bestLineup(players,roles){
  const result=Array(n).fill(null);for(let j=1;j<=m;j++)if(p[j]){if(!legal[p[j]-1][j-1])return null;result[p[j]-1]=players[j-1].id;}
  return result.every(Boolean)?result:null;
 }
+
+export const RECRUITMENT_FOCUSES=Object.freeze([
+ {id:'auto',label:'automatic'}, {id:'GK',label:'goalkeeper'}, {id:'DEF',label:'defence'},
+ {id:'MID',label:'midfield'}, {id:'FWD',label:'attack'}
+]);
+export function lineupProfile(players,roles,ids=bestLineup(players,roles)){
+ if(!ids||ids.length!==roles.length||!roles.length||new Set(ids).size!==ids.length)return null;
+ const index=new Map(players.map(p=>[p.id,p])),groups=new Map();let total=0;
+ for(let i=0;i<roles.length;i++){
+  const p=index.get(ids[i]);if(!p||!Number.isFinite(p.ovr))return null;
+  total+=p.ovr;const group=roleGroup(roles[i]),row=groups.get(group)||{id:group,total:0,count:0};
+  row.total+=p.ovr;row.count++;groups.set(group,row);
+ }
+ const ratings=[...groups.values()].map(g=>({id:g.id,ovr:Math.round(g.total/g.count*10)/10})).sort((a,b)=>a.ovr-b.ovr||a.id.localeCompare(b.id));
+ return {ids:[...ids],total,ovr:Math.round(total/roles.length*10)/10,groups:ratings,weakest:ratings[0]?.id||'auto'};
+}
+export function packImprovement(owned,drawn,roles){
+ const before=lineupProfile(owned,roles),after=lineupProfile([...owned,...drawn],roles);
+ if(!before||!after)return null;
+ const newIds=new Set(drawn.map(p=>p.id));
+ return {before:before.ovr,after:after.ovr,delta:Math.round((after.total-before.total)/roles.length*10)/10,newStarters:after.ids.filter(id=>newIds.has(id)).length};
+}

@@ -1,10 +1,11 @@
 import {createScheduledMatch,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,fitsRole} from './squad-tools.mjs';
+import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
 const $=id=>document.getElementById(id),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=n=>Number(n).toLocaleString('en-GB');const elo=n=>Number(n).toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3});
 const colour=p=>`rarity rarity-${p.rarity.toLowerCase()}`;const group=r=>['RB','CB','LB','DEF'].includes(r)?'DEF':['CM','CDM','CAM','MID'].includes(r)?'MID':['RW','ST','LW','FWD'].includes(r)?'FWD':r;
 const compatible=fitsRole;const playerPosition=p=>p.primaryPosition||p.position;const roleLabel=p=>[playerPosition(p),...(p.secondaryPositions||[])].join(' / ');
-let statSort='goals',statPlayer=null,cardPlayer=null;
+let statSort='goals',statPlayer=null,cardPlayer=null,packFocus='auto';
+let ownedProfile=null,savedProfile=null;
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,lastSide=-1,characterFrames=null,receipt=null,draftLineup=null,pendingCommand=null,lastError=null;
 const pitch=new Pitch($('pitch'));pitch.markerSize=13;
@@ -23,6 +24,7 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;match=createScheduledMatch(next.active.fixture);lastState=null;$('home-code').textContent=next.active.fixture.teams[0].code;$('away-code').textContent=next.active.fixture.teams[1].code;}
  const ownedById=new Map(state.inventory.map(p=>[p.id,p]));$('xi-rating').textContent=`${Math.floor(state.lineup.reduce((a,id)=>a+(ownedById.get(id)?.ovr||0),0)/11)} ovr`;
  const rewards=state.rewards?.filter(r=>!r.claimed).length||0;$('reward-count').textContent=rewards;$('reward-count').hidden=!rewards;$('pack-count').textContent=state.freePacks||0;$('pack-count').hidden=!state.freePacks;
+ ownedProfile=lineupProfile(state.inventory,state.roles);savedProfile=lineupProfile(state.inventory,state.roles,state.lineup);
  renderNextAction();
  if(state.lastPromotion)showPromotion(state.lastPromotion);
  if(page==='squad'&&(!draftLineup||next.receipt?.type==='lineup'))draftLineup=[...state.lineup];
@@ -51,8 +53,14 @@ function renderNextAction(){
  if(!journey.welcomeClaimed){target='rewards';label='claim 10 welcome packs';detail='free starter reward';}
  else if(promotionReward){target='rewards';label='claim promotion reward';detail=state.lastPromotion.to;}
  else if(state.freePacks){target='packs';label='open free packs';detail=`${state.freePacks} left`;}
- else if(!journey.complete&&!journey.reviewed){target='squad';label='strengthen your starting xi';detail=`${journey.xiOvr} / ${journey.requiredOvr} ovr`;}
+ else if((!journey.complete&&!journey.reviewed)||(journey.upper&&journey.upper.xiOvr<journey.upper.requiredOvr)){
+  const required=journey.complete?journey.upper.requiredOvr:journey.requiredOvr;
+  if(ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total){target='squad';label='improve your starting xi';detail=`${savedProfile.ovr} → ${ownedProfile.ovr} ovr available`;}
+  else if(state.gold>=state.pack.price){target='packs';label='recruit stronger players';detail=`${journey.xiOvr} / ${required} ovr`;}
+  else {target='packs';label='save gold for upgrades';detail=`${number(state.pack.price-state.gold)} gold needed`;}
+ }
  else if(!journey.complete){detail=`${journey.played} / ${journey.required} qualifying matches`;}
+ else if(ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total){target='squad';label='improve your starting xi';detail=`${savedProfile.ovr} → ${ownedProfile.ovr} ovr available`;}
  else if(journey.upper){detail=`road to ${journey.upper.next}`;}
  button.firstElementChild.textContent=label;
  button.lastElementChild.textContent=detail;
@@ -78,7 +86,10 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>car
  if(page==='rewards'){renderRewards(disabled);return;}
  if(page==='stats'||page==='player-stats'){renderStats();return;}
  if(page==='packs'){const last=receipt?.type==='pack'?receipt.players:null;const pack=state.pack;const odds=pack.hitOdds;const upgrade=odds.base?`${pack.guaranteedBaseMin}+ ovr or a higher rarity`:`rare or better`;
- const description=pack.key==='standard'?`Two base or rare cards (${pack.secondaryRarePct}% rare per slot), plus an upgrade card.`:`Two ${pack.baseRange.join('–')} ovr base cards and an upgrade card.`;root.innerHTML=`<h2>${e(pack.name)}</h2><p class="dim">${e(description)}</p><p class="dim">Upgrade card · ${e(upgrade)}<br>${odds.diamond}% diamond · ${odds.legendary}% legendary · ${odds.rare}% rare${odds.base?' · '+odds.base+'% base':''}. If a pool runs out, the pack can use a lower tier.</p><div class="cards">${last?last.map(p=>`<div class="career-card ${colour(p)}"><strong>${p.ovr}</strong><small>${e(playerPosition(p))}</small><span>${e(p.name)}</span></div>`).join(''):'<div>?</div><div>?</div><div>?</div>'}</div><button class="wide career-action" id="open-pack"${(!state.freePacks&&state.gold<state.packPrice)||!canChange()?' disabled':''}>${pack.free?'open free pack · '+state.freePacks+' left':'open · '+number(pack.price)+' gold'}</button><p class="dim">${number(state.gold)} gold · ${state.freePacks||0} free packs. Players retain their fixed ratings. Add signings to your XI to improve future matches.</p><button class="wide" id="pack-squad">select squad</button>`;$('open-pack').onclick=()=>{if(state.freePacks||confirm(`Open a pack for ${number(state.packPrice)} gold?`))command('open-pack')};$('pack-squad').onclick=()=>changePage('squad');return;}
+ const focusLabel=RECRUITMENT_FOCUSES.find(x=>x.id===ownedProfile?.weakest)?.label||'automatic';
+ const focusMarkup=pack.focusAllowed?`<div class="recruit-focus"><label for="pack-focus">recruitment focus</label><select id="pack-focus" class="select"${disabled}>${RECRUITMENT_FOCUSES.map(x=>`<option value="${x.id}"${packFocus===x.id?' selected':''}>${e(x.label)}</option>`).join('')}</select><small>weakest available xi area: ${e(focusLabel)}. prioritises eligible upgrades, not guaranteed positions. same price and rarity odds.</small></div>`:'';
+ const gain=last&&receipt.upgrade?`<div class="recruit-gain"><strong>${receipt.upgrade.delta>0?'+'+receipt.upgrade.delta+' ovr potential':'no xi rating increase'}</strong><small>best owned xi: ${receipt.upgrade.before} → ${receipt.upgrade.after} · ${receipt.upgrade.newStarters} new cards in best xi at opening. save your lineup to use them.</small></div>`:'';
+ const description=pack.key==='standard'?`Two base or rare cards (${pack.secondaryRarePct}% rare per slot), plus an upgrade card.`:`Two ${pack.baseRange.join('–')} ovr base cards and an upgrade card.`;root.innerHTML=`<h2>${e(pack.name)}</h2><p class="dim">${e(description)}</p><p class="dim">Upgrade card · ${e(upgrade)}<br>${odds.diamond}% diamond · ${odds.legendary}% legendary · ${odds.rare}% rare${odds.base?' · '+odds.base+'% base':''}. If a pool runs out, the pack can use a lower tier.</p>${focusMarkup}<div class="cards">${last?last.map(p=>`<div class="career-card ${colour(p)}"><strong>${p.ovr}</strong><small>${e(playerPosition(p))}</small><span>${e(p.name)}</span></div>`).join(''):'<div>?</div><div>?</div><div>?</div>'}</div>${gain}<button class="wide career-action" id="open-pack"${(!state.freePacks&&state.gold<state.packPrice)||!canChange()?' disabled':''}>${pack.free?'open free pack · '+state.freePacks+' left':'open · '+number(pack.price)+' gold'}</button><p class="dim">${number(state.gold)} gold · ${state.freePacks||0} free packs. Players retain their fixed ratings. Add signings to your XI to improve future matches.</p><button class="wide" id="pack-squad">select squad</button>`;if($('pack-focus'))$('pack-focus').onchange=event=>{packFocus=event.target.value;};$('open-pack').onclick=()=>{if(state.freePacks||confirm(`Open a pack for ${number(pack.price)} gold?`))command('open-pack',{packKey:pack.key,expectedPrice:pack.price,focus:pack.focusAllowed?packFocus:'auto'});};$('pack-squad').onclick=()=>changePage('squad');return;}
 }
 function renderRewards(disabled){const available=(state.rewards||[]).filter(r=>!r.claimed),claimed=(state.rewards||[]).filter(r=>r.claimed);const rewardRow=(r,done)=>`<div class="career-item reward-card"><div><strong>${e(r.title)}</strong><small>${r.gold?number(r.gold)+' gold · ':''}${r.packs?number(r.packs)+(r.packs===1?' pack':' packs'):''}</small></div>${done?'<small>claimed</small>':`<button class="career-action" data-claim="${e(r.id)}"${disabled}>claim</button>`}</div>`;root.innerHTML=`<h2>rewards</h2><div class="reward-balance"><strong>${state.freePacks||0}</strong><span>free packs available</span><button id="reward-packs">open packs</button></div><h2 class="career-heading">ready to claim</h2><div class="list">${available.map(r=>rewardRow(r,false)).join('')||'<p class="dim">No new rewards. Keep building your club.</p>'}</div><h2 class="career-heading">claimed</h2><div class="list">${claimed.map(r=>rewardRow(r,true)).join('')||'<p class="dim">Nothing claimed yet.</p>'}</div>`;root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));$('reward-packs').onclick=()=>changePage('packs');}
 function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=>`<div><strong>${e(v)}</strong>${e(n)}</div>`).join('')}</div>`;}

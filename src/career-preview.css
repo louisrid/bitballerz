@@ -7,3 +7,9 @@
 .career-next{display:flex;width:100%;min-height:38px;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:14px;border-color:#777}
 .career-next small{font-size:12px;color:#ffd43b;text-align:right}
 .career-next[hidden]{display:none}
+
+.recruit-focus,.recruit-gain{display:grid;gap:6px;padding:10px;border:2px solid #fff;border-radius:8px;background:#000}
+.recruit-focus label,.recruit-gain strong{font-size:15px;color:#fff}
+.recruit-focus small,.recruit-gain small{font-size:12px;color:#ccc;line-height:1.4}
+.recruit-focus select{width:100%;min-height:40px}
+.recruit-gain strong{color:#ffd43b}

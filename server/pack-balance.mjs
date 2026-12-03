@@ -1,4 +1,4 @@
-import { bestLineup, fitsRole } from '../src/squad-tools.mjs';
+import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squad-tools.mjs';
 
 // Rarity thresholds below are cumulative out of 10,000. All cards keep their catalogue stats.
 export const PACKS = Object.freeze({
@@ -26,17 +26,30 @@ export function packOffer(state, division = state.journey?.stage) {
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
     baseRange: [pack.min, pack.max], guaranteedBaseMin: safeKey === 'standard' ? null : pack.high,
-    secondaryRarePct: safeKey === 'standard' ? 15 : 0, rareMax: pack.rareMax ?? 82,
+    secondaryRarePct: safeKey === 'standard' ? 15 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
     hitOdds: { diamond: diamond / 100, legendary: (legendary - diamond) / 100, rare: (rare - legendary) / 100, base: (10000 - rare) / 100 }
   };
 }
 
 const rarity = player => player.rarity.toLowerCase();
 
+export function validatePackSelection(offer,body){
+  const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
+  if((body.packKey!==undefined&&body.packKey!==offer.key)||(body.expectedPrice!==undefined&&body.expectedPrice!==offer.price)){
+    fail(409,'Pack offer changed on another device. Refresh and confirm the current offer.');
+  }
+  const focus=body.focus===undefined?'auto':body.focus;
+  if(!RECRUITMENT_FOCUSES.some(option=>option.id===focus))fail(400,'Invalid recruitment focus.');
+  if(focus!=='auto'&&!offer.focusAllowed)fail(409,'This pack does not support positional recruitment.');
+  return focus;
+}
+
 export function drawPack(offer, all, owned, roles, rng) {
   const pack = PACKS[offer.key];
   const seen = new Set(owned.map(player => player.id));
   const selected = [];
+  const reserved = [];
+  const focus = offer.focusAllowed ? (offer.focus || 'auto') : 'auto';
   const available = tier => all.filter(player => rarity(player) === tier && !seen.has(player.id));
   const pick = pool => {
     if (!pool.length) return null;
@@ -78,12 +91,13 @@ export function drawPack(offer, all, owned, roles, rng) {
   function pickUpgrade(pool) {
     if (!pool.length) return null;
     if (welcome) return pick(pool);
-    const inventory = [...owned, ...selected];
+    const inventory = [...owned, ...reserved, ...selected];
     const best = bestLineup(inventory, roles);
     const byId = new Map(inventory.map(player => [player.id, player]));
     const weakest = roles.map((role, i) => ({ role, ovr: byId.get(best?.[i])?.ovr ?? 0 }))
       .sort((a, b) => a.ovr - b.ovr);
-    for (const slot of weakest) {
+    const ordered = focus === 'auto' ? weakest : [...weakest.filter(slot => roleGroup(slot.role) === focus), ...weakest.filter(slot => roleGroup(slot.role) !== focus)];
+    for (const slot of ordered) {
       const upgrades = pool.filter(player => fitsRole(player, slot.role) && player.ovr > slot.ovr);
       if (upgrades.length) return pick(upgrades);
     }
@@ -96,6 +110,7 @@ export function drawPack(offer, all, owned, roles, rng) {
     const featured = pickUpgrade(hitPool());
     if (!featured) return [];
     selected.pop();
+    reserved.push(featured);
     for (let i = 0; i < 2; i++) {
       if (!pickUpgrade(base()) && !pickUpgrade(available('base').filter(player => player.ovr <= pack.max))) return [];
     }
