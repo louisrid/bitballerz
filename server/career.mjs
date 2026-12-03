@@ -2,12 +2,13 @@ import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
+import { ensureExtras, claimReward, reviewLineup, afterResult, recordPerformance, journeyView, lineupStrength } from './journey.mjs';
 
 export const RULES = Object.freeze({ version:1, engineVersion:'v38', slotMs:SCHEDULE.slotMs, startElo:500000, startGold:0, eloK:250, winGold:100, drawGold:50, lossGold:20, packPrice:6000, batchLimit:24, batchBudgetMs:9000 });
 export const DIVISIONS = Object.freeze([
-  {name:'National League 3',min:500000,ovr:45,kind:'fictional'},
-  {name:'National League 2',min:650000,ovr:50,kind:'fictional'},
-  {name:'National League 1',min:800000,ovr:55,kind:'fictional'},
+  {name:'National League 3',min:500000,ovr:55,kind:'fictional'},
+  {name:'National League 2',min:650000,ovr:58,kind:'fictional'},
+  {name:'National League 1',min:800000,ovr:60,kind:'fictional'},
   {name:'League Two',min:1000000,ovr:61,kind:'catalogue'},
   {name:'League One',min:1200000,ovr:67,kind:'catalogue'},
   {name:'Championship',min:1400000,ovr:73,kind:'catalogue'},
@@ -54,7 +55,7 @@ export function validateLineup(state,ids,index){
  return ids.map(id=>owned.get(id));
 }
 function teamFromRoster(id,name,code,roster){return {id,name,code,formation:'4-3-3',mentality:'Balanced',players:ROLES.map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,attributes:{...roster[i].attributes}}))};}
-function npcTeam(div,index){const key=`npc:${div.min}:${index}`,name=NPC_NAMES[index]+(div.min===650000?' reserves':div.min===800000?' first team':'');const rating=div.ovr+variant(`${key}:ovr`,-2,2);return {team:teamFromRoster(key,name,codeFor(name),fictionalRoster(key,rating)),rating}}
+function npcTeam(div,index){const key=`npc:${div.min}:${index}`,name=NPC_NAMES[index]+(div.min===650000?' reserves':div.min===800000?' first team':'');const rating=div.ovr+variant(`${key}:ovr`,-2,2);const roster=fictionalRoster(key,rating);for(const p of roster)if(['RW','LW','ST','CAM'].includes(p.position)){p.attributes.finishing=clamp(p.attributes.finishing+10);p.attributes.attacking=clamp(p.attributes.attacking+6);p.attributes.longShots=clamp(p.attributes.longShots+5);}return {team:teamFromRoster(key,name,codeFor(name),roster),rating}}
 export function createFixture(account,state,catalogue,slot){
  const tier=divisionFor(state.eloMilli),index=catalogueIndex(catalogue),lineup=validateLineup(state,state.lineup,index);
  const home=teamFromRoster(`user:${account.id}`,account.club,account.abbreviation||codeFor(account.club),lineup);
@@ -66,19 +67,19 @@ export function createFixture(account,state,catalogue,slot){
  const teams=[{...home,...PAINT[0]},{...away,...PAINT[1]}];
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  const opponentEloMilli=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
- return {slot,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
+ return {slot,journeyStage:state.journey?.stage??null,lineupStrength:lineupStrength(state,lineup),kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
- const starters=fictionalRoster(`starter:${account.id}`,45),startSlot=currentSlot(now);
+ const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);
  const state={version:RULES.version,accountId:account.id,createdAt:now,eloMilli:RULES.startElo,gold:RULES.startGold,starters,ownedIds:[],lineup:starters.slice(0,11).map(p=>p.id),lastSettledSlot:startSlot-1,stats:{played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0},recent:[],active:null};
- state.active=createFixture(account,state,catalogue,startSlot);return state;
+ ensureExtras(state,DIVISIONS);state.active=createFixture(account,state,catalogue,startSlot);return state;
 }
 export function rewardFor(score){return score[0]>score[1]?RULES.winGold:score[0]===score[1]?RULES.drawGold:RULES.lossGold}
 export function eloAfter(before,opponent,score){const expected=1/(1+10**((opponent-before)/400000)),actual=score[0]>score[1]?1:score[0]===score[1]?.5:0;return Math.max(RULES.startElo,before+Math.round(RULES.eloK*(actual-expected)));}
 export function simulateFixture(active){return simulateToResult(createScheduledMatch(active.fixture));}
 export function pendingMatches(state,now){return Math.max(0,slotAt(now)-1-state.lastSettledSlot)}
 export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,simulate=simulateFixture,budgetMs=RULES.batchBudgetMs}={}){
- const start=performance.now(),ledger=[];
+ ensureExtras(state,DIVISIONS);const start=performance.now(),ledger=[];
  while(pendingMatches(state,now)>0&&ledger.length<limit&&(ledger.length===0||performance.now()-start<budgetMs)){
   const active=state.active;if(!active||active.slot!==state.lastSettledSlot+1)throw Error('Fixture ledger discontinuity');
   if(active.engineVersion!==RULES.engineVersion||active.rulesVersion!==RULES.version)throw Error('Unsupported fixture recipe version');
@@ -88,8 +89,9 @@ export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,si
   const eloBefore=state.eloMilli,gold=rewardFor(score),eloAfterValue=eloAfter(eloBefore,active.opponentEloMilli,score);
   const outcome=score[0]>score[1]?'won':score[0]===score[1]?'drawn':'lost';
   state.gold+=gold;state.eloMilli=eloAfterValue;state.stats.played++;state.stats[outcome]++;state.stats.goalsFor+=score[0];state.stats.goalsAgainst+=score[1];state.lastSettledSlot=active.slot;
-  const record={slot:active.slot,opponent:active.fixture.teams[1].name,score:[...score],outcome,gold,eloBeforeMilli:eloBefore,eloAfterMilli:eloAfterValue,divisionBefore:active.division,divisionAfter:divisionFor(eloAfterValue).name,recipe:active};
-  ledger.push(record);const {recipe,...summary}=record;state.recent=[summary,...state.recent].slice(0,20);
+  const performance=recordPerformance(state,active,result);afterResult(state,DIVISIONS,eloBefore,active,score);
+  const record={economyVersion:2,slot:active.slot,opponent:active.fixture.teams[1].name,score:[...score],outcome,gold,eloBeforeMilli:eloBefore,eloAfterMilli:state.eloMilli,divisionBefore:active.division,divisionAfter:divisionFor(state.eloMilli).name,recipe:active,...(performance?{performance}:{})};
+  ledger.push(record);const {recipe,performance:details,...summary}=record;state.recent=[summary,...state.recent].slice(0,20);
   state.active=createFixture(account,state,catalogue,active.slot+1);
  }
  return ledger;
@@ -100,11 +102,12 @@ function offerSummary(p){return {...playerSummary(p),price:priceFor(p)};}
 export function shopFor(catalogue,now){return {slot:Math.floor(now/600000),nextRefresh:(Math.floor(now/600000)+1)*600000,players:shopPreview(catalogue,now).map(offerSummary)};}
 function choose(pool,rng){if(!pool.length)throw err(409,'No unowned players remain in this card tier. No gold spent.');return pool[rng(pool.length)];}
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
- if(body.action==='sync')return null;
+ ensureExtras(state,DIVISIONS);if(body.action==='sync')return null;
  if(pendingMatches(state,now)>0)throw err(409,'Finish syncing missed fixtures before making changes.');
  const index=catalogueIndex(catalogue);
+ if(body.action==='claim-reward')return claimReward(state,body.rewardId,now);
  if(body.action==='set-lineup'){
-  validateLineup(state,body.lineup,index);state.lineup=[...body.lineup];
+  validateLineup(state,body.lineup,index);state.lineup=[...body.lineup];reviewLineup(state,validateLineup(state,state.lineup,index));
   // Only a fixture whose kickoff is strictly in the future can be changed.
   if(state.active.kickoffMs>now)state.active=createFixture(account,state,catalogue,state.active.slot);
   return {type:'lineup',effectiveSlot:state.active.kickoffMs>now?state.active.slot:state.active.slot+1};
@@ -117,15 +120,21 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
-  if(state.gold<RULES.packPrice)throw err(409,'Not enough gold.');
+  const free=state.freePacks>0;if(!free&&state.gold<RULES.packPrice)throw err(409,'Not enough gold.');
   const already=new Set(state.ownedIds),all=[...index.values()],selected=[];
-  const take=rarity=>{const p=choose(all.filter(p=>p.rarity.toLowerCase()===rarity&&!already.has(p.id)),rng);already.add(p.id);selected.push(p);};
-  take('base');take('base');const roll=rng(10000);take(roll<50?'diamond':roll<800?'legendary':'rare');
-  state.gold-=RULES.packPrice;return {type:'pack',spent:RULES.packPrice,players:grant(selected)};
+  const take=(rarity,role)=>{const pool=all.filter(p=>p.rarity.toLowerCase()===rarity&&!already.has(p.id));const matching=role?pool.filter(p=>compatible(p,role)):[];const p=choose(matching.length?matching:pool,rng);already.add(p.id);selected.push(p);};
+  // Roll the guaranteed hit first so secondary rare slots cannot exhaust it.
+  const roll=rng(10000);const hit=roll<50?'diamond':roll<800?'legendary':'rare';take(hit);
+  const guaranteed=selected.pop();
+  const welcome=free&&state.welcomePacksRemaining>0;const firstSlot=welcome?(10-state.welcomePacksRemaining)*2:ROLES.length;
+  for(let i=0;i<2;i++){const tier=rng(10000)<1500?'rare':'base';const alternate=tier==='rare'?'base':'rare';take(all.some(p=>p.rarity.toLowerCase()===tier&&!already.has(p.id))?tier:alternate,ROLES[firstSlot+i]);}
+  if(welcome)state.welcomePacksRemaining--;
+  selected.push(guaranteed);
+  if(free)state.freePacks--;else state.gold-=RULES.packPrice;state.packsOpened++;return {type:'pack',free,spent:free?0:RULES.packPrice,players:grant(selected)};
  }
  throw err(400,'Unknown career action.');
 }
 export function publicCareer(state,account,catalogue,now){
- const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=divisionFor(state.eloMilli);
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:RULES.packPrice,serverNow:now};
+ ensureExtras(state,DIVISIONS);const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=divisionFor(state.eloMilli);
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:RULES.packPrice,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index)),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
 }

@@ -24,3 +24,21 @@ Before release, run real database and browser integration tests, benchmark lower
 - Catalogue indexes are reused. Catch-up is still exact, sequential and on-return; no background worker is enabled. In one local 24-match real-engine catch-up, 19 matches settled in 9.15 seconds and five in 2.35 seconds, for 11.5 seconds total. Hosted throughput and full-day cost remain unverified.
 - Client rendering is capped at about 30 FPS on pitch views, paused on hidden tabs and skips pitch simulation on non-match detail views. The original red and white mascot pixel frames are prepared once. Requests time out safely after 28 seconds; uncertain 408/429 command outcomes keep their retry identifier. CSS uses the bundled Anton font and improves compact-screen legibility. Browser navigation was blocked in the test environment; mobile appearance and hosted authenticated flows still need hands-on verification.
 - 22 local automated tests passed. In fixed 24-match samples against current NPC/catalogue opponents, a 45 OVR squad at 500 Elo recorded 15/2/7 W/D/L, a 60 OVR squad at 500 Elo recorded 16/7/1, and a 60 OVR squad at 1000 Elo recorded 11/4/9. These are small samples, not certified balance targets. No V38 engine, economy values, player ratings, existing accounts or database schema were changed.
+
+## v0.47 starter journey, rewards and statistics
+
+New careers begin with a deliberately weak approximately 15 OVR fictional XI. The introductory player attributes are scaled down, and fictional opponent tiers have progressively higher reference ratings (55, 58, 60). The original V38 match engine remains unchanged. A deterministic 32-match untreated-XI sample on 2026-12-04 produced 0 wins, 3 draws, 29 losses (90.625% losses); the intended approximately 96% loss rate is a tuning target, not a guaranteed result.
+
+One-time welcome claim grants 10 free three-player packs. The first eleven secondary welcome card slots cover the formation roles, preserving rarity roll probabilities: each secondary slot is 85% base / 15% rare; guaranteed slot 92% rare, 7.5% legendary, 0.5% diamond. Once opened, save a valid XI (or use the optional best-XI picker). All future fixtures use that saved XI until changed, while a kicked-off match keeps its frozen roster. The shop and regular gold rewards remain as in v0.45.
+
+| Tier | Qualifying matches | Wins | Minimum XI OVR | New starters |
+|---|---:|---:|---:|---:|
+| National League 3 | 18 | 3 | 40 | 3 |
+| National League 2 | 18 | 4 | 52 | 5 |
+| National League 1 | 18 | 5 | 62 | 7 |
+
+Qualification checks the frozen match lineup, so watching or collecting cards without selecting an improved squad cannot advance the journey. Only actual engine wins count. Once the starter journey is complete, ordinary fractional Elo resumes. A full test with seeded welcome-pack draws (seed 2177), best-XI selection and promotion-reward claims reached League Two in 54 matches (162 minutes of fixture time; less than one additional three-minute wait for first kickoff). That run produced 32 wins, 6 draws and 16 losses. This is one successful test path, not a universal guarantee across random packs, lineups and fixture seeds. Existing preview careers preserve their starter rosters and recorded results; new career weakness applies to new careers only.
+
+Promotion bonuses (gold/packs): NL2 1,500/1, NL1 3,000/2, League Two 6,000/3, League One 10,000/2, Championship 20,000/3, Premier League 50,000/5. Each is claimable once, in the separate Rewards screen, with a promotion dialog on detection. Welcome and win milestones are also claimable. The Stats page reports actual V38 match/player statistics including appearances, goals, assists, shooting, passing, defending, xG, saves and clean sheets. Detailed stats are collected from v0.47 onward; old career totals remain intact. Preview only; no production account changes.
+
+Local checks: 26 automated tests passed, including real-engine replay and player statistics, welcome-pack role coverage, no idle-only promotion, promotion rewards and claims, and fixture settlement and purchase idempotency. Hosted authenticated browser verification is still needed.
