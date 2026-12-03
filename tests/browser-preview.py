@@ -1,0 +1,37 @@
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+from playwright.sync_api import sync_playwright
+import json, re
+root=Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=root)); Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_port}/match-preview.html'
+results=[]
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+  for w,h in [(390,844),(320,568),(1440,900)]:
+   page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1)
+   errors=[]; page.on('pageerror',lambda err: errors.append(str(err)))
+   page.goto(url,wait_until='domcontentloaded'); page.wait_for_function("document.querySelector('#minute').textContent !== 'loading'",timeout=30000)
+   assert page.locator('#error').is_hidden(),page.locator('#error').text_content()
+   assert re.fullmatch(r'\d+ : \d+',page.locator('#score').text_content())
+   assert page.locator('#pitch').is_visible()
+   page.locator('[data-page=squad]').click();assert page.locator('#content .item').count()==18
+   page.locator('#back').click();page.locator('[data-page=league]').click();page.select_option('#division-select','League Two');assert page.locator('#club-options button').count()==24
+   page.locator('#club-options button').first.click();assert page.locator('#home').is_visible()
+   page.locator('#shop').click();assert page.locator('#content .item').count()==10
+   page.locator('#back').click();page.locator('[data-page=packs]').click();page.locator('#open-pack').click();assert page.locator('#pack-cards .ovr').count()==3
+   page.locator('#back').click();page.locator('#fixture-view').click();assert page.locator('.match-stats div').count()==4
+   page.locator('#back').click();assert page.locator('#home').is_visible()
+   assert not errors,errors
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   results.append({'viewport':[w,h],'navigation':'PASS','score':page.locator('#score').text_content(),'errors':errors,'originalAssetAvailable':not page.locator('#character').is_hidden()})
+   if w==390:page.screenshot(path='/mnt/data/bitballerz-v44-preview-qa.png')
+   page.close()
+  browser.close()
+finally:server.shutdown()
+print(json.dumps(results,indent=2))
