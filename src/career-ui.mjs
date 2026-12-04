@@ -1,4 +1,4 @@
-import {fitsRole} from './squad-tools.mjs';
+import {fitsRole,canField} from './squad-tools.mjs';
 import {FORMATIONS} from './vendor/match-sim/dist/engine/config.js';
 function shapeRows(positions){
  const rows=[];
@@ -19,7 +19,7 @@ export function availableForSlot(players,roles,lineup,slot,query='',rarity='all'
 }
 export function replaceSlot(players,roles,lineup,slot,id){
  if(!Number.isInteger(slot)||slot<0||slot>=roles.length||lineup.length!==roles.length)return null;
- const player=players.find(p=>p.id===id);if(!fitsRole(player,roles[slot])||lineup.includes(id))return null;
+ const player=players.find(p=>p.id===id);if(!canField(player,roles[slot])||lineup.includes(id))return null;
  const next=[...lineup];next[slot]=id;return next;
 }
 export function lastResultSummary(record){

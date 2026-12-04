@@ -53,6 +53,12 @@ export const GAMEPLAY_BALANCE = Object.freeze({
   "core.boxRecovery": 49
 });
 
+// Existing recipes explicitly pin their revision.
+export const LIVE_GAMEPLAY_START_MS=Date.UTC(2026,11,4,19,27);
+export const LIVE_GAMEPLAY_BALANCE=Object.freeze({...GAMEPLAY_BALANCE,
+ 'core.attributeImpact':60,'core.pressRate':46,'core.tackleRate':62,
+ 'core.tackleSuccess':55,'core.interceptionRate':61,'pass.interceptionRadius':1.65,
+ 'duel.radius':2.05});
 export function scheduledFixture(now) {
   const slot = Math.floor(now / SCHEDULE.slotMs);
   const elapsed = now - slot * SCHEDULE.slotMs;
@@ -68,10 +74,10 @@ export const fixtureSeed = slot => slot >>> 0;
 
 export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot), gameplayRevision } = {}) {
   const revised = slot * SCHEDULE.slotMs >= SCHEDULED_BALANCE_START_MS;
-  const gameplay = gameplayRevision === undefined ? slot * SCHEDULE.slotMs >= GAMEPLAY_BALANCE_START_MS : gameplayRevision === 2;
-  const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(gameplay ? GAMEPLAY_BALANCE : {}) } : BROWSER_DEFAULTS;
+  const revision=gameplayRevision??(slot*SCHEDULE.slotMs>=LIVE_GAMEPLAY_START_MS?3:slot*SCHEDULE.slotMs>=GAMEPLAY_BALANCE_START_MS?2:1);
+  const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(revision>=3?LIVE_GAMEPLAY_BALANCE:revision===2?GAMEPLAY_BALANCE:{}) } : BROWSER_DEFAULTS;
   const setup = makeSetup(seed, { ...profile, 'clock.halfSeconds': SCHEDULE.matchMinutes * 30 }, clubs);
-  if (gameplay) { setup.gameplayRevision = 2; setup.scheduledGameplay = true; }
+  if (revision>=2) { setup.gameplayRevision = revision; setup.scheduledGameplay = true; }
   return revised ? new ScheduledMatch(setup) : new Match(setup);
 }
 
@@ -87,7 +93,7 @@ class ScheduledMatch extends Match {
       const chase = lead === 0;
       const cover = progress >= SCHEDULED_TACTICS.protectFrom ? lead : 0;
       if (chase !== this.chase || cover !== this.cover) {
-        this.settings.actionWeights.conversion = this.baseConversion * (chase ? (this.gameplayRevision === 2 ? 1.10 : SCHEDULED_TACTICS.chaseConversion) : 1);
+        this.settings.actionWeights.conversion = this.baseConversion * (chase ? (this.gameplayRevision >= 2 ? 1.10 : SCHEDULED_TACTICS.chaseConversion) : 1);
         for (const team of this.teams) {
           const protecting = cover === (team.id === 0 ? 1 : -1);
           team.mentality = chase ? 'Attacking' : protecting ? 'Defensive' : 'Balanced';

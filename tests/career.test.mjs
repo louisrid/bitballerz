@@ -69,15 +69,17 @@ test('upper membership stays separate from Elo and a weak XI cannot earn a seaso
 });
 test('global best XI handles cross-group secondary positions without assigning a player twice',async()=>{const {bestLineup,fitsRole}=await import('../src/squad-tools.mjs');const p=[{id:'a',ovr:90,position:'CM',gamePositions:['CM','RB']},{id:'b',ovr:85,position:'CM'},{id:'c',ovr:60,position:'RB'}];assert.deepEqual(bestLineup(p,['CM','RB']),['b','a']);assert(fitsRole(p[0],'RB'));assert.equal(bestLineup([p[0]],['CM','RB']),null);});
 
-test('saved legacy bench positions can finish their fixtures but cannot be newly selected',()=>{
+test('manual out-of-position selection is accepted but penalised',async()=>{
  const state=newCareer(account,catalogue,start+1);
- const legacy={...state.starters[12],id:'legacy',position:'CB',gamePositions:['CB'],legacyGamePositions:['DEF']};
+ const legacy={...state.starters[12],id:'legacy',position:'CB',gamePositions:['CB'],legacyGamePositions:['DEF'],attributes:{...state.starters[12].attributes,passing:60}};
  const rosterIndex=new Map(index).set(legacy.id,legacy);
  state.ownedIds.push(legacy.id);
  const candidate=[...state.lineup];
  const leftBack=ROLES.indexOf('LB');
  candidate[leftBack]=legacy.id;
- assert.throws(()=>validateLineup(state,candidate,rosterIndex),/owned LB/);
+ const {fitsRole,effectiveOvr,roleAttributes}=await import('../src/squad-tools.mjs');
+ assert(!fitsRole(legacy,'LB'));assert(effectiveOvr(legacy,'LB')<legacy.ovr*.5);assert(roleAttributes(legacy,'LB').passing<legacy.attributes.passing*.5);
+ assert.equal(validateLineup(state,candidate,rosterIndex)[leftBack].id,legacy.id);
  state.lineup=candidate;
  assert.equal(validateLineup(state,state.lineup,rosterIndex)[leftBack].id,legacy.id);
 });

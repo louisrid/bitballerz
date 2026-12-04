@@ -1,4 +1,5 @@
 import {createScheduledMatch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
+import {attachLiveLineup} from './live-lineup.mjs';
 export const TACTICS_VERSION=1;
 export const MATCH_TICKS=2400;
 export const DEFAULT_TACTICS=Object.freeze({mode:'Balanced',press:false,manual:false});
@@ -36,8 +37,8 @@ export function saveTactics(state,body,now){
 }
 export function createCareerMatch(fixture){
  const match=createScheduledMatch({...fixture,gameplayRevision:fixture.gameplayRevision??1});
- const recipe=fixture.management??(match.gameplayRevision===2?{version:TACTICS_VERSION,initial:copy(DEFAULT_TACTICS),commands:[]}:null);
- if(!recipe)return match;
+ const recipe=fixture.management??(match.gameplayRevision>=2?{version:TACTICS_VERSION,initial:copy(DEFAULT_TACTICS),commands:[]}:null);
+ if(!recipe)return attachLiveLineup(match,fixture);
  if(recipe.version!==TACTICS_VERSION||match.endTicks!==MATCH_TICKS)throw Error('Unsupported managed match recipe');
  const team=match.teams[0];let automatic=team.mentality,chosen=copy(recipe.initial),cursor=0;
  const commands=recipe.commands;
@@ -48,7 +49,7 @@ export function createCareerMatch(fixture){
   // The higher defensive line exposes space behind it and sacrifices forward support.
   match.settings.mentalities.ManagerHome={...base,depth:base.depth+(chosen.press?3:0),pressers:Math.min(10,base.pressers+(chosen.press?3:0)),runs:base.runs*(chosen.press?.92:1)};
  }
- Object.defineProperty(team,'mentality',{configurable:true,enumerable:true,get(){return chosen.manual?'ManagerHome':match.gameplayRevision===2?'Balanced':automatic;},set(value){automatic=value;refresh();}});
+ Object.defineProperty(team,'mentality',{configurable:true,enumerable:true,get(){return chosen.manual?'ManagerHome':match.gameplayRevision>=2?'Balanced':automatic;},set(value){automatic=value;refresh();}});
  refresh();
  const step=match.step.bind(match);
  match.managerTactics=()=>copy(chosen);
@@ -59,5 +60,5 @@ export function createCareerMatch(fixture){
   }
   step();
  };
- return match;
+ return attachLiveLineup(match,fixture);
 }

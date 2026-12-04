@@ -1,4 +1,4 @@
-import {roleGroup} from '../src/squad-tools.mjs';
+import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
@@ -11,7 +11,7 @@ export const STAGES=Object.freeze([
 ]);
 export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
  const starterIds=new Set(state.starters.map(p=>p.id));
- return {ovr:Math.floor(lineup.reduce((n,p)=>n+p.ovr,0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
+ return {ovr:Math.floor(lineup.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
@@ -84,7 +84,7 @@ export function restorePlayerHistory(state, records) {
    const row=performance.players[player.id];
    if(!row)return;
    const games=byPlayer.get(player.id)??new Map((row.recent||[]).map(game=>[game.slot,game]));
-   if(!games.has(record.slot))games.set(record.slot,recentPerformance(record,player,record.roles?.[i]));
+   if(!games.has(record.slot))games.set(record.slot,recentPerformance(record,player,player.role??record.roles?.[i]));
    byPlayer.set(player.id,games);
   });
  }
@@ -97,17 +97,19 @@ export function recordPerformance(state,active,result){
  const perf=state.performance;perf.matches++;
  const sum=(target,source)=>{for(const k of METRICS){const v=Number(source[k]);if(Number.isFinite(v)&&v>=0)target[k]=Math.round(((target[k]||0)+v)*1000)/1000;}};
  sum(perf.team,stats.teams[0]);
- const players=active.fixture.teams[0].players.map((p,i)=>{
-  const source={...stats.players[i]};
-  // The V38 stats recorder credits own goals to the last-touch player. Exclude them from attacking totals.
-  if(Array.isArray(result.events))source.goals=result.events.filter(e=>e.kind==='goal'&&e.team===0&&e.player===i&&!e.ownGoal).length;
-  const delta={...blankStats(),appearances:1,cleanSheets:i===0&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&e.player===i&&e.ownGoal).length:0};sum(delta,source);
+ const live=Array.isArray(result.participantStats);
+ const participants=live?result.participantStats.filter(p=>p.team===0):active.fixture.teams[0].players;
+ const players=participants.map((p,i)=>{
+  const source={...(live?p.statistics:stats.players[i])};
+  const ownEvent=e=>live?e.playerId===p.id&&e.playerSide===0:e.player===i;
+  if(Array.isArray(result.events))source.goals=result.events.filter(e=>e.kind==='goal'&&e.team===0&&ownEvent(e)&&!e.ownGoal).length;
+  const delta={...blankStats(),appearances:1,cleanSheets:p.role==='GK'&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&ownEvent(e)&&e.ownGoal).length:0};sum(delta,source);
   const row=perf.players[p.id]??={...blankStats(),appearances:0,cleanSheets:0,ownGoals:0};
   sum(row,delta);row.appearances++;row.cleanSheets+=delta.cleanSheets;row.ownGoals+=delta.ownGoals;
   row.recent=[recentPerformance({
     slot:active.slot,opponent:active.fixture.teams[1].name,score:result.score
   },delta,p.role),...(row.recent||[])].slice(0,5);
-  return {id:p.id,...delta};
+  return {id:p.id,...(live?{role:p.role}:{}),...delta};
  });
  return {team:Object.fromEntries(METRICS.map(k=>[k,Number(stats.teams[0][k])||0])),players};
 }
