@@ -35,6 +35,24 @@ def career_api(page, url):
     return game_api(page, '/api/career', {'action': 'sync'})
 
 
+def assert_home_fits(page):
+    phone = page.locator('.phone')
+    dimensions = phone.evaluate('el => [el.scrollHeight, el.clientHeight, el.scrollWidth, el.clientWidth]')
+    assert dimensions[0] <= dimensions[1] + 1 and dimensions[2] <= dimensions[3] + 1, dimensions
+    selectors = ('#club-settings', '#shop', '#elo', '#claim-gold', '#fixture-view', '#career-next',
+                 '#squad-main', '#reward-main', '.career-shortcuts button', '.home-links a, .home-links button')
+    frame = phone.bounding_box()
+    for selector in selectors:
+        for control in page.locator(selector).all():
+            if not control.is_visible():
+                continue
+            bounds = control.bounding_box()
+            assert bounds['height'] >= 44, (selector, bounds)
+            assert bounds['y'] >= frame['y'] - 1, (selector, bounds)
+            assert bounds['y'] + bounds['height'] <= frame['y'] + frame['height'] + 1, (selector, bounds)
+            assert bounds['x'] + bounds['width'] <= frame['x'] + frame['width'] + 1, (selector, bounds)
+
+
 def career_flow(page, url, suffix):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -42,10 +60,10 @@ def career_flow(page, url, suffix):
     page.goto(url + 'career-preview.html')
     expect(page.locator('#club-name')).to_have_text(f'Career Test {suffix}')
     assert_phone_frame(page)
+    assert_home_fits(page)
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
-    if suffix in ('mobile', 'desktop'):
-        page.screenshot(path=str(OUT / f'career-{suffix}.png'))
+    page.screenshot(path=str(OUT / f'career-{suffix}.png'))
     page.locator('#fixture-view').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
     assert_match_focus_frame(page)
@@ -113,10 +131,12 @@ def career_flow(page, url, suffix):
     page.request.post(url + 'test/advance')
     page.reload()
     expect(page.locator('#last-result')).to_be_visible(timeout=20000)
+    assert_home_fits(page)
     before = career_api(page, url)
     assert before['claimableGold'] > 0
     page.locator('#claim-gold').click()
     expect(page.locator('#pending-gold')).to_have_text('0')
+    assert_home_fits(page)
     after = career_api(page, url)
     assert after['gold'] == before['gold'] + before['claimableGold']
     page.locator('[data-page=stats]').click()
@@ -207,7 +227,8 @@ with preview() as url, sync_playwright() as p:
     expect(friend.locator('#friend-standings')).to_contain_text('@career_rank_a')
     captain.goto(url+'career-preview.html')
     expect(captain.locator('#friend-standings')).to_contain_text('@career_rank_b')
-    captain.locator('[data-page=leaderboards]').click()
+    assert_home_fits(captain)
+    captain.locator('#friend-board').click()
     expect(captain.locator('#content .ranking-row')).to_have_count(2)
     expect(captain.locator('#content .ranking-row.is-you')).to_contain_text('@career_rank_a')
     captain.locator('[data-board=overall]').click()

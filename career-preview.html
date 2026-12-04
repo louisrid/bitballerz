@@ -8,30 +8,33 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
-    <link rel="stylesheet" href="./src/viewport.css?v=60" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=60" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=60" />
+    <link rel="stylesheet" href="./src/viewport.css?v=61" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=61" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=61" />
   </head>
-  <body class="career-app">
+  <body class="career-app career-dashboard">
     <main class="phone phone-frame">
       <div class="club-top">
-        <span class="career-brand">bitballerz</span
-        ><a id="club-settings" class="club-link" href="./?club=1">Club</a>
-      </div>
-      <div class="club-identity">
-        <span id="club-crest" aria-hidden="true"></span>
-        <div>
-          <h1 id="club-name">Your club</h1>
-          <p id="club-division">Loading career</p>
+        <span class="career-brand detail-brand">bitballerz</span>
+        <div class="club-identity">
+          <span id="club-crest" aria-hidden="true"></span>
+          <div>
+            <h1 id="club-name">Your club</h1>
+            <p id="club-division">Loading career</p>
+          </div>
         </div>
+        <a id="club-settings" class="club-link" href="./?club=1">Club</a>
       </div>
       <header class="career-metrics" aria-label="Club balances">
         <button id="shop" class="metric gold" aria-label="Open Daily Store">
           <small>Gold</small><strong>...</strong>
         </button>
         <button id="elo" class="metric" aria-label="Manager Elo and recent matches">
-          <small>Manager Elo</small><strong>...</strong>
+          <small>Elo</small><strong>...</strong>
           <progress id="elo-progress" aria-label="Progress to next Elo milestone" hidden></progress>
+        </button>
+        <button id="claim-gold" type="button" class="metric claim-gold" aria-label="Claim match gold" disabled>
+          <small>Claim</small><strong id="pending-gold">0</strong>
         </button>
       </header>
       <section id="home">
@@ -58,10 +61,15 @@
                 ><span id="goal-scorer"></span>
               </div>
             </div>
-            <div class="clock">
-              <span class="live-dot"></span><span id="minute">loading</span>
+            <div class="match-meta">
+              <div class="clock">
+                <span class="live-dot"></span><span id="minute">loading</span>
+              </div>
+              <div id="ball-carrier" class="ball-carrier">match loading</div>
+              <svg class="match-expand-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </div>
-            <div id="ball-carrier" class="ball-carrier">match loading</div>
             <span id="match-expand-label" class="match-expand-label"
               >Full screen</span
             >
@@ -103,48 +111,37 @@
             <div id="focus-result" class="last-match" hidden></div>
           </section>
         </div>
-        <button id="claim-gold" type="button" class="claim-gold" disabled>
-          <span>Claim Gold</span><strong id="pending-gold">0</strong>
-        </button>
-        <section class="home-friends" aria-labelledby="home-friends-title">
-          <h2 id="home-friends-title">Friends</h2>
-          <div id="friend-standings" class="ranking-list"></div>
-        </section>
+        <div class="home-progress">
+          <button id="career-next" class="career-next" hidden>
+            <span></span><small></small>
+          </button>
+          <button id="last-result" class="home-result" type="button" hidden></button>
+        </div>
         <nav class="wave-actions" aria-label="Manage your career">
           <button id="squad-main" class="career-action" data-page="squad">
-            <span>Manage Game</span><small id="xi-rating">Starting XI</small>
+            <span>Squad</span><small id="xi-rating">Starting XI</small>
           </button>
           <button id="reward-main" data-page="rewards">
-            <span>Rewards &amp; Packs</span><small id="reward-count" hidden></small>
+            <span>Rewards</span><small id="reward-count" hidden></small>
           </button>
         </nav>
-        <button class="wide" data-page="leaderboards">Leaderboards</button>
         <nav class="shortcuts career-shortcuts" aria-label="Club information">
           <button data-page="league">League</button>
           <button data-page="stats">Stats</button>
+          <button data-page="leaderboards" aria-label="Leaderboards">Rankings</button>
         </nav>
-        <button id="career-next" class="career-next" hidden>
-          <span></span><small></small></button
-        ><button
-          id="last-result"
-          class="last-match"
-          type="button"
-          hidden
-        ></button>
-        <div class="mascot">
-          <canvas
-            id="character"
-            width="321"
-            height="500"
-            aria-label="Original player in possession team's kit"
-          ></canvas>
-        </div>
+        <nav class="home-links" aria-label="Friends and exhibition">
+          <div id="friend-standings">
+            <button id="friend-board" type="button" hidden>Friends <small id="friend-preview" hidden></small></button>
+            <a id="add-friends" class="club-link" href="./?club=1&amp;view=friends">Add friends</a>
+          </div>
+          <a class="club-link" href="./match-preview.html">Exhibition</a>
+        </nav>
       </section>
       <section id="detail" hidden>
         <button id="back" class="back">Back</button>
         <div id="content"></div>
       </section>
-      <footer><a href="./match-preview.html">Exhibition</a></footer>
       <div role="status" id="error" hidden></div>
       <div id="career-notice" role="status" aria-live="polite" hidden></div>
       <button id="retry" class="wide" hidden>Retry</button>
@@ -191,6 +188,6 @@
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/career-preview.mjs?v=60"></script>
+    <script type="module" src="./src/career-preview.mjs?v=61"></script>
   </body>
 </html>
