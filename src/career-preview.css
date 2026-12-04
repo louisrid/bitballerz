@@ -947,3 +947,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 #defence-notice[data-tone="flag"] strong{color:#f5b928;}
 #defence-notice[data-tone="flag"] strong::before{content:'⚑';margin-right:4px;}
 .career-app .player-name,.career-app .player-position,.career-app .tile-role{color:#fff;}
+
+.career-dashboard[data-page="club-profile"] .phone{overflow-x:hidden;overflow-y:auto;}
+.club-profile-xi{margin:12px 0;min-width:0;}
+.club-profile-xi h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;color:#fff;}
+.club-profile-xi h3 small{font-size:var(--type-tiny);}
+.club-profile-xi .club-profile-player{grid-template-columns:2.5em minmax(0,1fr) 2.6em 1.6em 1.6em;gap:5px;padding:7px 5px;color:#fff;font-size:var(--type-small);}
+.club-profile-xi .club-profile-player span:nth-child(n+3){text-align:center;font-variant-numeric:tabular-nums;}
+.club-profile-xi .club-profile-head{border:0;background:none;padding:3px 5px;font-size:var(--type-tiny);font-weight:800;}
+.club-profile-xi .club-profile-player strong{min-width:0;color:#fff;overflow-wrap:anywhere;}

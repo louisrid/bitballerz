@@ -1,10 +1,10 @@
-import {mountFriendGames} from './friend-ui.mjs?v=84';
-import {selectMatchNotice} from './match-notices.mjs?v=84';
+import {mountFriendGames} from './friend-ui.mjs?v=85';
+import {selectMatchNotice} from './match-notices.mjs?v=85';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=84';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=85';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=84';
+import {mountMatchFocus} from './match-focus.mjs?v=85';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -197,7 +197,7 @@ function changePage(next){
  if(next==='rewards'||next==='packs')next='shop';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
  const previous=page;
- if(page!==next){document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);if(next==='account')settingsOpen.clear();}
+ if(page!==next){if(previous==='club-profile'){clubProfileRequest++;clubProfileLoading=false;}document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);if(next==='account')settingsOpen.clear();}
  page=next;
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
@@ -281,7 +281,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='league'){renderLeague();return;}
  if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
- if(page==='club-profile'){renderClubProfile();return;}
+ if(page==='club-profile'){renderClubProfile();refreshClubProfile();return;}
  if(page==='friend-match'){friendGames.render();return;}
 
  if(page==='shop'){renderShop();return;}
@@ -311,7 +311,7 @@ function hidePackMoment(){const layer=$('pack-moment');layer.classList.remove('i
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=`free refresh in ${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
- const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.inventory.length,ready,guideStep()?.id??null]);
+ const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.inventory.length,ready,guideStep()?.id??null]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
  const login=state.dailyLogin,rewards=state.rewards.filter(r=>!r.claimed),free=state.pack?.free&&state.freePacks>0;
@@ -326,9 +326,9 @@ function renderShop(){
   ${freeRows?`<h3 class="manage-label settings-label">Free</h3><div class="list">${freeRows}</div>`:''}
   <h3 class="manage-label settings-label">Packs</h3><div class="list" id="shop-packs">${packRows}</div>
 
-  <div class="store-heading"><h3 class="manage-label settings-label">Daily store</h3><button id="refresh-store" class="career-action" data-confirm="refresh · 1,500"${!ready||state.gold<(state.shop.refreshPrice??1500)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??1500)}</button></div><p class="dim" id="store-countdown"></p><div class="list" id="shop-store">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${owned.has(p.id)?'Owned':gold(p.price)}</button>`)).join('')}</div>`;
+  <div class="store-heading"><h3 class="manage-label settings-label">Daily store</h3><button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button></div><p class="dim" id="store-countdown"></p><div class="list" id="shop-store">${state.shop.players.filter(p=>!owned.has(p.id)).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`)).join('')}</div>`;
  updateStoreCountdown();
- $('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??1500}));};
+ $('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
 
  if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
@@ -338,7 +338,7 @@ function renderShop(){
   twoTap(b,()=>command('open-pack',{packKey:o.key,expectedPrice:o.price,paid:true,focus:'auto'}));
  });
  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
-  if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;
+  if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;if(!p||owned.has(p.id))return;
   twoTap(b,()=>command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price}));
  });
  const step=guideStep()?.id;
@@ -558,32 +558,41 @@ async function loadBoard(board){
  if(page==='leaderboards')renderBoard();
 }
 
-let clubProfile=null,clubProfileBack='home',clubProfileRequest=0;
+let clubProfile=null,clubProfileBack='home',clubProfileRequest=0,clubProfileTarget=null,clubProfileLoading=false,clubProfileChecked=0,clubProfileSignature='';
 async function openClubProfile(id,back='leaderboards'){
- const request=++clubProfileRequest;clubProfileBack=back;clubProfile=null;changePage('club-profile');
+ clubProfileBack=back;clubProfileTarget=id;clubProfile=null;clubProfileSignature='';clubProfileChecked=0;clubProfileLoading=false;clubProfileRequest++;
+ changePage('club-profile');await refreshClubProfile(true);
+}
+async function refreshClubProfile(force=false){
+ if(page!=='club-profile'||!clubProfileTarget||clubProfileLoading||(!force&&Date.now()-clubProfileChecked<12000))return;
+ const request=++clubProfileRequest,id=clubProfileTarget;clubProfileLoading=true;clubProfileChecked=Date.now();
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
  try{
-  const response=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'club-profile',target:id})});
+  const response=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:controller.signal,body:JSON.stringify({action:'club-profile',target:id})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Club unavailable.');
-  if(request!==clubProfileRequest)return;clubProfile=data;
- }catch{if(request!==clubProfileRequest)return;clubProfile={error:'Club unavailable.'};}
- if(page==='club-profile')renderClubProfile();
+  if(request!==clubProfileRequest||page!=='club-profile')return;clubProfile=data;
+ }catch{if(request!==clubProfileRequest||page!=='club-profile')return;if(!clubProfile||clubProfile.error)clubProfile={error:'Club unavailable.'};}
+ finally{clearTimeout(timeout);if(request===clubProfileRequest){clubProfileLoading=false;if(page==='club-profile')renderClubProfile();}}
 }
 function renderClubProfile(){
  const p=clubProfile;
- if(!p||p.error){root.innerHTML=`<p class="dim">${e(p?.error||'loading club…')}</p>`;return;}
- const a=p.account,s=p.stats;
+ if(!p||p.error){const markup=p?.error?'<p class="dim">club unavailable</p><button id="retry-club-profile" class="wide">try again</button>':'<p class="dim">loading club…</p>';if(clubProfileSignature===markup&&root.innerHTML===markup)return;clubProfileSignature=markup;root.innerHTML=markup;$('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));return;}
+ const a=p.account,s=p.stats??{},lineup=Array.isArray(p.lineup)?p.lineup:[];
  const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
- const top=[...p.lineup].sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
- root.innerHTML=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
+ const top=[...lineup].filter(x=>x.goals>0).sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
+ const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
  ${p.started?`<div class="club-profile-metrics">${[['ovr',p.ovr],['elo',number(p.elo)],['win rate',s.played?Math.round(100*s.won/s.played)+'%':'0%']].map(([label,value])=>`<div><strong>${e(value)}</strong><span>${label}</span></div>`).join('')}</div>`:'<p class="dim">career not started</p>'}
  ${actions}
- ${friendGames.listMarkup(a.id)}
- ${p.started?`<div class="club-record"><strong>${e(p.formation)}</strong><span>${s.won}w · ${s.drawn}d · ${s.lost}l</span></div><details class="club-profile-details"><summary>starting xi</summary><div class="club-profile-squad">${p.lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${x.ovr}</span></div>`).join('')}</div></details>${top?`<div class="club-record"><span>top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :''}`;
+ ${p.started?`<div class="club-record"><strong>${e(p.formation)}</strong><span>${s.won}w · ${s.drawn}d · ${s.lost}l</span></div><section class="club-profile-xi"><h3>starting xi <small>${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>${top?`<div class="club-record"><span>top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :'<p class="dim">starting xi appears after this club starts its career.</p>'}
+ ${friendGames.listMarkup(a.id)}`;
+ if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
+ clubProfileSignature=markup;root.innerHTML=markup;
+ $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));
  friendGames.bindList(root);
  $('challenge-club')?.addEventListener('click',()=>friendGames.invite(a.id));
  $('add-club-friend')?.addEventListener('click',async ev=>{
   const button=ev.currentTarget;button.disabled=true;
-  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});await openClubProfile(a.id,clubProfileBack);}
+  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});await refreshClubProfile(true);}
   catch(err){inform(err.message);button.disabled=false;}
  });
 }

@@ -2,6 +2,7 @@ import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,bestLineup} from './squad-tools.mjs';
 import {escapeText as e} from './player-design.mjs';
+import {selectMatchNotice} from './match-notices.mjs?v=85';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -110,10 +111,12 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   if(loading||!getState()||document.hidden)return;loading=true;
   try{
    const out=await api('friend-matches');rooms=out.rooms??[];
+   const unsettled=rooms.find(r=>r.phase==='finished'&&!r.score&&r.id!==selected);
+   if(unsettled){try{const done=await api('friend-match-read',{matchId:unsettled.id});if(done.room)merge(done.room);}catch{}}
    const live=rooms.find(active),pending=rooms.find(r=>r.phase==='pending'&&r.side===1);
    if(live&&!autoOpened.has(live.id)){autoOpened.add(live.id);notify('1v1 accepted · kickoff in '+timer(live.kickoffAt-now()));await open(live.id);}
    else if(pending&&!invitesNotified.has(pending.id)){invitesNotified.add(pending.id);notify('1v1 challenge from '+pending.peer.club);}
-   if(live&&now()>=live.kickoffAt&&!kickoffOpened.has(live.id)){kickoffOpened.add(live.id);await open(live.id);}
+   if(live&&now()>=live.kickoffAt&&!kickoffOpened.has(live.id)){kickoffOpened.add(live.id);notify('1v1 kickoff');if(getPage()!=='friend-match'||selected!==live.id)await open(live.id);}
    if(selected&&getPage()==='friend-match'){
     const epoch=requestEpoch,id=selected;
     const out=await api('friend-match-read',{matchId:id});
@@ -135,7 +138,8 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   $('friend-score').textContent=(view.score??live.score).join(' : ');
   $('friend-match-clock').textContent=remaining>0?'kickoff in '+timer(remaining):view.phase==='finished'||live.finished?'full time':Math.floor(live.scoreboardSeconds/60)+"'";
   const goal=engine.events.findLast(ev=>ev.kind==='goal'&&engine.tick-ev.tick<25);
-  $('friend-match-event').textContent=goal?'goal · '+(goal.playerName||live.players.find(p=>p.id===goal.player)?.name||''):'';
+  const action=selectMatchNotice(engine.events,Math.max(0,engine.events.length-80),engine.tick);
+  $('friend-match-event').textContent=remaining>0||view.phase==='finished'?'':goal?'goal · '+(goal.playerName||live.players.find(p=>p.id===goal.player)?.name||''):action?.label??'';
  }
  return {frame,render,invite,open,listMarkup,bindList,poll};
 }

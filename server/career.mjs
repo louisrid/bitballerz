@@ -15,7 +15,7 @@ import {newDivisionTable,recordDivisionRound,divisionTableView} from './division
 import { ensureExtras, claimReward, reviewLineup, afterResult, recordPerformance, journeyView, lineupStrength } from './journey.mjs';
 
 export const FINAL_RULES_START_MS=Date.UTC(2026,11,4,20,15);
-export const SHOP_REFRESH_PRICE=1500;
+export const SHOP_REFRESH_PRICE=100;
 export const STRIKER_CALIBRATION_START_MS=Date.UTC(2026,11,4,20,27);
 export const FIXED_EARNINGS=Object.freeze([100,50,25]);
 const finalRules=slot=>slot*SCHEDULE.slotMs>=FINAL_RULES_START_MS;
@@ -248,7 +248,7 @@ function offerSummary(p){return {...playerSummary(p),price:priceFor(p)};}
 export function shopFor(catalogue,now,state=null){
  const day=Math.floor(now/UTC_DAY_MS),count=state?.shopRotation?.day===day?state.shopRotation.count:0;
  const slot=count?day+':'+count:day;
- return {slot,nextRefresh:(day+1)*UTC_DAY_MS,refreshPrice:SHOP_REFRESH_PRICE,players:shopPreview(catalogue,now,UTC_DAY_MS,count?day+':'+state.accountId+':'+count:undefined).map(offerSummary)};
+ return {slot,nextRefresh:(day+1)*UTC_DAY_MS,refreshPrice:SHOP_REFRESH_PRICE,players:shopPreview(catalogue,now,UTC_DAY_MS,count?day+':'+state.accountId+':'+count:undefined,new Set(state?.ownedIds??[])).map(offerSummary)};
 }
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
  prepareCareer(state);repairLineup(state,catalogue);if(body.action==='sync')return null;
@@ -325,10 +325,10 @@ export function publicClubProfile(saved,account,catalogue){
  const identity={id:account.id,club:account.club,username:account.username,badge:validBadge(account.badge)?account.badge:null};
  if(!saved)return {account:identity,started:false,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},lineup:[]};
  const state=structuredClone(saved);repairLineup(state,catalogue);
- const formation=state.formation??DEFAULT_FORMATION,players=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
+ const formation=state.formation??DEFAULT_FORMATION,roles=rolesFor(formation),players=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
  const statKeys=['played','won','drawn','lost','goalsFor','goalsAgainst'];
  const stats=Object.fromEntries(statKeys.map(key=>[key,Number(state.stats?.[key])||0]));
- return {account:identity,started:true,elo:managerProgress(state.eloMilli).points,division:careerDivision(state).name,formation,ovr:Math.floor(players.reduce((n,p)=>n+p.ovr,0)/11),stats,lineup:players.map(p=>({id:p.id,name:p.name,position:cardPosition(p),ovr:p.ovr,rarity:p.rarity,goals:state.performance?.players?.[p.id]?.goals??0,assists:state.performance?.players?.[p.id]?.assists??0}))};
+ return {account:identity,started:true,elo:managerProgress(state.eloMilli).points,division:careerDivision(state).name,formation,ovr:Math.floor(players.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),stats,lineup:players.map((p,i)=>({id:p.id,name:p.name,position:roles[i],ovr:p.ovr,rarity:p.rarity,goals:state.performance?.players?.[p.id]?.goals??0,assists:state.performance?.players?.[p.id]?.assists??0}))};
 }
 export function publicCareer(state,account,catalogue,now){
  prepareCareer(state);repairLineup(state,catalogue);ensureDivisionTable(state,account,catalogue);

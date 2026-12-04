@@ -27,7 +27,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
     const saved=await store.readCareer(peer.id);
     const profile=publicClubProfile(saved,peer,catalogue);
     const isFriend=peer.id!==account.id&&Boolean(identity.friends?.some(person=>person.id===peer.id));
-    const seen=isFriend&&store.activity?(await store.activity([peer.id])).get(peer.id):0;
+    let seen=0;if(isFriend&&store.activity){try{seen=(await store.activity([peer.id])).get(peer.id)||0;}catch{console.warn('bitballerz friend presence unavailable');}}
     return reply({...profile,isFriend,you:peer.id===account.id,relationship:isFriend?'accepted':peer.relationship??'none',incoming:peer.incoming===true,online:isFriend&&!!seen&&clock()-seen<45000});
    }
    if(body.action==='leaderboard'){

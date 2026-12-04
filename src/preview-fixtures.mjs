@@ -15,9 +15,9 @@ export function makePreview(catalogue, homeId, now=Date.now()) {
  if(fixture.teams[0].code===fixture.teams[1].code)fixture.teams[1].code=fixture.teams[1].code.slice(0,2)+(fixture.teams[1].code.endsWith('A')?'B':'A');
  return {fixture,home,away,kickoffMs:slot*SCHEDULE.slotMs};
 }
-export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed) {
+export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed,excluded=new Set()) {
  const slot=seed??Math.floor(now/rotationMs); const players=catalogue.clubs.flatMap(c=>c.players);
- const sorted=(rarity,count,min=1,max=100)=>players.filter(p=>p.rarity.toLowerCase()===rarity&&p.ovr>=min&&p.ovr<=max).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).slice(0,count).map(x=>x.p).sort((a,b)=>b.ovr-a.ovr||a.id.localeCompare(b.id));
+ const sorted=(rarity,count,min=1,max=100)=>players.filter(p=>!excluded.has(p.id)&&p.rarity.toLowerCase()===rarity&&p.ovr>=min&&p.ovr<=max).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).slice(0,count).map(x=>x.p).sort((a,b)=>b.ovr-a.ovr||a.id.localeCompare(b.id));
  // Nine premium cards at every rotation.
  return [...sorted('diamond',1),...sorted('super',4),...sorted('rare',4)];
 }
