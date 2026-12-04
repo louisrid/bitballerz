@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=66';
+import {renderBadge,validBadge} from './badges.mjs?v=67';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=66';
+import {mountMatchFocus} from './match-focus.mjs?v=67';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -59,7 +59,6 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  else if(!pendingCommand)inform('');
  nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+45000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
- if(page==='home')fitPitch();
  if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
 }
@@ -197,7 +196,6 @@ function changePage(next){
  if(next==='squad'&&previous!==next){squadSignature='';manageMessage='';}
  if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next!=='home')renderPage();
- if(next==='home')fitPitch();
 }
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
@@ -496,24 +494,6 @@ function renderClub(){
  const mode=state.tactics?.mode||'Balanced';
  if($('tactic-pill').textContent!==mode){$('tactic-pill').textContent=mode;$('tactic-pill').setAttribute('aria-label',`Team style: ${mode}. Change`);}
 }
-// The live pitch takes the height the home screen has left, at its true
-// 124:81 shape: only its width changes, so it can never be stretched. If even
-// the smallest pitch cannot fit, the page scrolls instead of overlapping.
-const PITCH_RATIO=124/81;
-let pitchFrame=0;
-function fitPitch(){
- pitchFrame=0;
- const home=$('home'),wrap=home?.querySelector('.pitch-wrap'),phone=document.querySelector('.phone');
- if(!wrap||page!=='home'||home.hidden||!phone)return;
- const room=wrap.parentElement.clientWidth;if(!room)return;
- const kids=[...home.children].filter(k=>k.offsetParent);
- const used=kids.length?kids.at(-1).getBoundingClientRect().bottom-home.getBoundingClientRect().top:0;
- const spare=(home.clientHeight-used)-(phone.scrollHeight-phone.clientHeight);
- const current=wrap.getBoundingClientRect().width,least=Math.min(room,190);
- const next=Math.floor(Math.min(room,Math.max(least,current+spare*PITCH_RATIO)));
- if(Math.abs(next-current)>=1)wrap.style.setProperty('--pitch-width',next>=room?'100%':next+'px');
-}
-function queueFit(){if(!pitchFrame)pitchFrame=requestAnimationFrame(fitPitch);}
 function clearTag(){clearTimeout(tagTimer);tagTimer=0;tagHeld=false;pitch.highlight=null;}
 // Hover (mouse) or tap a marker on the live pitch to see who it is.
 function tagPlayer(id,hold){
@@ -646,7 +626,7 @@ $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldCla
 const BACK_TO={'player-card':null,collection:'squad',rewards:'shop',packs:'shop',stats:'account',leaderboards:'account',elo:'account',match:'home'};
 $('back').onclick=()=>changePage(page==='player-card'?profileBack:BACK_TO[page]??'home');
 
-matchFocus=mountMatchFocus(()=>changePage('match'));{const watch=new ResizeObserver(queueFit);watch.observe(document.querySelector('.phone'));for(const id of ['home','match-stage','league-card','friends-card'])watch.observe($(id));$('match-focus').addEventListener('close',queueFit);document.fonts?.ready?.then(queueFit);}$('elo').onclick=()=>changePage('elo');
+matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true});$('elo').onclick=()=>changePage('elo');
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(!document.hidden){lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null)return;event.stopPropagation();tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});

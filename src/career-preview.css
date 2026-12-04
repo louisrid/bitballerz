@@ -12,9 +12,8 @@
   gap: 9px;
   padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 6px);
 }
-/* Home fits one screen: the pitch is sized to the space left at its true
-   shape (fitPitch in career-preview.mjs). Nothing is squashed or clipped; on
-   very short screens the page scrolls instead. */
+/* The pitch is always full width at its true shape, so the home page
+   scrolls on shorter screens rather than shrinking or clipping anything. */
 .career-dashboard[data-page="home"] .phone { overflow-x: hidden; overflow-y: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -110,7 +109,7 @@
    uses one scale on both axes, so the pitch can never be stretched. */
 .career-app .fixture { cursor: pointer; }
 .career-app .fixture:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-l); }
-.pitch-wrap { position: relative; width: var(--pitch-width, 100%); max-width: 100%; margin-inline: auto; }
+.pitch-wrap { position: relative; width: 100%; margin-inline: auto; }
 .career-app #pitch {
   display: block; width: 100%; height: auto; max-height: none; aspect-ratio: 124/81;
   border-radius: var(--radius-l); background: #08472d;
@@ -562,6 +561,44 @@
 .career-app #match-focus-surface > div { width: 100%; }
 .career-app #match-focus .fixture { display: flex; flex-direction: column; gap: 8px; }
 .career-app #match-focus .pitch-wrap { width: min(100%, calc((100dvh - 230px) * 124 / 81)); }
+
+/* Full-screen match, landscape: the pitch fills the height on the left and
+   the score, live line and controls sit in a column on the right. In
+   portrait on a phone the whole view is turned sideways (.is-rotated). */
+.career-app #match-focus.is-landscape { overflow: hidden; }
+.career-app #match-focus.is-landscape #match-focus-surface {
+  --pad: 12px;
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(170px, 30%, 260px);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  align-content: stretch; gap: 10px 16px; container-type: size;
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+}
+.career-app #match-focus.is-rotated #match-focus-surface {
+  inset: auto; top: 0; left: 0; width: 100dvh; height: 100vw;
+  transform-origin: top left; transform: translateX(100vw) rotate(90deg);
+  /* turned sideways: the notch sits on the left, the home bar on the right */
+  padding: var(--pad) max(var(--pad), env(safe-area-inset-bottom)) var(--pad) max(var(--pad), env(safe-area-inset-top));
+}
+.career-app #match-focus.is-landscape :is(#match-focus-mount, #match-stage, #fixture-view) { display: contents; }
+.career-app #match-focus.is-landscape .pitch-wrap {
+  grid-column: 1; grid-row: 1 / -1; align-self: center; justify-self: center;
+  width: min(100%, calc(100cqh * 124 / 81));
+}
+.career-app #match-focus.is-landscape .focus-toolbar:first-child { grid-column: 2; grid-row: 1; }
+.career-app #match-focus.is-landscape .score { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; padding: 0; }
+.career-app #match-focus.is-landscape .score-core { order: -1; justify-items: start; }
+.career-app #match-focus.is-landscape .team-away { flex-direction: row-reverse; justify-content: flex-end; }
+.career-app #match-focus.is-landscape .team { max-width: 100%; }
+.career-app #match-focus.is-landscape .ball-carrier { grid-column: 2; grid-row: 3; }
+.career-app #match-focus.is-landscape .live-row { grid-column: 2; grid-row: 4; flex-wrap: wrap; }
+.career-app #match-focus.is-landscape .focus-toolbar:last-child { grid-column: 2; grid-row: 6; align-self: end; }
+.career-app #match-focus.is-landscape .focus-toolbar button { flex: 1 1 auto; min-height: 44px; }
+/* Undo the older exhibition-page landscape rules (match-preview.css) here. */
+.career-app #match-focus.is-landscape #pitch { width: 100%; max-height: none; margin: 0; grid-column: auto; grid-row: auto; }
+.career-app #match-focus.is-landscape .score :is(b, span) { grid-row: auto; grid-column: auto; }
+.career-app #match-focus.is-landscape .score .clock { white-space: nowrap; }
 
 /* first-run guidance */
 .career-app .coach {

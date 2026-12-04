@@ -363,10 +363,11 @@ export class Pitch {
   }
 
   playerAt(event, reachPx = 0) {
-    const bounds = this.canvas.getBoundingClientRect();
-    const view = this.view ?? { scale: bounds.width / WORLD.width, x: 0, y: 0 };
-    const x = (event.clientX - bounds.left - view.x) / view.scale - WORLD.x;
-    const y = (event.clientY - bounds.top - view.y) / view.scale - WORLD.y;
+    // offsetX/Y are in the canvas's own coordinates, so this stays right even
+    // when the full view is turned sideways with a CSS transform.
+    const view = this.view ?? { scale: this.canvas.clientWidth / WORLD.width, x: 0, y: 0 };
+    const x = (event.offsetX - view.x) / view.scale - WORLD.x;
+    const y = (event.offsetY - view.y) / view.scale - WORLD.y;
     let nearest = null;
     let gap = Math.max(2.2, (this.hitRadius ?? 1.72) + 0.45, reachPx / view.scale);
     for (const [id, position] of this.visible.entries()) {

@@ -1,6 +1,6 @@
 from time import monotonic
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, assert_type, launch, open_page, preview, screen
+from browser_support import OUT, assert_phone_frame, assert_type, launch, open_page, preview, screen
 
 
 def create_club(page, url, suffix):
@@ -36,32 +36,44 @@ def career_api(page, url):
 
 
 def assert_home_fits(page):
-    # The pitch is fitted to the space left after a render; let that frame land.
     page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     phone = page.locator('.phone')
     dimensions = phone.evaluate('el => [el.scrollHeight, el.clientHeight, el.scrollWidth, el.clientWidth]')
     assert dimensions[2] <= dimensions[3] + 1, dimensions
-    # The pitch keeps its true 124:81 shape and is never stretched.
-    ratio = page.evaluate("(() => { const r = document.getElementById('pitch').getBoundingClientRect(); return r.width / r.height })()")
-    assert abs(ratio - 124 / 81) < 0.02, ratio
-    # Phone-sized and larger screens hold the whole home on one screen. Very
-    # short screens scroll rather than squash the pitch or clip the cards.
-    short = page.viewport_size['height'] < 700
-    if not short:
-        assert dimensions[0] <= dimensions[1] + 1, dimensions
-    selectors = ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo', '.dock-tab')
-    if not short:
-        selectors += ('#league-card', '#friends-card')
+    # The home pitch is always full width at its true 124:81 shape; the page
+    # scrolls on shorter screens instead of shrinking or squashing it.
+    pitch, room = page.evaluate("""(() => { const c = document.getElementById('pitch');
+      return [[c.clientWidth, c.clientHeight], c.closest('.fixture').clientWidth]; })()""")
+    assert abs(pitch[0] / pitch[1] - 124 / 81) < 0.02, pitch
+    assert abs(pitch[0] - room) <= 1, (pitch, room)
     frame = phone.bounding_box()
-    for selector in selectors:
+    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
+                     '#league-card', '#friends-card', '.dock-tab'):
         for control in page.locator(selector).all():
             if not control.is_visible():
                 continue
             bounds = control.bounding_box()
             assert bounds['height'] >= 44, (selector, bounds)
-            assert bounds['y'] >= frame['y'] - 1, (selector, bounds)
-            assert bounds['y'] + bounds['height'] <= frame['y'] + frame['height'] + 1, (selector, bounds)
+            assert bounds['x'] >= frame['x'] - 1, (selector, bounds)
             assert bounds['x'] + bounds['width'] <= frame['x'] + frame['width'] + 1, (selector, bounds)
+
+
+def assert_landscape_focus(page):
+    """The full view is landscape: turned sideways on an upright phone, native otherwise."""
+    page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+    info = page.evaluate("""(() => { const d = document.getElementById('match-focus'), c = document.getElementById('pitch');
+      const r = c.getBoundingClientRect();
+      return {cls: d.className, size: [c.clientWidth, c.clientHeight], box: [r.left, r.top, r.right, r.bottom],
+              view: [innerWidth, innerHeight], coarse: matchMedia('(pointer: coarse)').matches}; })()""")
+    assert 'is-landscape' in info['cls'], info
+    upright = info['view'][1] > info['view'][0]
+    assert ('is-rotated' in info['cls']) == (upright and info['coarse']), info
+    width, height = info['size']
+    assert abs(width / height - 124 / 81) < 0.02, info
+    left, top, right, bottom = info['box']
+    assert left >= -1 and top >= -1 and right <= info['view'][0] + 1 and bottom <= info['view'][1] + 1, info
+    # Bigger than the home pitch: most of the screen's short side.
+    assert height >= min(info['view']) * 0.55, info
 
 
 def dismiss_guide(page, verify=False):
@@ -101,7 +113,7 @@ def career_flow(page, url, suffix):
     # Tapping a player marker names them; tapping the rest of the match opens the full view.
     page.locator('#fixture-view .score').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
-    assert_match_focus_frame(page)
+    assert_landscape_focus(page)
     page.locator('#match-focus-stats').click()
     expect(page.locator('.match-stats')).to_be_visible()
     page.locator('.match-players summary').click()
