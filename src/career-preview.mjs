@@ -637,7 +637,7 @@ function renderSquad(disabled){
   <div class="formation-pitch team-sheet">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
   <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
-  <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}${mode==='Balanced'?'':'<small>+8–17%</small>'}</button>`).join('')}</div>`;
+  <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>`;
  $('formation').onchange=()=>{
   const formation=$('formation').value;if(formation===draftFormation||!canChange())return;
   const xi=bestLineup(state.inventory,FORMATIONS[formation].map(([role])=>role));
