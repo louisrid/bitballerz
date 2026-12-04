@@ -96,7 +96,7 @@ def club_pages(page, url, size):
     page.locator('#log-out').click()
     dialog = page.locator('#game-dialog')
     expect(dialog).to_be_visible()
-    expect(dialog).to_have_css('background-color', 'rgb(4, 6, 10)')
+    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
     dialog.get_by_role('button', name='Cancel').click()
     code = 'north-pass-2'
     page.locator('summary').click()
@@ -105,7 +105,7 @@ def club_pages(page, url, size):
     assert_phone_frame(page)
     assert page.locator('article').count() == 87
     assert page.locator('.size-row svg').count() == 120
-    expect(page.locator('body')).to_have_css('background-color', 'rgb(4, 6, 10)')
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
     expect(page.locator('article span').first).to_have_css('color', 'rgb(255, 255, 255)')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert_type(page.locator('h1'))

@@ -62,7 +62,7 @@ def assert_phone_frame(page):
     assert frame is not None
     assert abs(frame['width'] - min(width, 430)) <= 1, frame
     assert abs(frame['x'] + frame['width'] / 2 - width / 2) <= 1, frame
-    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(4, 6, 10)'
+    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(0, 0, 0)'
 
 
 def assert_match_focus_frame(page):

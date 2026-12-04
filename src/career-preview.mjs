@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=75';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=76';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=75';
+import {mountMatchFocus} from './match-focus.mjs?v=76';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -578,7 +578,7 @@ function tagPlayer(id,hold){
  const player=match?.players?.[id],teams=state?.active?.fixture?.teams;
  clearTimeout(tagTimer);tagTimer=0;tagHeld=hold;
  if(!player||!teams){pitch.highlight=null;return;}
- pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),team:(teams[player.team]?.name||'').toLowerCase(),mine:player.team===0};
+ pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),team:(teams[player.team]?.name||'').toLowerCase(),mine:player.team===0,colour:teams[0]?.colour,ink:teams[0]?.ink};
  if(hold)tagTimer=setTimeout(clearTag,4000);
 }
 function tacticMenu(open){

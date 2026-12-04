@@ -1,12 +1,12 @@
 /* bitballerz design system V3.0 — career app.
    Built to the design document's home-screen visual reference: pure black
-   canvas, white lowercase type, filled crimson and gold surfaces, section
+   canvas, white lowercase type, filled pink and gold surfaces, section
    headings outside their cards. Gameplay, timing, saved state, offline
    settlement and progression are untouched by this visual work. */
 
 /* ---------- shell ---------- */
 .career-app { --dock: 62px; --line: var(--edge); background: var(--canvas); }
-.career-app .phone { background: var(--canvas-gradient); }
+.career-app .phone { background: var(--canvas); }
 .career-app #match-focus-surface { background: var(--canvas); }
 html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .phone {
@@ -26,7 +26,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 .career-app button:not(:disabled):hover { border-color: var(--edge-strong); }
 .career-app .career-action {
-  background: linear-gradient(165deg, var(--accent) 0%, #b01444 100%);
+  background: linear-gradient(165deg, var(--accent) 0%, var(--accent-violet) 100%);
   color: var(--ink); border-color: var(--accent); font-weight: var(--weight-bold);
 }
 .career-app .career-action:not(:disabled):hover { border-color: var(--accent); filter: brightness(1.1); }
@@ -36,9 +36,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 /* ---------- 01 header ---------- */
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
 .career-brand {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
   font-size: var(--type-wordmark); font-weight: var(--weight-wordmark);
   font-style: italic; letter-spacing: -.055em; line-height: 1; color: var(--ink);
 }
+.brand-mark { display: block; flex: none; width: auto; height: 26px; }
+@media (max-width: 359px) { .career-brand .wordmark { display: none; } }
 .currency-cluster {
   display: flex; align-items: stretch; flex-shrink: 0;
   border: var(--edge-width) solid var(--edge); border-radius: 999px;
@@ -82,7 +85,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .strip-elo small { font-size: var(--type-small); font-weight: var(--weight-tiny); line-height: 1; }
 #elo-progress { width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--divider); overflow: hidden; }
 #elo-progress::-webkit-progress-bar { background: var(--divider); border-radius: 4px; }
-#elo-progress::-webkit-progress-value { background: linear-gradient(90deg, #ff4d7e, var(--accent)); border-radius: 4px; }
+#elo-progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-light), var(--accent)); border-radius: 4px; }
 #elo-progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
 
 /* ---------- 03 live match ---------- */
@@ -167,7 +170,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .possession-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .possession-wrap small { font-size: var(--type-small); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; flex: none; }
 .possession { display: flex; height: 8px; min-width: 0; flex: 0 1 140px; border-radius: 4px; overflow: hidden; background: var(--divider); }
-.possession-home { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, #ff4d7e, var(--accent)); transition: width .4s linear; }
+.possession-home { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--accent-light), var(--accent)); transition: width .4s linear; }
 #goal-flash {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 8px; padding: 10px;
@@ -263,7 +266,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .dock-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .dock-tab span { font-size: var(--type-small); font-weight: var(--weight-tiny); }
 .dock-tab[aria-current="true"] .dock-pill {
-  background: linear-gradient(165deg, var(--accent) 0%, #a81340 100%);
+  background: linear-gradient(165deg, var(--accent) 0%, var(--accent-violet) 100%);
   border-color: var(--accent); box-shadow: var(--lift);
 }
 .dock-tab[aria-current="true"] span { font-weight: var(--weight-text); }
@@ -404,7 +407,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .journey-panel p { font-size: var(--type-small); }
 .journey-panel progress { width: 100%; height: 9px; border: 0; border-radius: 5px; background: var(--divider); }
 .journey-panel progress::-webkit-progress-bar { background: var(--divider); border-radius: 5px; }
-.journey-panel progress::-webkit-progress-value { background: linear-gradient(90deg, #ff4d7e, var(--accent)); border-radius: 5px; }
+.journey-panel progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-light), var(--accent)); border-radius: 5px; }
 .journey-panel progress::-moz-progress-bar { background: var(--accent); border-radius: 5px; }
 .reward-balance strong { font-size: var(--type-large); color: var(--gold); }
 .reward-card strong { font-size: var(--type-medium); }

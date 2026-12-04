@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/viewport.css?v=75">
-<link rel="stylesheet" href="./src/typography.css?v=75">
+<link rel="stylesheet" href="./src/viewport.css?v=76">
+<link rel="stylesheet" href="./src/typography.css?v=76">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html { background: #000; color-scheme: dark; }
-  body { margin: 0; background: #04060a; }
+  body { margin: 0; background: #000; }
   .gallery {
     container-type: inline-size;
     min-height: 100dvh;
@@ -37,7 +37,7 @@
   <div id="gallery"></div>
 </main>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=75';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=76';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];

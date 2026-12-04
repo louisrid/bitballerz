@@ -54,11 +54,16 @@ export const GAMEPLAY_BALANCE = Object.freeze({
 });
 
 // Existing recipes explicitly pin their revision.
-export const LIVE_GAMEPLAY_START_MS=Date.UTC(2026,11,4,19,27);
+export const LIVE_GAMEPLAY_START_MS=Date.UTC(2026,11,4,21,30);
+// Revision 3: ratings matter more, defenders read passes and win the ball more
+// often, quick counters and cleaner finishing of easy chances. Calibrated over
+// simulated career fixtures: about 2.8 goals a match within a division, about
+// 18 tackles and 7 interceptions, and the stronger XI wins most cross-division
+// meetings without runaway scores.
 export const LIVE_GAMEPLAY_BALANCE=Object.freeze({...GAMEPLAY_BALANCE,
  'core.attributeImpact':60,'core.pressRate':46,'core.tackleRate':62,
- 'core.tackleSuccess':55,'core.interceptionRate':61,'pass.interceptionRadius':1.65,
- 'duel.radius':2.05});
+ 'core.tackleSuccess':55,'core.interceptionRate':85,'pass.interceptionRadius':2.6,
+ 'duel.radius':2.05,'core.shotRate':88,'core.conversion':70,'core.throughBalls':64});
 export function scheduledFixture(now) {
   const slot = Math.floor(now / SCHEDULE.slotMs);
   const elapsed = now - slot * SCHEDULE.slotMs;

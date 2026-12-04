@@ -24,17 +24,18 @@
   --weight-wordmark: 900;
 
   /* Colour. The screen itself is pure black; depth is local to a control. */
-  --canvas: #04060a;
-  /* near-black, a touch of blue, fading 1-2% from top to bottom */
-  --canvas-gradient: linear-gradient(180deg, #080b12 0%, #04060a 45%, #020306 100%);
-  --surface: #0f121a;
-  --edge: #2f3540;
-  --edge-strong: #47505e;
-  --divider: #1d222c;
-  --accent: #e51d59;
-  --accent-mid: #7a1534;
-  --accent-deep: #450c1e;
-  --accent-soft: rgb(229 29 89 / .14);
+  --canvas: #000;
+  --surface: #101114;
+  --edge: #34363b;
+  --edge-strong: #4a4d54;
+  --divider: #202228;
+  --accent: #fb0095;
+  /* the logo swoosh: pink into violet */
+  --accent-light: #ff4fb8;
+  --accent-violet: #c400b4;
+  --accent-mid: #80004d;
+  --accent-deep: #45002a;
+  --accent-soft: rgb(251 0 149 / .14);
   --gold: #f5b928;
   --gold-mid: #d9a21c;
   --gold-deep: #a9770d;
