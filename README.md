@@ -1,6 +1,6 @@
 # bitballerz v0.43
 
-A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, three kit previews and recovery-code device linking. The visual design uses a flat green interface, locally bundled Anton and outlined native text. The original guide, speech bubble, badges and PWA icons are retained.
+A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, three kit previews and recovery-code device linking. The visual design follows design system V3.0: a pure black canvas, white lowercase type, crimson and gold accents. Badges are retained; the app icon is the V3.0 "b." mark.
 
 ## Deployment
 
@@ -19,7 +19,7 @@ Run `npm run build` and `npm test`. The Playwright scripts in `tests/` use the b
 
 ## Artwork
 
-Original game artwork and 24 heraldic silhouettes. The selected Coolicons retain their MIT licence in `assets/ui/COOLICONS-LICENSE.txt`. Anton by Vernon Adams is bundled in WOFF2 format with its SIL Open Font License in `assets/fonts/Anton-OFL.txt`.
+Original badge artwork and 24 heraldic silhouettes. The selected Coolicons retain their MIT licence in `assets/ui/COOLICONS-LICENSE.txt`. The app icons (`assets/icons/`, including a maskable 512) and the share cover (`assets/brand/cover.png`) are the V3.0 identity, rendered from Inter Black Italic (SIL OFL); no font file is shipped. The v0.63 clean-up removed unreferenced artwork: the old guide, speech bubble, home and splash images, the pitch fallback, the unused shuffle icon and the bundled Anton font.
 
 ## v0.31
 Larger crest editor and kit preview, quieter account/friend controls, single-request username suggestions, guarded account synchronisation, expired-session recovery, and explicit unfinished-practice restart. Recovery and owner activation attempts are rate-limited. Production data format and existing account IDs are unchanged.
@@ -65,3 +65,13 @@ The public app name, wordmark, gallery and PWA installation metadata are now `10
 ## 4 December 2026 club reset
 
 Every club was reset at the owner's request by moving account storage to `bitballerz-accounts-v2` (production) and `bitballerz-preview-accounts-v2` (previews). Nothing was deleted: the `-v1` stores remain intact and can be restored by switching the names back. Existing sessions return to club creation, and the reserved owner name is reclaimed with the owner activation code.
+
+## v1.0.0 launch
+
+The owner authorised the production launch on 4 December 2026. bitballerz.netlify.app now runs the full game: the club screens and career mode, both in design system V3.0. Signed-in players go straight to the career page (`/career-preview.html`); the club screens remain at `/?club=1`.
+
+- **Accounts.** One rule in `netlify/lib/career-host.mjs` chooses the account store for a host, so the account and career APIs always agree. The live address uses `bitballerz-accounts-v2`; every other address of the site uses `bitballerz-preview-accounts-v2`. Career mode answers only on the live address and game preview addresses.
+- **Database.** The live deploy uses Netlify Database's production branch. The career migrations are additive (`CREATE TABLE IF NOT EXISTS`) and apply on publish; Netlify takes a snapshot before each publish.
+- **Matches while away.** The live site settles its own fixtures every three minutes with the scheduled `offline-careers` function on its published production deploy. Clubs are read from the production database, copied there when a signed-in club syncs. Production needs no separate worker project and no account credential. The separate `bitballerz-offline-worker` project still serves the game previews only.
+- **Settings.** `BB_RATE_SECRET` and `BB_OWNER_CLAIM_HASH` are unchanged. No new environment variables are required.
+- **Rollback.** Publishing the previous production deploy in Netlify restores v0.43 immediately. The new tables are additive, so no database change is needed to roll back, and the v2 account store is shared by both versions.

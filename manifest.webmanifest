@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#008600",
-  "background_color": "#008600",
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",
@@ -19,6 +19,13 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "description": "football management. a live match every 3 minutes."
 }

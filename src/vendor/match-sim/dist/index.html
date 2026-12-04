@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Watch or instantly simulate a full 11v11 match between Mersey Blues and Madrid Whites.">
+  <meta name="theme-color" content="#111e21">
+  <title>Match Centre | Mersey Blues vs Madrid Whites</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="6" width="17" height="12" rx="1"/><path d="M12 6v12M3.5 9.5h3v5h-3m17-5h-3v5h3"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+        <h1>Match Centre</h1>
+      </div>
+      <form id="seed-form" class="seed-form" hidden>
+        <label for="seed">Match seed</label>
+        <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" value="27" required>
+        <button type="submit" id="new-match">New match</button>
+      </form>
+      <button id="match-mode" class="button quiet" type="button">Manual match</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="scoreboard" aria-label="Scoreboard">
+      <div class="score-team">
+        <span class="club-mark mersey" aria-hidden="true">MB</span>
+        <div><strong>Mersey Blues</strong><small id="home-shape">4-3-3 · Balanced</small></div>
+      </div>
+      <div class="score-centre">
+        <div class="score" aria-label="Score"><span id="home-score">0</span><span class="score-divider">–</span><span id="away-score">0</span></div>
+        <div class="match-time"><time id="clock">00:00</time><span id="phase">Kick-off ready</span></div>
+      </div>
+      <div class="score-team away">
+        <span class="club-mark madrid" aria-hidden="true">MW</span>
+        <div><strong>Madrid Whites</strong><small id="away-shape">4-3-3 · Balanced</small></div>
+      </div>
+    </section>
+    <div id="schedule-bar" class="playback-speed schedule-bar">
+      <strong>Live schedule <span id="fixture-number"></span></strong>
+      <span>Next kick-off <time id="next-kickoff">03:00</time></span>
+    </div>
+    <div id="manual-speed" class="playback-speed" hidden>
+      <div class="playback-speed-heading">
+        <label for="speed">Speed</label>
+        <output id="speed-value" for="speed">3.404%</output>
+      </div>
+      <div class="playback-speed-track">
+        <span aria-hidden="true">1%</span>
+        <input id="speed" type="range" min="0" max="1000" step="1" value="518" aria-valuetext="3.404%">
+        <span aria-hidden="true">100%</span>
+      </div>
+    </div>
+    <div class="workspace tuning-open">
+      <section class="match-view" aria-label="Match playback">
+        <div class="pitch-frame">
+          <canvas id="pitch" aria-label="Top-down view of the 105 by 68 metre football pitch."></canvas>
+          <div id="pitch-message" class="pitch-message">Kick-off ready</div>
+          <div id="match-alert" class="pitch-message match-alert" role="status" hidden></div>
+        </div>
+        <progress id="progress" class="progress" max="2400" value="0" aria-label="Match progress"></progress>
+        <div id="scheduled-transport" class="transport">
+          <span id="previous-result">Loading previous result…</span>
+        </div>
+        <div id="manual-transport" class="transport" hidden>
+          <div class="transport-actions">
+            <button id="play" class="button primary" type="button">
+              <svg viewBox="0 0 20 20" class="symbol play-symbol" aria-hidden="true"><path d="M6 3.8v12.4l10-6.2z"/></svg>
+              <svg viewBox="0 0 20 20" class="symbol pause-symbol" aria-hidden="true"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>
+              <span id="play-label">Play</span>
+            </button>
+            <button id="instant" class="button secondary" type="button">
+              <svg viewBox="0 0 20 20" class="symbol" aria-hidden="true"><path d="M11.1 1.5 4 11h5l-.8 7.5L16 8.5h-5.1z"/></svg>Instant sim
+            </button>
+            <button id="restart" class="button quiet" type="button" title="Restart this seed and replay the same recorded changes" disabled>
+              <svg viewBox="0 0 20 20" class="symbol stroke" aria-hidden="true"><path d="M4 8a6.5 6.5 0 1 1 .6 6.1M4 3.8V8h4.2"/></svg>Restart
+            </button>
+          </div>
+          <div class="match-length">
+            <label for="match-length">Next match length</label>
+            <select id="match-length" title="Applied when you select New match"></select>
+          </div>
+        </div>
+      </section>
+      <aside class="panel" id="view-tuning" aria-labelledby="tuning-title">
+        <header class="tuning-header">
+          <div>
+            <h2 id="tuning-title">Match controls</h2>
+            <p id="tuning-status">Applies live</p>
+          </div>
+          <button id="reset-tuning" class="button quiet" type="button">Reset defaults</button>
+        </header>
+        <div class="tuning-body">
+          <div id="tuning-groups"></div>
+          <div class="settings-transfer">
+            <label for="settings-text">Copy or paste settings</label>
+            <textarea id="settings-text" rows="3" placeholder="Paste settings JSON here" spellcheck="false" aria-describedby="settings-feedback"></textarea>
+            <div class="settings-actions">
+              <button id="apply-settings" class="button primary" type="button">Apply settings</button>
+              <button id="copy-tuning" class="button quiet" type="button">Copy current</button>
+            </div>
+            <p id="settings-feedback" role="status"></p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

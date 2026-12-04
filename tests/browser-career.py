@@ -1,0 +1,281 @@
+from time import monotonic
+from playwright.sync_api import sync_playwright, expect
+from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, assert_type, launch, open_page, preview, screen
+
+
+def create_club(page, url, suffix):
+    started = monotonic()
+    page.goto(url)
+    screen(page, 'name', '#club-input')
+    page.locator('#club-input').fill('Career Test ' + suffix.replace('_', ' '))
+    page.locator('#continue').click()
+    screen(page, 'badge', '#badge-preview')
+    page.locator('#continue').click()
+    screen(page, 'username', '#username-input')
+    page.locator('#username-input').fill(f'career_{suffix}')
+    page.locator('#continue').click()
+    screen(page, 'friends', '#friend-query')
+    page.locator('#continue').click()
+    screen(page, 'home', '#home-profile')
+    return monotonic() - started
+
+
+def game_api(page, path, action):
+    data = page.evaluate('''async ([path, action]) => {
+      const response = await fetch(path, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(action)
+      });
+      return await response.json();
+    }''', [path, action])
+    assert 'error' not in data, data.get('error')
+    return data
+
+
+def career_api(page, url):
+    return game_api(page, '/api/career', {'action': 'sync'})
+
+
+def assert_home_fits(page):
+    phone = page.locator('.phone')
+    dimensions = phone.evaluate('el => [el.scrollHeight, el.clientHeight, el.scrollWidth, el.clientWidth]')
+    assert dimensions[0] <= dimensions[1] + 1 and dimensions[2] <= dimensions[3] + 1, dimensions
+    selectors = ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
+                 '#league-card', '#friends-card', '.dock-tab')
+    frame = phone.bounding_box()
+    for selector in selectors:
+        for control in page.locator(selector).all():
+            if not control.is_visible():
+                continue
+            bounds = control.bounding_box()
+            assert bounds['height'] >= 44, (selector, bounds)
+            assert bounds['y'] >= frame['y'] - 1, (selector, bounds)
+            assert bounds['y'] + bounds['height'] <= frame['y'] + frame['height'] + 1, (selector, bounds)
+            assert bounds['x'] + bounds['width'] <= frame['x'] + frame['width'] + 1, (selector, bounds)
+
+
+def dismiss_guide(page, verify=False):
+    guide = page.locator('#guide')
+    expect(guide).to_be_visible(timeout=15000)
+    if verify:
+        expect(page.locator('#guide-title')).to_have_text('welcome to bitballerz.')
+        expect(page.locator('#guide-steps li')).to_have_count(5)
+        expect(page.locator('#guide-steps li.is-current')).to_contain_text('claim 10 welcome packs')
+        expect(page.locator('#guide-go')).to_have_text('claim welcome packs')
+        expect(page.locator('.dock-tab[data-tab=shop].coach')).to_have_count(1)
+    page.locator('#guide-close').click()
+    expect(guide).not_to_be_visible()
+
+
+def career_flow(page, url, suffix):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    onset = create_club(page, url, suffix)
+    page.goto(url + 'career-preview.html')
+    expect(page.locator('#club-sub')).to_have_text(f'Career Test {suffix}')
+    dismiss_guide(page, verify=True)
+    page.reload()
+    expect(page.locator('#club-sub')).to_have_text(f'Career Test {suffix}')
+    page.wait_for_timeout(800)
+    assert not page.locator('#guide').is_visible(), 'guide should open once per club'
+    assert_phone_frame(page)
+    assert_home_fits(page)
+    assert page.locator('.dock').is_visible()
+    assert page.locator('.dock-tab[data-tab=home][aria-current=true]').count() == 1
+    for selector in ('#club-sub', '#score', '#manage-action span:not(.action-icon)', '#minute'):
+        assert_type(page.locator(selector))
+    assert page.locator('img[src*="guide.webp"], #character').count() == 0
+    assert onset < 60
+    print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
+    page.screenshot(path=str(OUT / f'career-{suffix}.png'))
+    page.locator('#fixture-view').click()
+    expect(page.locator('#match-focus #pitch')).to_be_visible()
+    assert_match_focus_frame(page)
+    page.locator('#match-focus-stats').click()
+    expect(page.locator('.match-stats')).to_be_visible()
+    page.locator('.match-players summary').click()
+    page.locator('[data-profile]').last.click()
+    expect(page.locator('.player-hero')).to_be_visible()
+    page.locator('#back').click()
+    page.locator('#back').click()
+
+    # V3.0 moves tactics off the home screen; they open from account or manage game.
+    page.locator('.dock-tab[data-tab=account]').click()
+    page.locator('[data-page=tactics]').click()
+    page.locator('[data-tactic=Attacking]').click()
+    expect(page.locator('[data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
+    page.locator('#press-toggle').click()
+    expect(page.locator('#press-toggle')).to_have_attribute('aria-pressed', 'true')
+    page.locator('#tactics-back').click()
+
+    page.locator('.dock-tab[data-tab=shop]').click()
+    page.locator('#shop-rewards').click()
+    page.locator('#claim-daily').click()
+    expect(page.locator('#claim-daily')).to_be_disabled()
+    expect(page.get_by_text('Claimed today', exact=False)).to_be_visible()
+    page.locator('[data-claim=welcome]').click()
+    expect(page.locator('.reward-balance strong')).to_have_text('10')
+    expect(page.locator('#reward-packs.coach')).to_have_count(1)
+    page.locator('#reward-packs').click()
+    for i in range(10, 0, -1):
+        expect(page.locator('#open-pack')).to_have_text(f'Open free pack · {i} left')
+        page.locator('#open-pack').click()
+    expect(page.locator('#open-pack')).not_to_contain_text('free pack')
+    expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
+    pack = page.locator('.pack-reveal [data-profile]').first
+    picked = pack.locator('.player-name').text_content()
+    expect(pack.locator('.kit-number')).to_have_count(1)
+    pack.click()
+    expect(page.locator('.player-hero .player-name')).to_have_text(picked)
+    expect(page.locator('.player-hero .player-avatar')).to_be_visible()
+    expect(page.locator('.attribute meter').first).to_be_visible()
+    page.locator('#back').click()
+    page.locator('#pack-odds summary').click()
+    expect(page.locator('.pack-odds table')).to_be_visible()
+    page.locator('#pack-squad').click()
+    expect(page.locator('.formation-player')).to_have_count(11)
+    page.locator('.formation-player').first.click()
+    page.locator('#replace-player').click()
+    expect(page.locator('#bench-slot')).to_be_visible()
+    page.locator('#formation').select_option('4-2-3-1')
+    page.locator('#auto-lineup').click()
+    page.locator('#save-lineup').click()
+    expect(page.locator('#save-lineup')).to_be_disabled()
+    page.locator('#collection-link').click()
+    expect(page.locator('#collection-count')).to_have_text('48 players')
+    page.locator('#collection-rarity').select_option('diamond')
+    expect(page.locator('#collection-rarity')).to_have_value('diamond')
+    page.locator('#collection-search').fill('unmatched-name')
+    expect(page.locator('#collection-count')).to_have_text('0 players')
+    page.locator('#back').click()
+    page.locator('#back').click()
+    page.locator('.dock-tab[data-tab=shop]').click()
+    expect(page.locator('[data-profile]')).to_have_count(11)
+    page.locator('[data-profile]').first.click()
+    expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
+    if suffix == 'mobile':
+        page.screenshot(path=str(OUT / 'career-profile-mobile.png'))
+    page.locator('#back').click()
+    page.locator('#back').click()
+    page.locator('[data-page=league]').click()
+    expect(page.locator('.journey-panel progress')).to_be_visible()
+    page.locator('#back').click()
+
+    page.request.post(url + 'test/advance')
+    page.reload()
+    expect(page.locator('#claim-gold')).to_be_enabled(timeout=20000)
+    assert_home_fits(page)
+    before = career_api(page, url)
+    assert before['claimableGold'] > 0
+    page.locator('#claim-gold').click()
+    expect(page.locator('#pending-gold')).to_have_text('0')
+    assert_home_fits(page)
+    after = career_api(page, url)
+    assert after['gold'] == before['gold'] + before['claimableGold']
+    page.locator('.dock-tab[data-tab=account]').click()
+    page.locator('[data-page=stats]').click()
+    expect(page.locator('.stat-top').first).to_be_visible()
+    page.locator('[data-profile]').first.click()
+    expect(page.get_by_text('Career totals', exact=False)).to_be_visible()
+    expect(page.locator('.player-hero')).to_be_visible()
+    state = career_api(page, url)
+    assert state['formation'] == '4-2-3-1'
+    assert state['tactics']['press'] and state['tactics']['mode'] == 'Attacking'
+    assert state['stats']['played'] >= 1 and len(state['inventory']) == 48
+    assert page.evaluate('document.querySelector(".phone").scrollWidth <= innerWidth + 1')
+    assert not errors, errors
+    return state
+
+
+def purchase_flow(page, url):
+    assert page.evaluate("fetch('/test/fund-store',{method:'POST'}).then(response=>response.status)") == 204
+    page.reload()
+    expect(page.locator('#gold-amount')).to_have_text('100,000')
+    opening = career_api(page, url)
+    diamond = opening['shop']['players'][0]
+    page.locator('.dock-tab[data-tab=shop]').click()
+    buy = page.locator('[data-buy]').first
+    buy.click()
+    dialog = page.locator('#career-confirm')
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
+    expect(dialog.locator('#confirm-title')).to_have_text(diamond['name'])
+    expect(dialog.locator('#confirm-price')).to_have_text(f"{diamond['price']:,} gold")
+    dialog.get_by_role('button', name='Cancel').click()
+    expect(dialog).not_to_be_visible()
+    assert career_api(page, url)['gold'] == 100000
+    buy.click()
+    dialog.get_by_role('button', name='Buy player').click()
+    expect(buy).to_have_text('Owned')
+    bought = career_api(page, url)
+    assert bought['gold'] == 100000 - diamond['price']
+    assert any(player['id'] == diamond['id'] for player in bought['inventory'])
+    page.locator('#shop-rewards').click()
+    page.locator('#reward-packs').click()
+    page.locator('#open-pack').click()
+    expect(dialog).to_be_visible()
+    page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
+    dialog.get_by_role('button', name='Open pack').click()
+    expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
+    after = career_api(page, url)
+    assert after['gold'] == bought['gold'] - bought['pack']['price']
+    assert len(after['inventory']) == len(bought['inventory']) + 3
+
+
+with preview() as url, sync_playwright() as p:
+    browser = launch(p)
+    for suffix, width, height in [('small',320,568), ('mobile',390,844), ('desktop',1440,900)]:
+        context, page = open_page(browser, width, height, suffix != 'desktop')
+        state = career_flow(page, url, suffix)
+        page.goto(url+'?club=1')
+        screen(page,'home','#home-profile')
+        page.locator('#home-profile').click()
+        page.locator('#club-account').click()
+        page.locator('#generate-code').click()
+        expect(page.locator('#recovery-value')).to_be_visible()
+        code = page.locator('#recovery-value').text_content()
+        second, recovery = open_page(browser, width, height, suffix != 'desktop')
+        recovery.goto(url)
+        screen(recovery, 'name', '#restore-link')
+        recovery.locator('#restore-link').click()
+        recovery.locator('#recovery-input').fill(code)
+        recovery.locator('#continue').click()
+        screen(recovery,'home','#home-profile')
+        restored = career_api(recovery,url)
+        assert restored['account']['id'] == state['account']['id']
+        assert restored['lineup'] == state['lineup'] and restored['tactics'] == state['tactics']
+        assert restored['gold'] >= state['gold'] and len(restored['inventory']) == 48
+        second.close()
+        context.close()
+        print(f'{suffix}: career and second-device restore passed')
+    first, captain = open_page(browser,390,844,True)
+    second, friend = open_page(browser,390,844,True)
+    create_club(captain,url,'rank_a')
+    create_club(friend,url,'rank_b')
+    captain_id = game_api(captain,'/api/club',{'action':'session'})['account']['id']
+    friend_id = game_api(friend,'/api/club',{'action':'session'})['account']['id']
+    game_api(captain,'/api/club',{'action':'friend','op':'request','target':friend_id})
+    game_api(friend,'/api/club',{'action':'friend','op':'accept','target':captain_id})
+    friend.goto(url+'career-preview.html')
+    dismiss_guide(friend)
+    expect(friend.locator('#friend-rows')).to_contain_text('Career Test rank a')
+    captain.goto(url+'career-preview.html')
+    dismiss_guide(captain)
+    expect(captain.locator('#friend-rows')).to_contain_text('Career Test rank b')
+    assert_home_fits(captain)
+    captain.locator('.section-head[data-page=leaderboards]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(2)
+    expect(captain.locator('#content .ranking-row.is-you')).to_contain_text('@career_rank_a')
+    captain.locator('[data-board=overall]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(5)
+    assert captain.evaluate('''() => [...document.querySelectorAll('#content .ranking-row')]
+      .map(row=>Number(row.lastElementChild.textContent.replaceAll(',','')))
+      .every((value,index,values)=>index===0||value<=values[index-1])''')
+    game_api(captain,'/api/club',{'action':'friend','op':'block','target':friend_id})
+    captain.locator('[data-board=overall]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(4)
+    expect(captain.locator('#content')).not_to_contain_text('@career_rank_b')
+    purchase_flow(captain,url)
+    first.close()
+    second.close()
+    print('Two signed-in accounts: standings and themed purchases passed')
+    browser.close()

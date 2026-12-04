@@ -25,7 +25,7 @@ def check(page, width, height, desktop=False):
     frame = pixel_image(page)
     assert frame.size == (width, height), frame.size
     bottom = {frame.getpixel((x, height - 1)) for x in range(int(game['x']) + 1, int(game['x'] + game['width']) - 1)}
-    assert bottom == {(0, 134, 0)}, bottom
+    assert bottom == {(0, 0, 0)}, bottom
     if desktop:
         assert frame.getpixel((0, height - 1)) == frame.getpixel((width - 1, height - 1)) == (0, 0, 0)
     print(f'{width}×{height}: flat green to the bottom, desktop gutters black where applicable.', flush=True)
@@ -56,7 +56,7 @@ with preview() as url, sync_playwright() as playwright:
     assert abs(ui['y'] + ui['height'] - 515) < 1.1 and action['y'] + action['height'] <= 515.5
     field_rect = field.bounding_box()
     assert field_rect['y'] + field_rect['height'] <= action['y']
-    assert pixel_image(page).getpixel((0, 843)) == (0, 134, 0)
+    assert pixel_image(page).getpixel((0, 843)) == (0, 0, 0)
 
     page.evaluate("""() => {
       const viewport = window.visualViewport;
@@ -74,7 +74,7 @@ with preview() as url, sync_playwright() as playwright:
       document.querySelector('#screen').style.visibility = 'hidden';
       document.querySelector('.game-header').style.visibility = 'hidden';
     }""")
-    assert pixel_image(page).getcolors(maxcolors=1) == [(390 * 844, (0, 134, 0))]
+    assert pixel_image(page).getcolors(maxcolors=1) == [(390 * 844, (0, 0, 0))]
     context.close()
 
     context, page = open_page(browser, 1440, 900, False)

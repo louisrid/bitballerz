@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <title>bitballerz | Exhibition</title>
+    <link rel="stylesheet" href="./src/viewport.css?v=64" />
+    <link rel="stylesheet" href="./src/typography.css?v=64" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=64" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=64" />
+  </head>
+  <body class="career-app exhibition-app">
+    <main class="phone phone-frame">
+      <div class="club-top">
+        <h1 class="career-brand">Exhibition</h1>
+        <a class="club-link" href="./career-preview.html">Career</a>
+      </div>
+      <section id="home">
+        <button
+          id="fixture-view"
+          class="fixture"
+          aria-label="Expand live match"
+          aria-haspopup="dialog"
+        >
+          <div class="score">
+            <span id="home-code">---</span><b id="score">0 : 0</b
+            ><span id="away-code">---</span>
+          </div>
+          <canvas
+            id="pitch"
+            width="620"
+            height="405"
+            aria-label="Live football pitch"
+          ></canvas>
+          <div class="clock">
+            <span class="live-dot"></span><span id="minute">loading</span>
+          </div>
+          <div id="ball-carrier" class="ball-carrier">match loading</div>
+          <span id="match-expand-label" class="match-expand-label"
+            >Full screen</span
+          >
+        </button>
+        <nav class="shortcuts" aria-label="Game navigation">
+          <button data-page="squad">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 3 2 7l3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0Z" /></svg
+            >Squad</button
+          ><button data-page="league">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M7 3h10v8a5 5 0 0 1-10 0V3ZM7 5H3v3q0 5 5 5M17 5h4v3q0 5-5 5M12 16v5M7 21h10"
+              /></svg
+            >Clubs
+          </button>
+        </nav>
+      </section>
+      <section id="detail" hidden>
+        <button id="back" class="back">Back</button>
+        <div id="content"></div>
+      </section>
+      <footer><a href="./?club=1" id="exit">Club</a></footer>
+      <div role="status" id="error" hidden></div>
+      <dialog id="match-focus" aria-labelledby="match-focus-title">
+        <div id="match-focus-surface">
+          <div class="focus-toolbar">
+            <h2 id="match-focus-title">Live match</h2>
+            <button id="match-focus-close" type="button">Back</button>
+          </div>
+          <div id="match-focus-mount"></div>
+          <div class="focus-toolbar">
+            <button id="match-focus-stats" type="button">Match stats</button
+            ><button id="match-device-fullscreen" type="button" hidden>
+              Device full screen
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="./src/match-preview.mjs?v=64"></script>
+  </body>
+</html>

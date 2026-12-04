@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+test('all game screens share the V3.0 typography scale',()=>{
+ const css=read('src/typography.css');
+ assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[24,16,14,12]);
+ assert.deepEqual([...css.matchAll(/--type-(wordmark|numeral):\s*(\d+)px/g)].map(m=>Number(m[2])),[29,20]);
+ assert.match(css,/text-transform:\s*lowercase/);
+ for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
+  const sizes=[...read(path).matchAll(/font-size:\s*([^;]+);/g)].map(m=>m[1]);
+  assert(sizes.length>0);
+  for(const size of sizes)assert.match(size,/^var\(--type-(large|medium|small|tiny|wordmark|numeral)\)$/);
+ }
+});
+test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
+ for(const prefix of ['career','match']){
+  assert(read(prefix+'-preview.html').includes('id="ball-carrier"'));
+  const js=read('src/'+prefix+'-preview.mjs');assert(js.includes('pitch.showLabels=false'));assert(js.includes("carrier.name+' · '+carrier.role"));
+ }
+ assert(read('src/vendor/match-sim/dist/pitch.js').includes('this.showLabels = true'));
+});
+
+test('club, gallery and both preview pages share the normal sans-serif direction',()=>{
+ const typography=read('src/typography.css');
+ const preview=read('src/match-preview.css');
+ assert(typography.includes('system-ui'));
+ for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
+ assert(!read('index.html').includes('Anton-Regular.woff2'));
+ assert(!read('sw.js').includes('Anton-Regular.woff2'));
+ assert(read('index.html').includes('content="64"'));
+ assert(read('sw.js').includes("const VERSION = '64'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=64'));
+});

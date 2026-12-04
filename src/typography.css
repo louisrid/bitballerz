@@ -1,44 +1,83 @@
-@font-face {
-  font-family: Anton;
-  src: url('../assets/fonts/Anton-Regular.woff2?v=43') format('woff2');
-  font-weight: 400;
-  font-display: block;
-}
-
+/* bitballerz design system V3.0 — tokens.
+   Shared by the club app, the gallery and both preview pages.
+   V3.0 replaces the conflicting older visual rules; gameplay is untouched. */
 :root {
-  --face: Anton, sans-serif;
+  /* One rounded, heavy modern sans-serif throughout. Inter / Inter Display
+     when the device has it, otherwise the platform's own rounded face.
+     No font binary is hosted or redistributed. */
+  --face: 'Inter Display', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+
+  /* Type roles. Target sizes at a 390px viewport. */
+  --type-large: 24px;
+  --type-medium: 16px;
+  --type-small: 14px;
+  --type-tiny: 12px;
+  --type-wordmark: 29px;
+  --type-numeral: 20px;
+
+  --weight-numeral: 600;
+  --weight-tiny: 700;
+  --weight-small: 700;
+  --weight-text: 750;
+  --weight-bold: 800;
+  --weight-heavy: 850;
+  --weight-wordmark: 900;
+
+  /* Colour. The screen itself is pure black; depth is local to a control. */
+  --canvas: #000;
+  --surface: #101114;
+  --edge: #34363b;
+  --edge-strong: #4a4d54;
+  --divider: #202228;
+  --accent: #e51d59;
+  --accent-mid: #7a1534;
+  --accent-deep: #450c1e;
+  --accent-soft: rgb(229 29 89 / .14);
+  --gold: #f5b928;
+  --gold-mid: #d9a21c;
+  --gold-deep: #a9770d;
+  --gold-fill: #7a5a0d;
+  --diamond: #67e8f9;
+  --muted: #fff;
+
+  /* Rarity carries on the OVR only, never on names, kits or general text.
+     Five target tiers; the live economy still runs on four, so uncommon is
+     defined and reserved until the fifth tier is calibrated. */
+  --tier-base: #c8cdd2;
+  --tier-uncommon: #22c55e;
+  --tier-rare: #efff00;
+  --tier-super: #ef4444;
+  --tier-diamond: #67e8f9;
+
+  /* Finish. */
+  --radius-s: 10px;
+  --radius-m: 13px;
+  --radius-l: 16px;
+  --edge-width: 2px;
+  --edge-width-strong: 3px;
+  --lift: inset 0 1px 0 rgb(255 255 255 / .07), 0 1px 2px rgb(0 0 0 / .6);
+
   --ink: #fff;
   --outline: #000;
-  --stroke: .078em;
   font-family: var(--face);
-  font-synthesis: none;
+  font-size: var(--type-medium);
+  font-weight: var(--weight-text);
+  line-height: 1.4;
+  text-transform: lowercase;
   color: var(--ink);
-  line-height: 1.28;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-
 button, input, textarea, select, dialog { font: inherit; }
-strong, b, h1, h2, h3 { font-weight: inherit; }
-
-/* Padding and line-height leave room for the outside half of the stroke. */
-body, :where(body *) {
-  color: var(--ink);
-  -webkit-text-stroke: var(--stroke) var(--outline);
-  paint-order: stroke fill;
-}
-
-:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) {
-  --ink: #000;
-  --outline: #fff;
-}
-
-input::placeholder {
-  color: #555;
-  -webkit-text-stroke: .055em #fff;
-  opacity: 1;
-}
-
-input::selection { color: #000; background: #bce7bc; }
-
-@media (forced-colors: active) {
-  body, :where(body *) { -webkit-text-stroke: 0; }
-}
+button, select, option, dialog { text-transform: inherit; }
+button { font-weight: var(--weight-text); }
+strong, b, h1, h2, h3 { font-weight: var(--weight-heavy); }
+h1, h2 { font-size: var(--type-large); }
+h3 { font-size: var(--type-medium); }
+small { font-size: var(--type-small); font-weight: var(--weight-small); }
+body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
+:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #fff; --outline: #000; }
+.wordmark, .gallery-brand { font-weight: var(--weight-wordmark); letter-spacing: -.045em; }
+input, textarea, code, kbd, .code-box { text-transform: none; }
+input::placeholder { color: #8b8f97; opacity: 1; text-transform: lowercase; }
+input::selection { color: #fff; background: var(--accent); }

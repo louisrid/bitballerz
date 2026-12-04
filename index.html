@@ -3,21 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bitballerz-version" content="43">
-<meta name="theme-color" content="#000000" media="(min-width:768px) and (hover:hover) and (pointer:fine)">
-<meta name="theme-color" content="#008600">
+<meta name="bitballerz-version" content="64">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="bitballerz">
 <title>bitballerz</title>
-<link rel="manifest" href="./manifest.webmanifest?v=43">
+<meta name="description" content="football management. a live match every 3 minutes.">
+<meta property="og:title" content="bitballerz.">
+<meta property="og:description" content="football management. a live match every 3 minutes.">
+<meta property="og:image" content="https://bitballerz.netlify.app/assets/brand/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.webmanifest?v=64">
 <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
 <link rel="icon" href="./assets/icons/icon-192.png">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/Anton-Regular.woff2?v=43">
-<link rel="preload" as="image" href="./assets/images/guide.webp?v=43" fetchpriority="high">
-<link rel="modulepreload" href="./src/game.js?v=43">
-<link rel="stylesheet" href="./src/typography.css?v=43">
-<link rel="stylesheet" href="./src/style.css?v=43">
+<link rel="modulepreload" href="./src/game.js?v=64">
+<link rel="stylesheet" href="./src/viewport.css?v=64">
+<link rel="stylesheet" href="./src/typography.css?v=64">
+<link rel="stylesheet" href="./src/style.css?v=64">
 <script>
 // Fit controls to the visual viewport while leaving the green canvas full height.
 (() => {
@@ -49,16 +54,15 @@
 </script>
 </head>
 <body>
-<main id="game" aria-label="bitballerz">
+<main id="game" class="phone-frame" aria-label="bitballerz">
   <header class="game-header">
     <div id="header-left" class="header-left"></div>
     <div id="progress" class="progress" hidden></div>
-    <span class="wordmark">bitballerz</span>
+    <span class="wordmark">bitballerz.</span>
   </header>
   <section id="screen" class="screen" aria-label="Loading">
     <div class="loading-group">
-      <h1 class="wordmark splash-wordmark">bitballerz</h1>
-      <img class="loading-player" src="./assets/images/guide.webp?v=43" width="643" height="1000" alt="" draggable="false">
+      <h1 class="wordmark splash-wordmark">bitballerz.</h1>
       <div class="loading-status" role="status">Loading…</div>
       <div class="loader" role="progressbar" aria-label="Loading"><span class="loader-fill"></span></div>
     </div>
@@ -66,6 +70,6 @@
   <div id="notice" class="notice paper" role="status" aria-live="polite" hidden></div>
   <dialog class="paper" id="game-dialog" aria-labelledby="dialog-title"></dialog>
 </main>
-<script type="module" src="./src/game.js?v=43"></script>
+<script type="module" src="./src/game.js?v=64"></script>
 </body>
 </html>

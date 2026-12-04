@@ -1,11 +1,11 @@
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, assert_type, launch, open_page, preview, screen
+from browser_support import OUT, assert_phone_frame, assert_type, launch, open_page, preview, screen
 
 
 def capture(page, size, name, control=None):
     screen(page, name, control)
-    assert page.evaluate("document.fonts.check('16px Anton')")
-    assert page.evaluate("Array.from(document.fonts).some(face => face.family === 'Anton' && face.status === 'loaded')")
+    assert_phone_frame(page)
+    assert page.evaluate("getComputedStyle(document.body).fontFamily.includes('system-ui')")
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     if name == 'home':
         assert_type(page.locator('#home-profile span'))
@@ -59,17 +59,17 @@ def onboarding(page, url, size):
     expect(page.locator('.club-title')).to_have_text(name)
     expect(page.locator('[data-kit]')).to_have_count(3)
     assert not page.get_by_role('button', name='Play match').count()
-    canvas = page.locator('#kit-character')
-    page.wait_for_function("document.querySelector('#kit-character').getContext('2d').getImageData(160, 250, 1, 1).data[3] > 0")
-    images = [canvas.evaluate('(element) => element.toDataURL()')]
+    kit_preview = page.locator('#kit-preview')
+    shirt = kit_preview.locator('svg path').first
+    colours = [shirt.get_attribute('fill')]
     for kit in ('away', 'keeper', 'home'):
         option = page.locator(f'[data-kit="{kit}"]')
         option.click()
         expect(option).to_have_attribute('aria-pressed', 'true')
-        expect(canvas).to_have_attribute('aria-label', f'Your player in the {kit} kit')
-        page.wait_for_function("previous => document.querySelector('#kit-character').toDataURL() !== previous", arg=images[-1])
-        images.append(canvas.evaluate('(element) => element.toDataURL()'))
-    assert len(set(images[:3])) == 3 and images[0] == images[3]
+        expect(kit_preview).to_have_attribute('aria-label', f'{kit} kit')
+        colours.append(shirt.get_attribute('fill'))
+    assert len(set(colours[:3])) == 3 and colours[0] == colours[3]
+    assert not page.locator('img[src*="guide.webp"], canvas').count()
 
 
 def club_pages(page, url, size):
@@ -88,14 +88,24 @@ def club_pages(page, url, size):
     page.locator('#generate-code').click()
     code = page.locator('#recovery-value').text_content()
     assert code.startswith('BB-')
+    page.locator('#generate-code').click()
+    dialog = page.locator('#game-dialog')
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
+    dialog.get_by_role('button', name='Cancel').click()
+    expect(page.locator('#recovery-value')).to_have_text(code)
     page.locator('#copy-code').click()
     expect(page.locator('#notice')).to_contain_text('Recovery code copied')
     assert_type(page.locator('#notice'))
     page.locator('summary').click()
     page.get_by_role('link', name='Open badge gallery').click()
     expect(page).to_have_title('bitballerz badge gallery')
+    assert_phone_frame(page)
     assert page.locator('article').count() == 87
     assert page.locator('.size-row svg').count() == 120
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
+    expect(page.locator('article span').first).to_have_css('color', 'rgb(255, 255, 255)')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert_type(page.locator('h1'))
     page.screenshot(path=str(OUT / f'{size}-gallery.png'))
     page.goto(url)
@@ -136,8 +146,9 @@ with preview() as url, sync_playwright() as playwright:
 
         page.wait_for_function('navigator.serviceWorker.controller !== null')
         assert page.evaluate('''async () => {
-          const cache = await caches.open('bitballerz-v43');
-          return Boolean(await cache.match('./assets/fonts/Anton-Regular.woff2?v=43'));
+          const version = document.querySelector('meta[name=bitballerz-version]').content;
+          const cache = await caches.open('bitballerz-v' + version);
+          return Boolean(await cache.match('./src/typography.css?v=' + version));
         }''')
         context.set_offline(True)
         page.reload()

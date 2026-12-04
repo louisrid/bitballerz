@@ -3,42 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#008600">
+<meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/typography.css?v=43">
+<link rel="stylesheet" href="./src/viewport.css?v=64">
+<link rel="stylesheet" href="./src/typography.css?v=64">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
-  html { background: #008600; }
-  body { margin: 0; }
+  html { background: #000; color-scheme: dark; }
+  body { margin: 0; background: #000; }
   .gallery {
-    background: #008600;
-    max-width: 940px;
-    min-height: 100vh;
-    margin: auto;
+    container-type: inline-size;
+    min-height: 100dvh;
     padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
       max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .gallery-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-  .gallery-nav a { padding: 8px 10px; border: 2px solid #000; border-radius: 10px; background: #fff; text-decoration: none; }
-  .gallery-brand { font-size: clamp(23px, 6vw, 32px); --stroke: .14em; letter-spacing: -.025em; }
-  h1 { text-transform: uppercase; font-size: clamp(32px, 8vw, 53px); line-height: 1.1; margin: 26px 0; }
-  h2 { font-size: 21px; text-transform: uppercase; margin: 20px 0 8px; }
-  section { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 7px; }
-  article, .size-row { background: #fff; border: 2px solid #000; border-radius: 10px; padding: 9px; }
+  .gallery-nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 10px; background: #fff; text-decoration: none; }
+  .gallery-nav a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .gallery-brand { font-size: var(--type-large); font-weight: var(--weight-heavy); letter-spacing: -.025em; }
+  h1 { font-size: var(--type-large); line-height: 1.1; margin: 26px 0; }
+  h2 { font-size: var(--type-medium); margin: 20px 0 8px; }
+  section { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
+  article, .size-row { border: 1px solid #757575; border-radius: 10px; padding: 9px; }
   article, .size-row > div { display: grid; justify-items: center; gap: 5px; text-align: center; overflow-wrap: anywhere; }
   svg { display: block; max-width: 100%; height: auto; }
   .size-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
-  @media (min-width: 768px) and (hover: hover) and (pointer: fine) { html { background: #000; } }
 </style>
 </head>
 <body>
-<main class="gallery">
+<main class="gallery phone-frame">
   <nav class="gallery-nav" aria-label="Game navigation"><a class="paper" href="./">Back to game</a><span class="gallery-brand">bitballerz</span></nav>
   <h1>Badge gallery</h1>
   <div id="gallery"></div>
 </main>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=43';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=64';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];
@@ -61,7 +60,6 @@ for (const [label, badges] of groups) {
   const grid = document.createElement('section');
   for (const [name, badge] of badges) {
     const item = document.createElement('article');
-    item.className = 'paper';
     item.innerHTML = renderBadge(badge, 96);
     const caption = document.createElement('span');
     caption.textContent = name;
@@ -74,7 +72,7 @@ for (const [label, badges] of groups) {
 heading('24 / 48 / 96 / 192 px');
 for (const badge of PRESETS) {
   const row = document.createElement('div');
-  row.className = 'size-row paper';
+  row.className = 'size-row';
   row.innerHTML = [24, 48, 96, 192].map(size => `<div>${renderBadge(badge, size)}<span>${size}px</span></div>`).join('');
   gallery.append(row);
 }
