@@ -40,15 +40,35 @@ export function bestLineup(players,roles){
  return selected.every(Boolean)?selected:null;
 }
 
+// Compare four equally weighted units, using exact means and legal positions.
+export function formationScore(players,roles,ids){
+ if(!Array.isArray(ids)||ids.length!==roles.length||new Set(ids).size!==ids.length)return null;
+ const index=new Map(players.map(p=>[p.id,p])),units={GK:{sum:0,n:0},DEF:{sum:0,n:0},MID:{sum:0,n:0},FWD:{sum:0,n:0}};
+ let total=0;
+ for(let i=0;i<roles.length;i++){
+  const p=index.get(ids[i]),unit=units[roleGroup(roles[i])];
+  if(!p||!fitsRole(p,roles[i])||!Number.isFinite(p.ovr)||!unit)return null;
+  total+=p.ovr;unit.sum+=p.ovr;unit.n++;
+ }
+ if(Object.values(units).some(u=>!u.n))return null;
+ const groups=Object.fromEntries(Object.entries(units).map(([key,u])=>[key,u.sum/u.n]));
+ return {score:Object.values(groups).reduce((a,b)=>a+b,0)/4,total,ovr:Math.floor(total/roles.length),groups};
+}
+export function compareFormationScores(a,b){
+ if(!a)return b?-1:0;if(!b)return 1;
+ const delta=a.score-b.score;
+ return Math.abs(delta)>1e-8?delta:a.total-b.total;
+}
 export function bestFormation(players,formations,preferred){
- const byId=new Map(players.map(p=>[p.id,p]));
  const names=Object.keys(formations).sort((a,b)=>Number(b===preferred)-Number(a===preferred));
  let best=null;
  for(const formation of names){
   const roles=formations[formation].map(([role])=>role),lineup=bestLineup(players,roles);
   if(!lineup)continue;
-  const total=lineup.reduce((n,id,i)=>n+effectiveOvr(byId.get(id),roles[i]),0);
-  if(!best||total>best.total)best={formation,lineup,total,ovr:Math.floor(total/roles.length)};
+  const metrics=formationScore(players,roles,lineup);
+  if(!metrics)continue;
+  const candidate={formation,lineup,...metrics};
+  if(compareFormationScores(candidate,best)>0)best=candidate;
  }
  return best;
 }

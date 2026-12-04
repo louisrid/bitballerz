@@ -263,10 +263,14 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   const revision=state.lineupRevision??0;
   if(body.expectedRevision!==undefined&&body.expectedRevision!==revision)throw err(409,'Lineup changed on another device.');
 
-  const formation=body.formation??state.formation??DEFAULT_FORMATION;
+  const automatic=body.auto===true;
+  const best=automatic?bestFormation(inventory(state,index),FORMATIONS,state.formation):null;
+  if(automatic&&!best)throw err(409,'No complete natural-position XI.');
+  const formation=best?.formation??body.formation??state.formation??DEFAULT_FORMATION;
+  const ids=best?.lineup??body.lineup;
   if(!Object.hasOwn(FORMATIONS,formation))throw err(400,'Choose a formation.');
-  const lineup=validateLineup(state,body.lineup,index,formation);
-  state.formation=formation;state.lineup=[...body.lineup];state.lineupRevision=revision+1;reviewLineup(state,lineup,rolesFor(formation));
+  const lineup=validateLineup(state,ids,index,formation);
+  state.formation=formation;state.lineup=[...ids];state.lineupRevision=revision+1;reviewLineup(state,lineup,rolesFor(formation));
   if(state.active.kickoffMs>now){
    state.active=createFixture(account,state,catalogue,state.active.slot);
    return {type:'lineup',effectiveSlot:state.active.slot,tick:0};

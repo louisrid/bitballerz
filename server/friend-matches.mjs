@@ -1,5 +1,6 @@
 import {randomUUID,randomBytes} from 'node:crypto';
 import {friendlySquad} from './career.mjs';
+import {bestFormation} from '../src/squad-tools.mjs';
 import {createFriendMatch,FRIEND_MODES,FRIEND_DURATION,FRIEND_COUNTDOWN,FRIEND_TICKS} from '../src/friend-match.mjs';
 import {simulateToResult,FORMATIONS} from '../src/vendor/match-sim/integration/index.mjs';
 export const FRIEND_ACTIONS=['friend-matches','friend-match-invite','friend-match-respond','friend-match-read','friend-match-tactic','friend-match-lineup'];
@@ -91,11 +92,15 @@ export async function handleFriendMatch({store,identity,account,catalogue,body,c
      if(!FRIEND_MODES.includes(body.mode))fail(400,'Invalid tactic.');
      commands.push({id:body.commandId,tick,mode:body.mode});
     }else{
-     const roles=FORMATIONS[body.formation]?.map(r=>r[0]),ids=body.lineup;
+     const current=room.fixture.sideChanges?.[side]?.at(-1)??room.fixture.teams[side];
+     const best=body.auto===true?bestFormation(room.rosters[side],FORMATIONS,current.formation):null;
+     if(body.auto===true&&!best)fail(409,'No complete natural-position XI.');
+     const formation=best?.formation??body.formation,ids=best?.lineup??body.lineup;
+     const roles=FORMATIONS[formation]?.map(r=>r[0]);
      if(!roles||!Array.isArray(ids)||ids.length!==11||new Set(ids).size!==11)fail(400,'Choose a valid XI.');
      const index=new Map(room.rosters[side].map(p=>[p.id,p]));
      const players=ids.map((pid,i)=>{const p=index.get(pid);if(!p||p.position!==roles[i])fail(400,'Players must be in their own positions.');return {id:p.id,name:p.name,number:i+1,role:p.position,ovr:p.ovr,attributes:p.attributes};});
-     commands.push({id:body.commandId,tick,formation:body.formation,players});
+     commands.push({id:body.commandId,tick,formation,players});
     }
     commands.sort((a,b)=>a.tick-b.tick);await tx.save(room);
    }

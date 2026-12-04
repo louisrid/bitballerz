@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=86';
-import {selectMatchNotice} from './match-notices.mjs?v=86';
+import {mountFriendGames} from './friend-ui.mjs?v=87';
+import {selectMatchNotice} from './match-notices.mjs?v=87';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=86';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=87';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=86';
+import {mountMatchFocus} from './match-focus.mjs?v=87';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=87';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -58,12 +58,13 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  badge.setAttribute('aria-label',`${rewards} to claim`);
  renderFriends();
 
- ownedProfile=lineupProfile(state.inventory,state.roles);savedProfile=lineupProfile(state.inventory,state.roles,state.lineup);
+ ownedProfile=bestFormation(state.inventory,FORMATIONS,state.formation);savedProfile=formationScore(state.inventory,state.roles,state.lineup);
  renderTactics();renderClub();renderLastResult();renderLeagueCard();renderGuide();
  if(page==='home'&&!state.journey.complete&&!guideSeen())openGuide(true);
  const transition=state.lastDivisionChange||state.lastPromotion;
  if(transition?.to===state.division&&String(transition.id)!==state.seenDivisionChange)showPromotion(transition);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
+ if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){manageMessage=`best xi saved · ${state.formation}`;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
  else if(next.receipt?.type==='lineup')inform(page==='squad'?'':`lineup saved · ${state.formation}`);
  else if(next.receipt?.type==='tactics')inform(page==='squad'?'':'Tactics saved');
@@ -81,7 +82,7 @@ async function call(body){if(busy)return false;busy=true;syncing=body.action==='
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
   if(body.action!=='sync')clearCommand();accept(data);return true;
- }catch(error){setError(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
+ }catch(error){if(body.auto===true)manageMessage='could not save best xi · try again';setError(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})})}
@@ -109,7 +110,7 @@ function guideStep(){
  const j=state.journey;
  if(!j.welcomeClaimed)return {id:'welcome',page:'shop',target:'shop',action:'claim welcome packs'};
  if(state.freePacks)return {id:'packs',page:'shop',target:'shop',action:`open packs · ${state.freePacks} left`};
- if(ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
+ if(compareFormationScores(ownedProfile,savedProfile)>0)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold)return {id:'gold',page:null,target:'claim-gold',action:`claim ${number(state.claimableGold)} gold`};
  return null;
 }
@@ -137,7 +138,7 @@ function openGuide(auto=false){
  const dialog=$('guide');
  if(!state||dialog.open||$('promotion-splash').open)return;
  const j=state.journey;
- const better=ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total;
+ const better=compareFormationScores(ownedProfile,savedProfile)>0;
  const items=[
   {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are free, at the top of the shop.'},
   {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
@@ -715,6 +716,7 @@ function renderSquad(disabled){
  draftLineup??=[...state.lineup];draftFormation??=state.formation;
  const roles=draftRoles(), kit=state.active.fixture.teams[0];
  const byId=new Map(state.inventory.map(p=>[p.id,p])),rating=Math.floor(draftLineup.reduce((sum,id,i)=>sum+effectiveOvr(byId.get(id),roles[i]),0)/11);
+ const unitRatings=formationScore(state.inventory,roles,draftLineup)?.groups;
  const t=state.tactics||{mode:'Balanced'};
  const saving=lineupWanted||pendingCommand?.action==='set-lineup'||pendingCommand?.action==='set-tactics';
  const beforeKickoff=state.active.kickoffMs>serverTime();
@@ -738,6 +740,7 @@ function renderSquad(disabled){
  const legalFormations=new Set(Object.keys(FORMATIONS).filter(name=>bestLineup(state.inventory,FORMATIONS[name].map(([role])=>role))));
  root.innerHTML=`<div class="manage-top"><strong>${rating} ovr · ${e(draftFormation)}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
   <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button></div>
+  ${unitRatings?`<div class="xi-unit-ratings" aria-label="Unit ratings">${[['atk','FWD'],['mid','MID'],['def','DEF'],['gk','GK']].map(([label,key])=>`<span>${label} <strong>${Math.round(unitRatings[key])}</strong></span>`).join('')}</div>`:''}
   <div class="formation-pitch team-sheet" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
   <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
@@ -756,7 +759,7 @@ function renderSquad(disabled){
  root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
  if($('sheet-view'))$('sheet-view').onclick=()=>openProfile(picked.id,sheetPick?.slot??null);
  if($('sheet-cancel'))$('sheet-cancel').onclick=()=>{sheetPick=null;renderSquad(disabled);};
- $('auto-lineup').onclick=()=>{if(!canChange())return;const best=bestFormation(state.inventory,FORMATIONS,draftFormation);if(!best)return sheetSay('no complete natural-position xi');changeLineup(best.lineup,best.formation,`best xi · ${draftFormation===best.formation?best.formation:draftFormation+' → '+best.formation} · ${best.ovr} ovr`);};
+ $('auto-lineup').onclick=()=>{if(!canChange())return;lineupWanted=false;sheetPick=null;manageMessage='optimising xi…';renderSquad(' disabled');command('set-lineup',{auto:true});};
  if(guideStep()?.id==='xi')coach('#auto-lineup');
  squadSignature=squadKey();
 }

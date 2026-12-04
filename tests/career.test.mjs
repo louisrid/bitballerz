@@ -456,3 +456,17 @@ test('public club details exclude private account and economy state',async()=>{
  assert.equal(profile.gold,undefined);assert.equal(profile.inventory,undefined);
  assert.equal(publicClubProfile(null,account,catalogue).started,false);
 });
+
+test('server automatic XI selects from actual owned players and persists the best legal formation',async()=>{
+ const {bestFormation,formationScore}=await import('../src/squad-tools.mjs');
+ const {FORMATIONS}=await import('../src/vendor/match-sim/integration/index.mjs');
+ const s=newCareer(account,catalogue,start+1);
+ const upgrades=catalogue.clubs.flatMap(c=>c.players).filter(p=>p.ovr>=80);
+ s.ownedIds=upgrades.map(p=>p.id);
+ const roster=[...s.starters,...upgrades],best=bestFormation(roster,FORMATIONS,s.formation);
+ const oldRevision=s.lineupRevision??0;
+ const receipt=applyCommand(s,account,catalogue,{action:'set-lineup',auto:true,lineup:['unowned']},start+1);
+ assert.equal(receipt.type,'lineup');assert.equal(s.formation,best.formation);assert.deepEqual(s.lineup,best.lineup);
+ assert.equal(s.lineupRevision,oldRevision+1);
+ assert.equal(formationScore(roster,FORMATIONS[s.formation].map(p=>p[0]),s.lineup).score,best.score);
+});

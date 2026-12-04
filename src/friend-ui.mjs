@@ -1,8 +1,8 @@
 import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
-import {bestFormation,bestLineup} from './squad-tools.mjs';
+import {bestFormation,bestLineup} from './squad-tools.mjs?v=87';
 import {escapeText as e} from './player-design.mjs';
-import {selectMatchNotice} from './match-notices.mjs?v=86';
+import {selectMatchNotice} from './match-notices.mjs?v=87';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -95,7 +95,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
    if(edit)edit=null;else{const team=fixture.sideChanges?.[r.side]?.at(-1)??teams[r.side];edit={formation:team.formation,ids:team.players.map(p=>p.id)};}lastMarkup='';render();
   });
   $('friend-formation')?.addEventListener('change',ev=>{const formation=ev.target.value,ids=bestLineup(view.roster,FORMATIONS[formation].map(r=>r[0]));if(ids){edit={formation,ids};lastMarkup='';render();}});
-  $('friend-best-xi')?.addEventListener('click',()=>{const best=bestFormation(view.roster,FORMATIONS,edit.formation);if(best){edit={formation:best.formation,ids:best.lineup};lastMarkup='';render();}});
+  $('friend-best-xi')?.addEventListener('click',()=>act('friend-match-lineup',{auto:true,commandId:crypto.randomUUID()}));
   root.querySelectorAll('[data-friend-slot]').forEach(s=>s.onchange=()=>{edit.ids[Number(s.dataset.friendSlot)]=s.value;lastMarkup='';render();});
   $('friend-save-xi')?.addEventListener('click',()=>act('friend-match-lineup',{formation:edit.formation,lineup:edit.ids,commandId:crypto.randomUUID()}));
  }
