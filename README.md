@@ -61,3 +61,7 @@ Default friend recommendations use the real registered @lou account only, exclud
 ## v0.41
 
 The public app name, wordmark, gallery and PWA installation metadata are now `10ball`. The existing hosting origin, manifest ID, account service, private storage namespace, session cookies and saved progress are unchanged. The legacy internal release and cache identifiers are retained for compatible updates from installed versions.
+
+## 4 December 2026 club reset
+
+Every club was reset at the owner's request by moving account storage to `bitballerz-accounts-v2` (production) and `bitballerz-preview-accounts-v2` (previews). Nothing was deleted: the `-v1` stores remain intact and can be restored by switching the names back. Existing sessions return to club creation, and the reserved owner name is reclaimed with the owner activation code.
