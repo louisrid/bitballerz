@@ -1,8 +1,8 @@
 import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
-import {bestFormation,bestLineup} from './squad-tools.mjs?v=88';
+import {bestFormation,bestLineup} from './squad-tools.mjs?v=89';
 import {escapeText as e} from './player-design.mjs';
-import {selectMatchNotice} from './match-notices.mjs?v=88';
+import {selectMatchNotice} from './match-notices.mjs?v=89';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -104,7 +104,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   if(!relevant.length)return '';
   const finished=relevant.filter(r=>r.phase==='finished'&&r.score);
   const wins=finished.filter(r=>r.score[r.side]>r.score[1-r.side]).length,draws=finished.filter(r=>r.score[0]===r.score[1]).length;
-  return `<section class="friend-match-list"><h3>1v1${peer?' record':''}</h3>${peer&&finished.length?`<p>${wins}w · ${draws}d · ${finished.length-wins-draws}l</p>`:''}${relevant.slice(0,6).map(r=>`<button class="friend-match-link" data-friend-room="${e(r.id)}"><span>${e(r.peer.club)}</span><strong>${r.score?r.score.join(' : '):r.phase==='pending'?(r.side?'accept':'pending'):active(r)?'join match':'full time'}</strong></button>`).join('')}</section>`;
+  return `<section class="friend-match-list"><h3>1v1${peer?' · recent record':''}</h3>${peer&&finished.length?`<p>${wins}w · ${draws}d · ${finished.length-wins-draws}l</p>`:''}${relevant.slice(0,6).map(r=>`<button class="friend-match-link" data-friend-room="${e(r.id)}"><span>${e(r.peer.club)}</span><strong>${r.score?r.score.join(' : '):r.phase==='pending'?(r.side?'accept':'pending'):active(r)?'join match':'full time'}</strong></button>`).join('')}</section>`;
  }
  function bindList(node){node.querySelectorAll('[data-friend-room]').forEach(b=>b.onclick=()=>open(b.dataset.friendRoom));}
  async function poll(){

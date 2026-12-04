@@ -960,3 +960,31 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .xi-unit-ratings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0;}
 .xi-unit-ratings span{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--edge);border-radius:var(--radius-s);padding:5px 2px;color:#fff;font-size:var(--type-tiny);}
 .xi-unit-ratings strong{color:#fff;font-size:var(--type-medium);}
+
+/* Profile: numbers first; pure black panels, white text and minimal spacing. */
+.club-profile-title{margin:2px 0 10px;gap:10px;}
+.club-profile-title p{margin:2px 0;font-size:var(--type-small);color:#fff;}
+.club-profile-overview,.club-profile-goals,.club-profile-record{display:grid;gap:5px;margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr));}
+.club-profile-record{grid-template-columns:repeat(4,minmax(0,1fr));}
+.club-stat{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#000;border:2px solid #404040;border-radius:var(--radius-s);padding:9px 2px;text-align:center;}
+.club-stat strong{font-size:var(--type-numeral);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:#fff;overflow-wrap:anywhere;}
+.club-stat span{font-size:var(--type-tiny);font-weight:800;color:#fff;line-height:1.15;}
+.club-profile-record .club-stat strong{font-size:clamp(20px,5.5vw,28px);}
+.club-profile-record .played{border-color:#fff;}
+.club-profile-record .won{border-color:#22c55e;}
+.club-profile-record .lost{border-color:#ef4444;}
+.club-record-panel{border:2px solid #404040;border-radius:var(--radius-s);padding:8px;margin:8px 0;background:#000;}
+.club-record-panel h3{margin:0 0 7px;font-weight:900;color:#fff;}
+.club-record-bar{display:flex;gap:0;overflow:hidden;height:5px;background:#333;border-radius:3px;margin:7px 0;}
+.club-record-bar i{min-width:0;background:#22c55e;}
+.club-record-bar i:nth-child(2){background:#777;}
+.club-record-bar i:nth-child(3){background:#ef4444;}
+.club-profile-goals .club-stat{padding:7px 2px;}
+.club-profile-goals .club-stat strong{font-size:var(--type-large);}
+.club-form{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0 1px;}
+.club-form>strong{font-size:var(--type-small);color:#fff;}
+.club-form>div{display:flex;gap:4px;align-items:center;font-size:var(--type-tiny);color:#fff;}
+.form-result{display:grid;place-items:center;width:28px;height:28px;border:1px solid #777;border-radius:4px;font-weight:900;font-size:var(--type-small);color:#fff;}
+.form-result.w{border-color:#22c55e;background:#123b22;}
+.form-result.l{border-color:#ef4444;background:#441919;}
+.club-profile-xi h3 small{font-weight:700;color:#fff;}

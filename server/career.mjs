@@ -329,12 +329,12 @@ export function acknowledgeDivisionChange(state,id){
 }
 export function publicClubProfile(saved,account,catalogue){
  const identity={id:account.id,club:account.club,username:account.username,badge:validBadge(account.badge)?account.badge:null};
- if(!saved)return {account:identity,started:false,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},lineup:[]};
+ if(!saved)return {account:identity,started:false,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},recent:[],lineup:[]};
  const state=structuredClone(saved);repairLineup(state,catalogue);
  const formation=state.formation??DEFAULT_FORMATION,roles=rolesFor(formation),players=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
  const statKeys=['played','won','drawn','lost','goalsFor','goalsAgainst'];
  const stats=Object.fromEntries(statKeys.map(key=>[key,Number(state.stats?.[key])||0]));
- return {account:identity,started:true,elo:managerProgress(state.eloMilli).points,division:careerDivision(state).name,formation,ovr:Math.floor(players.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),stats,lineup:players.map((p,i)=>({id:p.id,name:p.name,position:roles[i],ovr:p.ovr,rarity:p.rarity,goals:state.performance?.players?.[p.id]?.goals??0,assists:state.performance?.players?.[p.id]?.assists??0}))};
+ return {account:identity,started:true,elo:managerProgress(state.eloMilli).points,division:careerDivision(state).name,formation,ovr:Math.floor(players.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),stats,recent:(state.recent??[]).slice(0,5).map(r=>({outcome:r.outcome,score:Array.isArray(r.score)?r.score.slice(0,2):null,opponent:r.opponent})),lineup:players.map((p,i)=>({id:p.id,name:p.name,position:roles[i],ovr:p.ovr,rarity:p.rarity,goals:state.performance?.players?.[p.id]?.goals??0,assists:state.performance?.players?.[p.id]?.assists??0}))};
 }
 export function publicCareer(state,account,catalogue,now){
  prepareCareer(state);repairLineup(state,catalogue);ensureDivisionTable(state,account,catalogue);

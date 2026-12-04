@@ -449,7 +449,9 @@ test('division notification acknowledgement only applies to the latest real chan
 test('public club details exclude private account and economy state',async()=>{
  const {publicClubProfile}=await import('../server/career.mjs');
  const s=newCareer(account,catalogue,start);
+ s.stats={played:20,won:12,drawn:3,lost:5,goalsFor:36,goalsAgainst:22};s.recent=[{outcome:'won',score:[3,1],opponent:'test opponent',gold:999}];
  const profile=publicClubProfile(s,{...account,username:'test',passwordHash:'private'},catalogue);
+ assert.deepEqual(profile.stats,s.stats);assert.deepEqual(profile.recent,[{outcome:'won',score:[3,1],opponent:'test opponent'}]);
  assert.equal(profile.lineup.length,11);assert.equal(profile.account.club,account.club);
  assert.deepEqual(profile.lineup.map(p=>p.id),s.lineup);assert.deepEqual(profile.lineup.map(p=>p.position),ROLES);
  assert.equal(profile.lineup[0].position,'GK');assert.equal(profile.account.passwordHash,undefined);

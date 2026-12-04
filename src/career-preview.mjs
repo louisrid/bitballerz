@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=88';
-import {selectMatchNotice} from './match-notices.mjs?v=88';
+import {mountFriendGames} from './friend-ui.mjs?v=89';
+import {selectMatchNotice} from './match-notices.mjs?v=89';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=88';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=89';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=88';
+import {mountMatchFocus} from './match-focus.mjs?v=89';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=88';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=89';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -594,11 +594,18 @@ function renderClubProfile(){
  const a=p.account,s=p.stats??{},lineup=Array.isArray(p.lineup)?p.lineup:[];
  const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
  const top=[...lineup].filter(x=>x.goals>0).sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
+ const played=Number(s.played)||0,won=Number(s.won)||0,drawn=Number(s.drawn)||0,lost=Number(s.lost)||0,gf=Number(s.goalsFor)||0,ga=Number(s.goalsAgainst)||0,rate=played?Math.round(100*won/played):0;
+ const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
+ const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
  const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
- ${p.started?`<div class="club-profile-metrics">${[['ovr',p.ovr],['elo',number(p.elo)],['win rate',s.played?Math.round(100*s.won/s.played)+'%':'0%']].map(([label,value])=>`<div><strong>${e(value)}</strong><span>${label}</span></div>`).join('')}</div>`:'<p class="dim">career not started</p>'}
+ ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('elo',number(p.elo))}${tile('win rate',rate+'%')}</div>
+ <section class="club-record-panel"><h3>career record</h3><div class="club-profile-record">${tile('played',number(played),'played')}${tile('won',number(won),'won')}${tile('drawn',number(drawn),'drawn')}${tile('lost',number(lost),'lost')}</div>
+ <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
+ <div class="club-profile-goals">${tile('goals for',number(gf))}${tile('goals against',number(ga))}${tile('goal difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
+ <div class="club-form"><strong>last 5</strong><div>${form.length?form.map(r=>`<span class="form-result ${resultCode(r)}" title="${e(r.opponent??'')} ${e(r.score?.join(' : ')??'')}">${resultCode(r)}</span>`).join(''):'<span>no matches yet</span>'}</div></div></section>`:'<p class="dim">career not started</p>'}
  ${actions}
- ${p.started?`<div class="club-record"><strong>${e(p.formation)}</strong><span>${s.won}w · ${s.drawn}d · ${s.lost}l</span></div><section class="club-profile-xi"><h3>starting xi <small>${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>${top?`<div class="club-record"><span>top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :'<p class="dim">starting xi appears after this club starts its career.</p>'}
- ${friendGames.listMarkup(a.id)}`;
+ ${p.isFriend?friendGames.listMarkup(a.id):''}
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} · ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>${top?`<div class="club-record"><span>xi top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :''}`;
  if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
  clubProfileSignature=markup;root.innerHTML=markup;
  $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));
