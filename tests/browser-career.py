@@ -209,10 +209,12 @@ def career_flow(page, url, suffix):
     expect(page.locator('.team-sheet .formation-player').first).to_have_attribute('aria-pressed', 'true')
     page.locator('#sheet-cancel').click()
     assert page.locator('#formation [data-formation]').count() == 32
-    page.locator('[data-formation="4-2-3-1"]').click()
-    expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
+    formation_button = page.locator('[data-formation]:enabled').last
+    formation_name = formation_button.get_attribute('data-formation')
+    formation_button.click()
+    expect(page.locator('[data-formation="'+formation_name+'"]')).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#manage-status')).to_have_text('saved')
-    assert career_api(page, url)['formation'] == '4-2-3-1'
+    assert career_api(page, url)['formation'] == formation_name
     page.locator('#auto-lineup').click()
     expect(page.locator('#manage-status')).to_have_text('saved')
     expect(page.locator('#sheet-bar')).to_contain_text('best xi')
@@ -298,7 +300,8 @@ with preview() as url, sync_playwright() as p:
         page.locator('.dock-tab[data-tab=account]').click()
         expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('profile')
         expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
-        assert page.locator('.settings-cog, #open-guide, [data-page=stats], #content [data-page=leaderboards]').count() == 0
+        assert page.locator('.settings-cog, #open-guide, #content [data-page=leaderboards]').count() == 0
+        expect(page.locator('#open-player-stats')).to_be_visible()
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 1
         assert page.locator('[data-colour]').count() == 20

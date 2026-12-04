@@ -322,7 +322,7 @@ export class Pitch {
       if (this.showLabels) {
         const labelSize = (isKeeper ? 0.98 : compact ? 1.48 : 1.35) * markerScale;
         ctx.font = '850 ' + labelSize + 'px system-ui, sans-serif';
-        ctx.fillStyle = isKeeper ? '#080b09' : ink;
+        ctx.fillStyle = isKeeper && !match.uniformColours ? '#080b09' : ink;
         ctx.fillText(player.role, x, isKeeper ? y - radius * 0.11 : y + 0.06, radius * (isKeeper ? 1.12 : 1.76));
       }
     }

@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=76';
-import {LABELS} from './labels.mjs?v=76';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=77';
+import {LABELS} from './labels.mjs?v=77';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -133,7 +133,7 @@ function setHeader(name){header.replaceChildren();progress.hidden=true;progress.
     return;
   }
   if(name==='access')return;
-  header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='settings'){backToGame(()=>render(settingsFrom));return}if(name==='friends-page'){render(friendsFrom);return}if(name==='badge-edit'||name==='account'){backToGame(()=>render('profile'));return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
+  header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='settings'){backToGame(()=>render(settingsFrom));return}if(name==='friends-page'){backToGame(()=>render('home'));return}if(name==='badge-edit'||name==='account'){backToGame(()=>render('profile'));return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
 }
 function toggleMenu(){
   if(menu){closeMenu(true);return}
@@ -309,7 +309,7 @@ function relationships(){const grouped=[['Incoming requests',friends.filter(f=>f
 function bindFriendActions(root,refresh){root.querySelectorAll('[data-friend]').forEach(b=>b.addEventListener('click',()=>run(b,async()=>{const op=b.dataset.friend;if(['remove','block'].includes(op)&&!await ask(op==='block'?'Block this player?':'Remove this friend?',op==='block'?'Block':'Remove'))return;const out=await api('friend',{target:b.dataset.target,op});applySnapshot(out);await refresh();notify({request:'Request sent',accept:'Friend added',decline:'Request declined',cancel:'Request cancelled',remove:'Friend removed',block:'Player blocked',unblock:'Player unblocked'}[op])}))) }
 async function searchPlayers(q=''){const gen=generation,seq=++searchSeq,list=$('search-results');if(!list)return;list.innerHTML=q?paragraph('Searching…','subtle'):'';try{const result=await api('search',{query:q});if(gen!==generation||seq!==searchSeq)return;const players=(result.players||[]).filter(p=>!friends.some(f=>f.player.id===p.id));list.innerHTML=players.length?`${q?'':'<h2 class="section-label">Suggested friend</h2>'}${players.map(p=>playerCard(p,friendButtons(p,p.relationship,p.incoming))).join('')}`:(q?paragraph('No new players found.','empty-state'): '');bindFriendActions(list,async()=>{renderRelationshipList();await searchPlayers($('friend-query')?.value.trim()||'')})}catch(err){if(gen===generation&&seq===searchSeq)list.innerHTML=paragraph(err.message,'subtle')}}
 function renderRelationshipList(){const root=$('relationship-list');if(root){root.innerHTML=relationships();bindFriendActions(root,async()=>{renderRelationshipList();await searchPlayers($('friend-query')?.value.trim()||'')})}}
-function renderFriends(onboarding){page(`${title(onboarding?'friends':'friends-page')}<div class="search-row"><div class="input-prefix"><span>@</span><input id="friend-query" aria-label="Search username" placeholder="Search username" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false"></div>${ib('search','Search usernames','search-friends')}</div><div id="relationship-list" class="player-list"></div><div id="search-results" class="player-list" aria-live="polite"></div>`,primary(onboarding?'letsplay':'backhome','continue'),'');const input=$('friend-query');const search=()=>{clearTimeout(lookupTimer);searchPlayers(input.value.trim().replace(/^@/,''))};input.addEventListener('input',()=>{clearTimeout(lookupTimer);lookupTimer=setTimeout(search,300)});input.addEventListener('keydown',ev=>{if(ev.key==='Enter')search()});bind('search-friends',search);renderRelationshipList();searchPlayers();bind('continue',()=>run('continue',async()=>{if(onboarding){await save(4,{});storage.remove(key());enterGame=true;render('home')}else render(friendsFrom)}))}
+function renderFriends(onboarding){page(`${title(onboarding?'friends':'friends-page')}<div class="search-row"><div class="input-prefix"><span>@</span><input id="friend-query" aria-label="Search username" placeholder="Search username" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false"></div>${ib('search','Search usernames','search-friends')}</div><div id="relationship-list" class="player-list"></div><div id="search-results" class="player-list" aria-live="polite"></div>`,primary(onboarding?'letsplay':'backhome','continue'),'');const input=$('friend-query');const search=()=>{clearTimeout(lookupTimer);searchPlayers(input.value.trim().replace(/^@/,''))};input.addEventListener('input',()=>{clearTimeout(lookupTimer);lookupTimer=setTimeout(search,300)});input.addEventListener('keydown',ev=>{if(ev.key==='Enter')search()});bind('search-friends',search);renderRelationshipList();searchPlayers();bind('continue',()=>run('continue',async()=>{if(onboarding){await save(4,{});storage.remove(key());enterGame=true;render('home')}else backToGame(()=>render('home'))}))}
 
 const KIT_NAMES = [['home','Home'],['away','Away'],['keeper','Keeper']];
 function kitsMarkup(account, interactive = false) {
@@ -339,7 +339,7 @@ function renderHome() {
   if(preview&&['friends','settings','badge','account'].includes(view)){
     params.delete('view');
     history.replaceState(null,'',location.pathname+'?'+params);
-    returnToGame=view!=='friends';
+    returnToGame=true;
     if(view==='friends')openFriends();
     else if(view==='settings')openSettings();
     else if(view==='account')render('account');
