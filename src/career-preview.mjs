@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=89';
-import {selectMatchNotice} from './match-notices.mjs?v=89';
+import {mountFriendGames} from './friend-ui.mjs?v=90';
+import {selectMatchNotice} from './match-notices.mjs?v=90';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=89';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=90';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=89';
+import {mountMatchFocus} from './match-focus.mjs?v=90';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=89';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=90';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -599,7 +599,7 @@ function renderClubProfile(){
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
  const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
  ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('elo',number(p.elo))}${tile('win rate',rate+'%')}</div>
- <section class="club-record-panel"><h3>career record</h3><div class="club-profile-record">${tile('played',number(played),'played')}${tile('won',number(won),'won')}${tile('drawn',number(drawn),'drawn')}${tile('lost',number(lost),'lost')}</div>
+ <section class="club-record-panel"><h3>club record</h3><div class="club-profile-record">${tile('games played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
  <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
  <div class="club-profile-goals">${tile('goals for',number(gf))}${tile('goals against',number(ga))}${tile('goal difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
  <div class="club-form"><strong>last 5</strong><div>${form.length?form.map(r=>`<span class="form-result ${resultCode(r)}" title="${e(r.opponent??'')} ${e(r.score?.join(' : ')??'')}">${resultCode(r)}</span>`).join(''):'<span>no matches yet</span>'}</div></div></section>`:'<p class="dim">career not started</p>'}

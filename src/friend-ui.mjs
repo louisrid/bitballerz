@@ -1,13 +1,13 @@
 import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
-import {bestFormation,bestLineup} from './squad-tools.mjs?v=89';
+import {bestFormation,bestLineup} from './squad-tools.mjs?v=90';
 import {escapeText as e} from './player-design.mjs';
-import {selectMatchNotice} from './match-notices.mjs?v=89';
+import {selectMatchNotice} from './match-notices.mjs?v=90';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 export function mountFriendGames({root,getPage,getState,openPage,notify}){
- let rooms=[],selected=null,view=null,loading=false,mutating=false,clock=0,anchor=0,nextPoll=0,engine=null,recipe='',pitch=null,drawAt=0,autoOpened=new Set(),invitesNotified=new Set(),kickoffOpened=new Set(),edit=null,lastMarkup='',message='',requestEpoch=0;
+ let rooms=[],selected=null,view=null,loading=false,mutating=false,clock=0,anchor=0,nextPoll=0,engine=null,recipe='',pitch=null,drawAt=0,autoOpened=new Set(),invitesNotified=new Set(),kickoffOpened=new Set(),edit=null,lastMarkup='',message='',requestEpoch=0,lastListPoll=0;
  const now=()=>clock?clock+performance.now()-anchor:Date.now();
  async function api(action,payload={}){
   const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),12000),begin=performance.now();
@@ -108,27 +108,31 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
  }
  function bindList(node){node.querySelectorAll('[data-friend-room]').forEach(b=>b.onclick=()=>open(b.dataset.friendRoom));}
  async function poll(){
-  if(loading||!getState()||document.hidden)return;loading=true;
+  if(loading||mutating||!getState()||document.hidden)return;loading=true;
   try{
-   const out=await api('friend-matches');rooms=out.rooms??[];
-   const unsettled=rooms.find(r=>r.phase==='finished'&&!r.score&&r.id!==selected);
-   if(unsettled){try{const done=await api('friend-match-read',{matchId:unsettled.id});if(done.room)merge(done.room);}catch{}}
-   const live=rooms.find(active),pending=rooms.find(r=>r.phase==='pending'&&r.side===1);
-   if(live&&!autoOpened.has(live.id)){autoOpened.add(live.id);notify('1v1 accepted · kickoff in '+timer(live.kickoffAt-now()));await open(live.id);}
-   else if(pending&&!invitesNotified.has(pending.id)){invitesNotified.add(pending.id);notify('1v1 challenge from '+pending.peer.club);}
-   if(live&&now()>=live.kickoffAt&&!kickoffOpened.has(live.id)){kickoffOpened.add(live.id);notify('1v1 kickoff');if(getPage()!=='friend-match'||selected!==live.id)await open(live.id);}
-   if(selected&&getPage()==='friend-match'){
+   const focused=selected&&getPage()==='friend-match';
+   if(!focused||!view||performance.now()-lastListPoll>=15000){
+    const out=await api('friend-matches');rooms=out.rooms??[];lastListPoll=performance.now();
+    if(!focused){
+     const unsettled=rooms.find(r=>r.phase==='finished'&&!r.score);
+     if(unsettled){try{const done=await api('friend-match-read',{matchId:unsettled.id});if(done.room)merge(done.room);}catch{}}
+    }
+   }else{
     const epoch=requestEpoch,id=selected;
     const out=await api('friend-match-read',{matchId:id});
     if(epoch===requestEpoch)saveView(out.room);
    }
+   const live=rooms.find(active),pending=rooms.find(r=>r.phase==='pending'&&r.side===1);
+   if(live&&!autoOpened.has(live.id)){autoOpened.add(live.id);notify(now()<live.kickoffAt?'1v1 accepted · kickoff in '+timer(live.kickoffAt-now()):'1v1 live');if(getPage()!=='friend-match'||selected!==live.id||!view?.fixture)await open(live.id);}
+   else if(pending&&!invitesNotified.has(pending.id)){invitesNotified.add(pending.id);notify('1v1 challenge from '+pending.peer.club);}
+   if(live&&now()>=live.kickoffAt&&!kickoffOpened.has(live.id)){kickoffOpened.add(live.id);notify('1v1 kickoff');if(getPage()!=='friend-match'||selected!==live.id)await open(live.id);}
    notice();
   }catch(err){if(getPage()==='friend-match'){message=err.message;if($('friend-message'))$('friend-message').textContent=message;}}
   finally{loading=false;nextPoll=performance.now()+(getPage()==='friend-match'?2500:5500);}
  }
  function frame(){
   if(!getState()||document.hidden)return;
-  if(performance.now()>=nextPoll&&!loading)poll();
+  if(performance.now()>=nextPoll&&!loading&&!mutating)poll();
   notice();
   if(getPage()!=='friend-match'||!engine||!view?.fixture||!pitch||!$('friend-pitch'))return;
   if(performance.now()-drawAt<40)return;drawAt=performance.now();
