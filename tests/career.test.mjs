@@ -12,7 +12,7 @@ import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
 import {createScheduledMatch,advanceScheduledPlayback,readState} from '../src/vendor/match-sim/integration/index.mjs';
-import {isGamePreview,isPublishedWorker,offlineWorkerConfigurationIssue,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
+import {isGamePreview,isOfflinePreviewBuild,isPublishedWorker,offlineWorkerConfigurationIssue,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
 const path=new URL('../src/vendor/match-sim/catalogue/catalogue.json',import.meta.url);
 const catalogue=JSON.parse(existsSync(path)?readFileSync(path,'utf8'):gunzipSync(readFileSync(new URL(path.href+'.gz'))).toString('utf8'));
 const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Test Club',abbreviation:'TST',complete:true};
@@ -348,6 +348,15 @@ test('offline worker reports which configuration is missing without exposing any
  assert.equal(offlineWorkerConfigurationIssue(undefined,'store-token'),'missing-preview-database');
  assert.equal(offlineWorkerConfigurationIssue('database-url',undefined),'missing-preview-account-store');
  assert.equal(offlineWorkerConfigurationIssue('database-url','store-token'),null);
+});
+
+test('automatic preview database registration only runs on the game preview build',()=>{
+ const preview={SITE_ID:PREVIEW_SITE,CONTEXT:'deploy-preview',BRANCH:'v44-match-preview'};
+ assert(isOfflinePreviewBuild(preview));
+ assert(!isOfflinePreviewBuild({...preview,CONTEXT:'production'}));
+ assert(!isOfflinePreviewBuild({...preview,CONTEXT:'branch-deploy'}));
+ assert(!isOfflinePreviewBuild({...preview,BRANCH:'other-preview'}));
+ assert(!isOfflinePreviewBuild({...preview,SITE_ID:'worker-site'}));
 });
 
 test('two independent clubs settle offline and reconnect to their own fixtures and gold',async()=>{

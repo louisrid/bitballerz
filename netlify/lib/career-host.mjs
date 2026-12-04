@@ -6,6 +6,10 @@ export function isGamePreview(context){
  return context.site?.id===PREVIEW_SITE&&PREVIEW_CONTEXTS.has(context.deploy?.context);
 }
 
+export function isOfflinePreviewBuild({SITE_ID,CONTEXT,BRANCH}){
+ return SITE_ID===PREVIEW_SITE&&CONTEXT==='deploy-preview'&&BRANCH==='v44-match-preview';
+}
+
 export function isWorkerSite(siteId,workerSite){
  return !!workerSite&&workerSite!==PREVIEW_SITE&&siteId===workerSite;
 }
