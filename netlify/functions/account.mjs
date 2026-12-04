@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import { createHandler } from '../../server/account.mjs';
+import { createHandler, ownerHashFrom } from '../../server/account.mjs';
 import { isWorkerSite, accountStoreFor, LIVE_HOST } from '../lib/career-host.mjs';
 export default async (req,context) => {
   if(isWorkerSite(context?.site?.id,process.env.BITBALLERZ_OFFLINE_WORKER_SITE))return new Response(null,{status:404});
@@ -8,7 +8,7 @@ export default async (req,context) => {
   const live = host === LIVE_HOST;
   return createHandler({
     store:getStore({name:accountStoreFor(host),consistency:'strong',region:'eu-central-1'}),
-    ownerClaimHash:live?(process.env.BB_OWNER_CLAIM_HASH||''):'',
+    ownerClaimHash:live?ownerHashFrom(process.env.BB_OWNER_CLAIM_HASH):'',
     rateSecret:process.env.BB_RATE_SECRET||''
   })(req,context);
 };

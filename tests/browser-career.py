@@ -13,6 +13,7 @@ def create_club(page, url, suffix):
     page.locator('#continue').click()
     screen(page, 'username', '#username-input')
     page.locator('#username-input').fill(f'career_{suffix}')
+    page.locator('#password-input').fill('career-pass')
     page.locator('#continue').click()
     screen(page, 'friends', '#friend-query')
     page.locator('#continue').click()
@@ -264,24 +265,40 @@ with preview() as url, sync_playwright() as p:
     for suffix, width, height in [('small',320,568), ('mobile',390,844), ('desktop',1440,900)]:
         context, page = open_page(browser, width, height, suffix != 'desktop')
         state = career_flow(page, url, suffix)
-        page.goto(url+'?club=1')
-        screen(page,'home','#home-profile')
-        page.locator('#home-profile').click()
-        page.locator('#club-account').click()
-        page.locator('#generate-code').click()
-        expect(page.locator('#recovery-value')).to_be_visible()
-        code = page.locator('#recovery-value').text_content()
+        # Profile tab: plain labels, with account matters behind the settings cog.
+        page.locator('.dock-tab[data-tab=account]').click()
+        expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('profile')
+        expect(page.locator('#content .account-links')).to_contain_text('match history')
+        page.locator('.settings-cog').click()
+        expect(page.locator('#content h2')).to_have_text('Settings')
+        expect(page.locator('.settings-card')).to_contain_text(f'@career_{suffix}')
+        page.locator('#settings-password').fill('new-career-pass')
+        page.locator('#settings-save-password').click()
+        expect(page.locator('#settings-message')).to_contain_text('Password saved')
+        # The same club opens on a second device with username and password.
         second, recovery = open_page(browser, width, height, suffix != 'desktop')
         recovery.goto(url)
         screen(recovery, 'name', '#restore-link')
         recovery.locator('#restore-link').click()
-        recovery.locator('#recovery-input').fill(code)
+        recovery.locator('#login-username').fill(f'career_{suffix}')
+        recovery.locator('#login-password').fill('new-career-pass')
         recovery.locator('#continue').click()
         screen(recovery,'home','#home-profile')
         restored = career_api(recovery,url)
         assert restored['account']['id'] == state['account']['id']
         assert restored['lineup'] == state['lineup'] and restored['tactics'] == state['tactics']
         assert restored['gold'] >= state['gold'] and len(restored['inventory']) == 48
+        # Log out from settings ends that device's session only.
+        recovery.goto(url + 'career-preview.html')
+        recovery.wait_for_timeout(1500)
+        if recovery.locator('#guide').is_visible():
+            recovery.locator('#guide-close').click()
+        recovery.locator('.dock-tab[data-tab=account]').click()
+        recovery.locator('.settings-cog').click()
+        recovery.locator('#settings-logout').click()
+        recovery.locator('#confirm-action').click()
+        screen(recovery, 'access', '#existing')
+        assert career_api(page, url)['account']['id'] == state['account']['id']
         second.close()
         context.close()
         print(f'{suffix}: career and second-device restore passed')

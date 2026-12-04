@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=67';
+import {renderBadge,validBadge} from './badges.mjs?v=68';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=67';
+import {mountMatchFocus} from './match-focus.mjs?v=68';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -72,11 +72,11 @@ if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').te
 }
 function sync(){return call({action:'sync'})}
 function command(action,payload={}){if(busy||!state||(state.pendingMatches&&action!=='claim-gold'))return;if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
-function confirmPurchase(title, price, action){
+function confirmPurchase(title, price, action, note=null){
  const dialog=$('career-confirm');
  if(dialog.open)return Promise.resolve(false);
  $('confirm-title').textContent=title;
- $('confirm-price').innerHTML=gold(price);
+ $('confirm-price').classList.toggle('confirm-note',note!==null);if(note===null)$('confirm-price').innerHTML=gold(price);else $('confirm-price').textContent=note;
  $('confirm-action').textContent=action;
  dialog.returnValue='cancel';
  return new Promise(resolve=>{
@@ -175,7 +175,7 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',stats:'account',leaderboards:'account',elo:'account'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'account',elo:'account'};
 function changePage(next){
  if(next==='tactics')next='squad';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
@@ -248,6 +248,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='collection'){renderCollection();return;}
  if(page==='league'){renderLeague();return;}
  if(page==='account'){renderAccount();return;}
+ if(page==='settings'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='elo'){root.innerHTML=`<h2>${eloTag(elo(state.manager?.points??state.elo))}</h2><p class="dim">${e(state.division)}</p><div class="career-grid">${[['played',state.stats.played],['won',state.stats.won],['drawn',state.stats.drawn],['lost',state.stats.lost]].map(([n,v])=>`<div><strong>${number(v)}</strong>${n}</div>`).join('')}</div><h2 class="career-heading">recent matches</h2><div class="list">${state.recent.map(r=>`<div class="career-item"><span>${e(r.opponent)}<small>${eloTag(eloDelta(r.eloBeforeMilli,r.eloAfterMilli))} · ${gold(r.gold,'+')}</small></span><strong class="career-result-${r.outcome==='won'?'win':r.outcome==='lost'?'lost':'draw'}">${r.score.join(' : ')}</strong></div>`).join('')||'<p class="dim">No completed matches yet.</p>'}</div>`;return;}
  if(page==='shop'){
@@ -319,21 +320,64 @@ function renderRewards(disabled){
  else if(step==='packs')coach('#reward-packs');
 }
 
+const COG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
+const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span aria-hidden="true">&rsaquo;</span></${attrs.startsWith('href')?'a':'button'}>`;
+// Profile: who you are and how you are doing. Account matters live behind the cog.
 function renderAccount(){
  const badge=state.account.badge;
- root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
+ root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div><button type="button" class="settings-cog" data-page="settings" aria-label="Settings">${COG}<span>settings</span></button></div>
   <div class="account-links">
-   <button type="button" id="open-guide" class="career-action">how to play<span aria-hidden="true">&rsaquo;</span></button>
-   <a href="./?club=1">club profile and badge<span aria-hidden="true">&rsaquo;</span></a>
-   <a href="./?club=1&amp;view=friends">friends<span aria-hidden="true">&rsaquo;</span></a>
-   <button type="button" data-page="leaderboards">rankings<span aria-hidden="true">&rsaquo;</span></button>
-   <button type="button" data-page="stats">club and player stats<span aria-hidden="true">&rsaquo;</span></button>
-   <button type="button" data-page="elo">match history<span aria-hidden="true">&rsaquo;</span></button>
-   <button type="button" data-page="squad">manage game<span aria-hidden="true">&rsaquo;</span></button>
-   <a href="./match-preview.html">exhibition preview<span aria-hidden="true">&rsaquo;</span></a>
+   ${link('match history','data-page="elo"')}
+   ${link('stats','data-page="stats"')}
+   ${link('rankings','data-page="leaderboards"')}
+   ${link('friends','href="./?club=1&amp;view=friends"')}
+   ${link('how to play','id="open-guide"')}
   </div>`;
  root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));
  $('open-guide').onclick=()=>openGuide(false);
+}
+async function clubApi(action,payload={}){
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
+ const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
+}
+// Settings: the things that matter. Logging in, club details, log out.
+let settingsAccount=null,settingsNote='';
+async function renderSettings(){
+ const draw=()=>{
+  const me=settingsAccount;
+  root.innerHTML=`<h2>Settings</h2>
+   <h3 class="manage-label settings-label">Log in</h3>
+   <div class="settings-card">
+    <p>${me?.username?`Your username is <strong>@${e(me.username)}</strong>.`:'Loading your account…'}</p>
+    <p>${me?.hasPassword?'Use your username and password to log in on your other devices.':'Set a password so you can log in on your other devices.'}</p>
+    <label for="settings-password">${me?.hasPassword?'New password':'Password'}</label>
+    <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters">
+    <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
+    <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'Change password':'Set password'}</button>
+   </div>
+   <h3 class="manage-label settings-label">Club</h3>
+   <div class="account-links">
+    ${link('club name and username','href="./?club=1&amp;view=settings"')}
+    ${link('badge and kits','href="./?club=1&amp;view=badge"')}
+   </div>
+   <button type="button" class="wide settings-logout" id="settings-logout">Log out</button>`;
+  const field=$('settings-password'),message=$('settings-message'),save=$('settings-save-password');
+  save.onclick=async()=>{
+   const password=field.value;if(password.length<6){message.textContent='Choose a password of at least 6 characters.';field.focus();return}
+   save.disabled=true;message.textContent='Saving…';
+   try{settingsAccount=(await clubApi('set-password',{password})).account;settingsNote='Password saved. Log in anywhere with @'+settingsAccount.username+'.';draw();}
+   catch(error){message.textContent=error.message;save.disabled=false}
+  };
+  field.onkeydown=event=>{if(event.key==='Enter')save.click()};
+  $('settings-logout').onclick=async()=>{
+   if(!await confirmPurchase('Log out of this device?',0,'Log out','Log back in any time with your username and password.'))return;
+   try{await clubApi('logout')}catch{}
+   location.href='./';
+  };
+ };
+ settingsNote='';draw();
+ try{settingsAccount=(await clubApi('session')).account}catch{settingsAccount=null}
+ if(page==='settings'&&!root.contains(document.activeElement))draw();
 }
 function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=>`<div><strong>${e(v)}</strong>${e(n)}</div>`).join('')}</div>`;}
 function renderStats(){
@@ -623,7 +667,7 @@ root.addEventListener('click',event=>{
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
 });
 $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldClaimRevision});
-const BACK_TO={'player-card':null,collection:'squad',rewards:'shop',packs:'shop',stats:'account',leaderboards:'account',elo:'account',match:'home'};
+const BACK_TO={'player-card':null,collection:'squad',rewards:'shop',packs:'shop',settings:'account',stats:'account',leaderboards:'account',elo:'account',match:'home'};
 $('back').onclick=()=>changePage(page==='player-card'?profileBack:BACK_TO[page]??'home');
 
 matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true});$('elo').onclick=()=>changePage('elo');

@@ -8,7 +8,7 @@ The Netlify build uses Node 22, `npm run build`, and the `netlify/functions/acco
 
 - Set `BB_RATE_SECRET` to a random server-only secret (functions scope).
 - Set `BB_OWNER_CLAIM_HASH` to the SHA-256 hash of a high-entropy private activation code. `Louis` is reserved in the server even without this environment variable. The code is entered via Owner access on the username or account screen. It binds the username to the caller's actual permanent account ID once, not a seeded or fabricated profile. The reserved owner account remains unchanged. The default recommended friend is the genuine registered @lou profile (case-insensitive exact username match), not the owner reservation.
-- Account recovery codes are generated in Account settings. Save the code privately. Enter it on the restore-account screen of another device. Generating a new code revokes the old code. Do not clear an anonymous session without first saving a recovery code.
+- Accounts log in with username and password. A password is chosen with the username and can be changed in Settings (the cog on the profile tab). Passwords are stored only as salted scrypt hashes. The owner can always log in as `louis` with the owner secret in `BB_OWNER_CLAIM_HASH` (set as the plain secret or its sha256 hex). Log out ends only that device's session.
 - Club edits use revisions and conditional writes. Account API requests are never serviced from the PWA cache. Uncommitted local drafts are device-local; completed setup steps are server-side.
 
 The practice simulator and its API actions were retired in v0.43. Existing account records and historical results remain in storage.

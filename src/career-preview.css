@@ -481,7 +481,17 @@
   border-radius: var(--radius-m); color: var(--ink); min-height: 56px;
 }
 .account-identity { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-width: 0; }
-.account-identity > div { min-width: 0; }
+.account-identity > div { min-width: 0; flex: 1 1 auto; }
+.career-app .settings-cog {
+  flex: none; display: grid; justify-items: center; gap: 2px; min-width: 64px; min-height: 56px; padding: 6px 8px;
+  font-size: var(--type-tiny); font-weight: var(--weight-text); cursor: pointer;
+}
+.settings-cog svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.manage-label.settings-label { margin: 20px 0 8px; }
+.settings-card { display: grid; gap: 8px; padding: 14px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius-m); }
+.settings-card p { font-size: var(--type-small); line-height: 1.45; margin: 0; }
+.settings-card label { font-size: var(--type-small); font-weight: var(--weight-text); margin-top: 4px; }
+.career-app .settings-logout { margin-top: 22px; min-height: 52px; font-size: var(--type-medium); font-weight: var(--weight-text); color: var(--accent); border-color: var(--accent); }
 .account-identity h2 { font-size: var(--type-large); line-height: 1.15; overflow-wrap: anywhere; }
 .account-identity p { font-size: var(--type-small); margin-top: 3px; opacity: .85; }
 .account-crest svg { display: block; max-width: 54px; height: 54px; }
@@ -553,6 +563,7 @@
 #career-confirm::backdrop { background: rgb(0 0 0 / .8); }
 #career-confirm form { display: grid; gap: 14px; }
 #confirm-price { color: var(--gold); font-size: var(--type-numeral); font-weight: var(--weight-numeral); }
+#confirm-price.confirm-note { color: var(--ink); font-size: var(--type-small); font-weight: var(--weight-text); line-height: 1.45; }
 .confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .confirm-actions button { overflow-wrap: anywhere; min-height: 52px; }
 
