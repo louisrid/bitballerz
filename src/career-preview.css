@@ -764,3 +764,19 @@
 .odds-title { margin: 12px 0 6px; font-size: var(--type-small); font-weight: var(--weight-heavy); }
 /* second tap buys: an armed price button turns gold */
 .career-app button[data-armed] { background: var(--gold); border-color: var(--gold); color: #000; }
+.career-app .auto-xi { min-height: 52px; margin: 4px 0 6px; font-size: var(--type-medium); }
+
+/* pack opening moment: the new players in the middle of the screen */
+.pack-moment {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--canvas); opacity: 0; transition: opacity .2s ease;
+}
+.pack-moment[hidden] { display: none; }
+.pack-moment.is-open { opacity: 1; }
+.pack-moment-inner { width: min(100%, 400px); display: grid; gap: 14px; text-align: center; }
+.pack-moment-kicker { margin: 0; font-size: var(--type-small); font-weight: var(--weight-text); color: var(--gold); }
+.pack-moment h2 { margin: 0; font-size: var(--type-large); }
+.pack-moment .pack-reveal { margin: 4px 0; }
+.pack-moment-gain { margin: 0; font-size: var(--type-medium); font-weight: var(--weight-text); }
+.pack-moment .career-action { min-height: 56px; font-size: var(--type-medium); }

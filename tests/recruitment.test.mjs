@@ -88,9 +88,9 @@ test('effective slot and pack odds match reserved rarity and depleted fallback',
  const players=catalogue.clubs.flatMap(club=>club.players);
  const offer=packOffer({freePacks:0},6);
  const full=packOdds(offer,players,[]);
- assert.deepEqual(full.slots[0],{base:85,rare:15,super:0,diamond:0});
- assert.deepEqual(full.slots[2],{base:0,rare:86,super:10.8,diamond:3.2});
- assert.equal(full.atLeastOne.rare,89.885);
+ assert.deepEqual(full.slots[0],{base:75,rare:25,super:0,diamond:0});
+ assert.deepEqual(full.slots[2],{base:0,rare:74,super:20,diamond:6});
+ assert.equal(full.atLeastOne.rare,85.375);
  const noElite=packOdds(offer,players,players.filter(p=>['Diamond','Super'].includes(p.rarity)));
  assert.equal(noElite.atLeastOne.rare,100);
  assert.equal(noElite.atLeastOne.diamond,0);

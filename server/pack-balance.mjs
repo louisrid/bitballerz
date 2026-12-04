@@ -5,14 +5,14 @@ import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squ
 // drawn from the pack's OVR range. All cards keep their catalogue stats.
 // Prices are about two to three wins at that level, so packs stay reachable.
 export const PACKS = Object.freeze({
-  welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [5, 30, 200] },
-  recruit0: { name: 'National League 3 Pack', price: 250, min: 50, max: 57, high: 54, odds: [12, 110, 850] },
-  recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [20, 190, 1200] },
-  recruit2: { name: 'National League 1 Pack', price: 450, min: 65, max: 70, high: 68, odds: [35, 280, 1700] },
-  recruit3: { name: 'League Two Pack', price: 600, min: 68, max: 73, high: 71, rareMax: 79, odds: [70, 450, 2700] },
-  recruit4: { name: 'League One Pack', price: 700, min: 71, max: 76, high: 74, rareMax: 82, odds: [130, 680, 4800] },
-  recruit5: { name: 'Championship Pack', price: 750, min: 73, max: 76, high: 75, rareMax: 82, odds: [200, 1000, 10000] },
-  standard: { name: 'Premier League Pack', price: 800, min: 50, max: 76, high: 77, odds: [320, 1400, 10000] }
+  welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
+  recruit0: { name: 'National League 3 Pack', price: 250, min: 50, max: 57, high: 54, odds: [40, 300, 2000] },
+  recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
+  recruit2: { name: 'National League 1 Pack', price: 450, min: 65, max: 70, high: 68, odds: [90, 600, 3200] },
+  recruit3: { name: 'League Two Pack', price: 600, min: 68, max: 73, high: 71, rareMax: 79, odds: [140, 900, 4500] },
+  recruit4: { name: 'League One Pack', price: 700, min: 71, max: 76, high: 74, rareMax: 82, odds: [220, 1300, 6500] },
+  recruit5: { name: 'Championship Pack', price: 750, min: 73, max: 76, high: 75, rareMax: 82, odds: [320, 1800, 10000] },
+  standard: { name: 'Premier League Pack', price: 800, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] }
 });
 
 export function packKeyForStage(stage) {
@@ -35,13 +35,13 @@ export function packOffer(state, division = state.journey?.stage, requested = nu
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
     baseRange: [pack.min, pack.max], guaranteedBaseMin: safeKey === 'standard' ? null : pack.high,
-    secondaryRarePct: safeKey === 'standard' ? 15 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
+    secondaryRarePct: safeKey === 'standard' ? 25 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
     hitOdds: { diamond: diamond / 100, super: (superTier - diamond) / 100, rare: (rare - superTier) / 100, base: (10000 - rare) / 100 }
   };
 }
 
 const TIERS = ['base', 'rare', 'super', 'diamond'];
-const SECONDARY_RARE = 1500;
+const SECONDARY_RARE = 2500;
 // Pack pools: Uncommon cards are standard cards, drawn with Base by OVR range.
 const rarity = player => { const tier = player.rarity.toLowerCase(); return tier === 'uncommon' ? 'base' : tier === 'legendary' ? 'super' : tier; };
 const lowerTiers = tier => TIERS.slice(0, TIERS.indexOf(tier) + 1).reverse();

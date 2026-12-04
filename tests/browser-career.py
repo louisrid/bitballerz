@@ -156,10 +156,14 @@ def career_flow(page, url, suffix):
     expect(page.locator('#claim-daily')).to_have_count(0)
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('#open-free-pack.coach')).to_have_count(1)
+    # Each pack opens in the middle of the screen; ok returns to the shop.
     for i in range(10, 0, -1):
         expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
         page.locator('#open-free-pack').click()
-    expect(page.locator('#open-free-pack')).to_have_count(0)
+        expect(page.locator('#pack-moment')).to_be_visible()
+        if i > 1:
+            page.locator('#pack-moment-ok').click()
+            expect(page.locator('#pack-moment')).to_be_hidden()
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
     pack = page.locator('.pack-reveal [data-profile]').first
     surname = pack.locator('.player-name').text_content()
@@ -171,11 +175,17 @@ def career_flow(page, url, suffix):
     expect(page.locator('.player-hero .player-name')).to_have_text(full_name)
     expect(page.locator('.player-hero .player-avatar')).to_be_visible()
     expect(page.locator('.attribute meter').first).to_be_visible()
+    expect(page.locator('#pack-moment')).to_be_hidden()
     page.locator('#back').click()
+    expect(page.locator('#open-free-pack')).to_have_count(0)
+    assert page.locator('#content .pack-reveal').count() == 0
     page.locator('#pack-odds summary').click()
     expect(page.locator('.pack-odds table')).to_have_count(2)
     expect(page.locator('.pack-odds table').first).to_be_visible()
-    page.locator('#pack-squad').click()
+    page.locator('.dock-tab[data-tab=home]').click()
+    page.locator('#manage-action').click()
+    page.locator('#auto-lineup').click()
+    assert page.locator('#collection-link, .squad-tools, .last-match').count() == 0
     # One team sheet: tap a starter, then tap a substitute to bring them on.
     starters = page.locator('.team-sheet .formation-player')
     expect(starters).to_have_count(11)
@@ -199,13 +209,6 @@ def career_flow(page, url, suffix):
     assert career_api(page, url)['formation'] == '4-2-3-1'
     page.locator('#auto-lineup').click()
     expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
-    page.locator('#collection-link').click()
-    expect(page.locator('#collection-count')).to_have_text('48 players')
-    page.locator('#collection-rarity').select_option('diamond')
-    expect(page.locator('#collection-rarity')).to_have_value('diamond')
-    page.locator('#collection-search').fill('unmatched-name')
-    expect(page.locator('#collection-count')).to_have_text('0 players')
-    page.locator('#back').click()
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
     expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
@@ -268,7 +271,9 @@ def purchase_flow(page, url):
     expect(league_pack).to_contain_text('buy ·')
     page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
     league_pack.click()
-    expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
+    expect(page.locator('#pack-moment .pack-reveal [data-profile]')).to_have_count(3)
+    page.locator('#pack-moment-ok').click()
+    expect(page.locator('#pack-moment')).to_be_hidden()
     after = career_api(page, url)
     assert after['gold'] == bought['gold'] - bought['packs'][0]['price']
     assert len(after['inventory']) == len(bought['inventory']) + 3

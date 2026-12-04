@@ -9,13 +9,13 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <link rel="manifest" href="./manifest.webmanifest?v=70" />
+    <link rel="manifest" href="./manifest.webmanifest?v=71" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=70" />
-    <link rel="stylesheet" href="./src/typography.css?v=70" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=70" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=70" />
+    <link rel="stylesheet" href="./src/viewport.css?v=71" />
+    <link rel="stylesheet" href="./src/typography.css?v=71" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=71" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=71" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
@@ -159,6 +159,16 @@
       <div role="status" id="error" hidden></div>
       <div id="career-notice" role="status" aria-live="polite" hidden></div>
       <button id="retry" class="wide" hidden>Retry</button>
+      <!-- Pack opening: the new players in the middle of the screen, then ok. -->
+      <div id="pack-moment" class="pack-moment" role="dialog" aria-modal="true" aria-labelledby="pack-moment-title" hidden>
+        <div class="pack-moment-inner">
+          <p class="pack-moment-kicker" id="pack-moment-kicker">new players</p>
+          <h2 id="pack-moment-title">pack opened</h2>
+          <div class="pack-reveal" id="pack-moment-cards"></div>
+          <p class="pack-moment-gain" id="pack-moment-gain" hidden></p>
+          <button type="button" class="career-action wide" id="pack-moment-ok">ok</button>
+        </div>
+      </div>
       <dialog id="promotion-splash" aria-labelledby="promotion-heading">
         <div class="promotion-panel">
           <div class="promotion-cup" aria-hidden="true">
@@ -225,6 +235,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=70"></script>
+    <script type="module" src="./src/career-preview.mjs?v=71"></script>
   </body>
 </html>
