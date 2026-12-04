@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=63';
-import {LABELS} from './labels.mjs?v=63';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=64';
+import {LABELS} from './labels.mjs?v=64';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -162,7 +162,7 @@ function render(name){
   const content=screen.querySelector('.content');if(content&&retainedScroll)content.scrollTop=retainedScroll;
 }
 function startNew(){return run('new-club',async()=>{const result=await connect({forceNew:true});if(result){activeStep=Math.min(account.step,3);render(accountReady()?'home':STEPS[activeStep])}else render('access')})}
-function renderAccess(){page(`${title('recovery')}${paragraph('Create a club or restore your existing account.')}`,`${primary('recoverbutton','existing')}<button class="secondary" id="new-club">Create a new club</button>`);$('new-club').setAttribute('aria-label','Create a new club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a separate club instead of restoring your existing one?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
+function renderAccess(){page(`${title('recovery')}${paragraph('Create a club or restore your existing account.')}`,`<button type="button" class="primary" id="new-club"><span>Create a new club</span></button><button type="button" class="secondary" id="existing">${e(LABELS.recoverbutton)}</button>`);$('new-club').setAttribute('aria-label','Create a new club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a separate club instead of restoring your existing one?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
 function renderError(){page(`${title('error')}${paragraph(lastError||'Check your connection and try again.')}`,`${primary('retry','retry')}<button class="link-btn" id="access-link">Use existing account</button>`);bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));bind('access-link',()=>{recoveryFrom='access';render('recover')})}
 function renderName(){
   if(!account&&!Object.hasOwn(draft,'club')){let saved;try{saved=JSON.parse(storage.get('bb.guest.draft')||'null')}catch{}const club=randomName();draft=saved?.draft&&validBadge(saved.draft.badge)?saved.draft:{club,abbreviation:abbr(club),username:'',badge:randomBadge(),clubSuggested:true};storeDraft()}
@@ -206,7 +206,7 @@ function optionArt(key, index) {
     return `<svg viewBox="0 0 120 120" fill="#fff" stroke="#000" stroke-width="10" stroke-linejoin="round"><path d="${SHAPES[index][1]}"/></svg>`;
   }
   if (key === 'symbol') {
-    return `<svg viewBox="0 0 64 64"><path d="${SYMBOLS[index][1]}" fill="#000" fill-rule="evenodd"/></svg>`;
+    return `<svg viewBox="0 0 64 64"><path d="${SYMBOLS[index][1]}" fill="#fff" fill-rule="evenodd"/></svg>`;
   }
   return `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><path d="${patternPreviews[index]}"/></svg>`;
 }

@@ -76,8 +76,8 @@ h1, h2 { font-size: var(--type-large); }
 h3 { font-size: var(--type-medium); }
 small { font-size: var(--type-small); font-weight: var(--weight-small); }
 body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
-:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #000; --outline: #fff; }
+:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #fff; --outline: #000; }
 .wordmark, .gallery-brand { font-weight: var(--weight-wordmark); letter-spacing: -.045em; }
 input, textarea, code, kbd, .code-box { text-transform: none; }
-input::placeholder { color: #555; opacity: 1; text-transform: lowercase; }
-input::selection { color: #000; background: #bce7bc; }
+input::placeholder { color: #8b8f97; opacity: 1; text-transform: lowercase; }
+input::selection { color: #fff; background: var(--accent); }

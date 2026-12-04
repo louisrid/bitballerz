@@ -529,3 +529,77 @@ input[aria-invalid="true"] { border-style: dashed; }
 }
 
 .play-career { text-decoration: none; min-height: 54px; font-size: var(--type-medium); font-weight: var(--weight-heavy); }
+
+/* ---------- design system V3.0 ----------
+   The club screens in the same language as the career app: pure black
+   canvas, white lowercase type, dark surfaces with charcoal edges, a filled
+   crimson main action and crimson selection. Layout is unchanged. */
+:root { color-scheme: dark; }
+#game { background: var(--canvas); }
+.wordmark, .splash-wordmark { font-style: italic; font-weight: var(--weight-wordmark); letter-spacing: -.055em; }
+.game-header .wordmark { font-size: var(--type-numeral); }
+.splash-wordmark { font-size: var(--type-wordmark); }
+.page-title { font-size: var(--type-large); font-weight: var(--weight-heavy); }
+
+.primary, .secondary, .small-btn, .surface-icon, .home-tile, .badge-category,
+.category-options, .menu-pop, .home-kit .kits, .player, .code-box, input {
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--edge-width) solid var(--edge);
+  border-radius: var(--radius-m);
+}
+.primary {
+  background: linear-gradient(165deg, var(--accent) 0%, #b01444 100%);
+  border-color: var(--accent);
+  font-weight: var(--weight-bold);
+  min-height: 52px;
+  box-shadow: var(--lift);
+}
+.secondary, .small-btn { font-weight: var(--weight-text); }
+.small-btn, .secondary, .link-btn { min-height: 48px; }
+.home-tile { box-shadow: var(--lift); }
+.primary:disabled, .secondary:disabled, .small-btn:disabled { background: var(--surface); border-color: var(--edge); opacity: .45; }
+@media (hover: hover) {
+  .primary:hover { background: linear-gradient(165deg, #f0306b 0%, #c01a4c 100%); }
+  .secondary:hover, .small-btn:hover, .surface-icon:hover, .home-tile:hover { background: #17191e; border-color: var(--edge-strong); }
+  .menu-pop button:hover { background: #17191e; }
+}
+.primary:active { filter: brightness(.92); }
+.secondary:active, .small-btn:active, .surface-icon:active, .home-tile:active { background: #1c1e24; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none;
+}
+
+/* icons read as white glyphs on the dark surfaces */
+.icon-btn img, .home-tile img, .menu-pop button img, .primary img, .badge-category img { filter: invert(1); }
+
+input { caret-color: var(--ink); font-size: var(--type-medium); }
+input::placeholder { color: #8b8f97; }
+input[readonly] { background: #17191d; }
+input[aria-invalid="true"] { border-color: var(--accent); border-style: solid; }
+.input-prefix > span { color: var(--ink); }
+.message { color: var(--ink); }
+
+.progress-dots i { background: var(--divider); }
+.progress-dots .done { background: var(--ink); }
+.progress-dots .active { background: var(--accent); outline: 0; }
+.loader { background: var(--surface); border: var(--edge-width) solid var(--edge); }
+.loader-fill { background: linear-gradient(90deg, #ff4d7e, var(--accent)); }
+
+/* selection is crimson, never green */
+.category-sample.selected, .option.selected, .kit[aria-pressed="true"] { border-color: var(--accent); }
+.option.selected, .home-kit .kit[aria-pressed="true"] { background: var(--accent-soft); }
+.swatch { border-color: var(--edge-strong); }
+
+.menu-pop { overflow: hidden; }
+.menu-pop button { color: var(--ink); }
+.menu-pop button + button { border-top: 1px solid var(--divider); }
+.notice { --ink: #fff; background: var(--surface); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
+/* V3.0: popups sit on the pure black canvas, not the card surface. */
+#game-dialog { --ink: #fff; background: var(--canvas); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
+#game-dialog::backdrop { background: rgb(0 0 0 / .85); }
+.account-details { border-top: 1px solid var(--divider); }
+.play-career {
+  background: linear-gradient(165deg, var(--accent-mid) 0%, var(--accent-deep) 100%);
+  border-color: var(--accent);
+}

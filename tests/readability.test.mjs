@@ -28,7 +28,7 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="63"'));
- assert(read('sw.js').includes("const VERSION = '63'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=63'));
+ assert(read('index.html').includes('content="64"'));
+ assert(read('sw.js').includes("const VERSION = '64'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=64'));
 });
