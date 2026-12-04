@@ -68,6 +68,9 @@
 .strip-bar { display: grid; gap: 4px; min-width: 0; }
 .strip-labels { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
 .strip-labels small { font-size: var(--type-small); font-weight: var(--weight-tiny); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The league name may shorten; the match and win counts always show in full. */
+.strip-labels #tier-next { flex: 1 1 auto; min-width: 0; }
+.strip-labels #tier-count { flex: none; overflow: visible; font-weight: var(--weight-text); }
 .strip-rule { width: 1px; height: 26px; background: var(--divider); }
 .career-app .strip-elo {
   display: flex; align-items: baseline; gap: 5px; min-height: 44px; padding: 0 2px 0 4px;
@@ -789,7 +792,7 @@
 .manage-top { position: absolute; top: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 10px; font-size: var(--type-small); font-weight: var(--weight-text); }
 .manage-top strong { font-size: var(--type-medium); font-weight: var(--weight-heavy); }
 .manage-controls { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr); gap: 6px; }
-.career-app .manage-controls button { min-height: 44px; padding: 4px; font-size: var(--type-small); font-weight: var(--weight-text); }
+.career-app .manage-controls button { min-height: 44px; padding: 4px 2px; font-size: var(--type-small); font-weight: var(--weight-text); white-space: nowrap; }
 .career-app .manage-controls button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .career-app .manage-controls .auto-xi { min-height: 44px; margin: 0; font-size: var(--type-small); }
 .career-app .team-sheet { flex: 1 1 auto; min-height: 230px; margin: 0; grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: 5px; padding: 6px 5px; }

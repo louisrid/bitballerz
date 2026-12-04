@@ -52,8 +52,8 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  if(transition?.to===state.division)showPromotion(transition);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
- else if(next.receipt?.type==='lineup')inform('Lineup saved');
- else if(next.receipt?.type==='tactics')inform('Tactics saved');
+ else if(next.receipt?.type==='lineup')inform(page==='squad'?'':'Lineup saved');
+ else if(next.receipt?.type==='tactics')inform(page==='squad'?'':'Tactics saved');
  else if(next.receipt?.type==='pack-exchange')inform(`Pack exchanged for ${number(next.receipt.gold)} gold`);
  else if(['reward','daily-login'].includes(next.receipt?.type))inform('Reward claimed');
  else if(next.receipt?.type==='match-gold')inform(`${number(next.receipt.gold)} gold claimed`);
@@ -63,16 +63,16 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
 }
-async function call(body){if(busy)return false;busy=true;setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
+async function call(body){if(busy)return false;busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
   const res=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:abort.signal,body:JSON.stringify(body)});
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
   if(body.action!=='sync')clearCommand();accept(data);return true;
  }catch(error){setError(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
- finally{clearTimeout(timeout);busy=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(lineupWanted)setTimeout(flushLineup,0);}
+ finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync'})}
-function command(action,payload={}){if(busy||!state||(state.pendingMatches&&action!=='claim-gold'))return;if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
+function command(action,payload={}){if(!state||(state.pendingMatches&&action!=='claim-gold'))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
 function showPromotion(p){const dialog=$('promotion-splash'),key=`bb.promotion.${state.account.id}`;try{if(localStorage.getItem(key)===p.id)return;}catch{}if(dialog.open)return;matchFocus?.close();const reward=state.rewards.find(r=>r.id===p.rewardId&&!r.claimed);$('promotion-heading').textContent=p.promoted===false?'relegated':'promoted!';dialog.classList.toggle('relegated',p.promoted===false);$('promotion-league').textContent=p.to;$('promotion-from').textContent=`from ${p.from}`;$('promotion-reset').textContent='new opponents · new table · 0 starting points';$('promotion-record').textContent=p.finished?`previous division: ${p.finished.won} wins · ${p.finished.drawn} draws · ${p.finished.points} pts`:'';$('promotion-bonus').innerHTML=reward?`${gold(reward.gold)} + ${reward.packs} ${reward.packs===1?'pack':'packs'} ready to claim`:'';$('promotion-rewards').hidden=!reward;dialog.dataset.promotion=p.id;dialog.showModal();}
 function dismissPromotion(go){const dialog=$('promotion-splash');try{localStorage.setItem(`bb.promotion.${state.account.id}`,dialog.dataset.promotion);}catch{}if(dialog.open)dialog.close();changePage(go?'rewards':'league');}
 $('promotion-rewards').onclick=()=>dismissPromotion(true);$('promotion-close').onclick=()=>dismissPromotion(false);$('promotion-splash').addEventListener('cancel',event=>{event.preventDefault();dismissPromotion(false);});
@@ -143,7 +143,9 @@ function showNoClub(){
  $('guide-close').hidden=true;
  dialog.showModal();
 }
-function canChange(){return !!state&&!busy&&!state.pendingMatches&&!pendingCommand;}
+// A background sync does not lock the controls: a tap during one is queued.
+let syncing=false,queuedCommand=null;
+function canChange(){return !!state&&!(busy&&!syncing)&&!state.pendingMatches&&!pendingCommand;}
 /* Card density for narrow grids such as the pack reveal: rating on top, kit
    and number in the middle, surname underneath. The full name stays in the
    accessible label. */
@@ -413,13 +415,13 @@ function renderBalances(previous,next){
   // Both targets in one bar: matches played and wins needed.
   const need=journey.required+journey.requiredWins,done=Math.min(journey.played,journey.required)+Math.min(journey.wins,journey.requiredWins);
   progress.max=Math.max(1,need);progress.value=Math.min(done,progress.max);
-  $('tier-next').textContent=`next · ${journey.next}`;
+  $('tier-next').textContent=journey.next;
   $('tier-count').textContent=`${journey.played}/${journey.required} · ${Math.min(journey.wins,journey.requiredWins)}/${journey.requiredWins} wins`;
   progress.setAttribute('aria-label',`${journey.played} of ${journey.required} matches and ${journey.wins} of ${journey.requiredWins} wins for ${journey.next}`);
  }else if(target){
   progress.max=Math.max(1,target.points-target.from);
   progress.value=Math.max(0,Math.min(progress.max,points-target.from));
-  $('tier-next').textContent=`next · ${target.name}`;
+  $('tier-next').textContent=target.name;
   $('tier-count').textContent=`${elo(points)} / ${elo(target.points)}`;
   progress.setAttribute('aria-label',`${elo(points)} of ${elo(target.points)} Elo for ${target.name}`);
  }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
