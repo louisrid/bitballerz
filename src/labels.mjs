@@ -17,7 +17,7 @@ export const LABELS = {
   profile: 'Club profile',
   settings: 'Club settings',
   account: 'Account settings',
-  recovery: 'Account access',
+  recovery: 'Log in',
   editbadge: 'Edit badge',
   editclub: 'Edit club',
   friendsbutton: 'Friends',
@@ -25,6 +25,6 @@ export const LABELS = {
   refresh: 'Refresh',
   close: 'Close',
   error: 'Connection unavailable',
-  recover: 'Use existing account',
-  recoverbutton: 'Restore account',
+  recover: 'Log in with a code',
+  recoverbutton: 'Log in',
 };

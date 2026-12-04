@@ -10,7 +10,7 @@ def capture(page, size, name, control=None):
     if name == 'home':
         assert_type(page.locator('#home-profile span'))
     else:
-        assert_type(page.locator('.loading-status' if name == 'loading' else '.page-title span'))
+        assert_type(page.locator('.loading-status' if name == 'loading' else '.welcome-word' if name == 'access' else '.page-title span'))
     footer = page.locator('.footer-main')
     if footer.count():
         box = footer.bounding_box()
@@ -95,7 +95,7 @@ def club_pages(page, url, size):
     dialog.get_by_role('button', name='Cancel').click()
     expect(page.locator('#recovery-value')).to_have_text(code)
     page.locator('#copy-code').click()
-    expect(page.locator('#notice')).to_contain_text('Recovery code copied')
+    expect(page.locator('#notice')).to_contain_text('Login code copied')
     assert_type(page.locator('#notice'))
     page.locator('summary').click()
     page.get_by_role('link', name='Open badge gallery').click()
@@ -137,7 +137,7 @@ with preview() as url, sync_playwright() as playwright:
         capture(recovery, size, 'recover', '#recovery-input')
         recovery.locator('#recovery-input').fill('bad-code')
         recovery.locator('#continue').click()
-        expect(recovery.locator('#recovery-message')).to_have_text('Invalid recovery code.')
+        expect(recovery.locator('#recovery-message')).to_have_text('Invalid login code.')
         recovery.locator('#recovery-input').fill(code)
         recovery.locator('#continue').click()
         screen(recovery, 'home', '#home-profile')

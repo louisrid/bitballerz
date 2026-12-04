@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=64';
+import {renderBadge,validBadge} from './badges.mjs?v=65';
 import {createCareerMatch} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=64';
+import {mountMatchFocus} from './match-focus.mjs?v=65';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -141,9 +141,9 @@ function openGuide(auto=false){
 function showNoClub(){
  const dialog=$('guide');if(dialog.open)return;
  $('guide-title').textContent='welcome to bitballerz.';
- $('guide-intro').textContent='create your club and badge first. it takes about a minute, then your career starts here. already have one? you can restore it on the same screen.';
+ $('guide-intro').textContent='create your club and badge first. it takes about a minute, then your career starts here. already have one? log in on the same screen.';
  $('guide-steps').innerHTML='';
- $('guide-go').textContent='create or restore your club';
+ $('guide-go').textContent='create your club or log in';
  $('guide-go').onclick=()=>{location.href='./?club=1';};
  $('guide-close').hidden=true;
  dialog.showModal();
@@ -220,7 +220,7 @@ function renderLeague(){
  if(s)progress=`<div class="journey-panel"><h2>Season ${s.number}</h2><progress value="${s.played}" max="${s.total}"></progress><p>${s.played} / ${s.total} matches · ${s.points} points</p>${s.next?`<h2>Next · ${e(s.next)}</h2><p>${s.chance===null?'Season just started':`${s.chance}% estimated promotion chance`}</p><p>Squad strength ${s.quality} / ${s.requiredQuality} minimum</p>`:''}${s.last?`<p>Last season · ${s.last.to===s.last.from?'Stayed up':e(s.last.to)}</p>`:''}</div>`;
  root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${elo(state.manager?.points??state.elo)} Elo</p>${progress}<h2 class="career-heading">Form</h2>${formMarkup()}<h2 class="career-heading">Divisions</h2><div class="list">${[...state.divisions].reverse().map(d=>`<div class="career-item ${state.division===d.name?'career-current':''}"><span>${e(d.name)}</span></div>`).join('')}</div>`;
 }
-function renderPage(){if(page==='home'||page==='tactics')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create or restore your club to start your career.</p><a class="club-link career-action" href="./?club=1">create or restore your club</a>';return;}
+function renderPage(){if(page==='home'||page==='tactics')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create your club or log in to start your career.</p><a class="club-link career-action" href="./?club=1">create your club or log in</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
  if(page==='match'){
   // tick() already updates the live score and possession in place, so only

@@ -603,3 +603,11 @@ input[aria-invalid="true"] { border-color: var(--accent); border-style: solid; }
   background: linear-gradient(165deg, var(--accent-mid) 0%, var(--accent-deep) 100%);
   border-color: var(--accent);
 }
+
+/* welcome: logo, one line on the game, create your club and log in */
+.welcome-content { justify-content: center; }
+.welcome { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 0 8px; }
+.welcome-mark { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 34px rgb(229 29 89 / .28); }
+.welcome-word { font-size: var(--type-wordmark); font-weight: var(--weight-wordmark); font-style: italic; letter-spacing: -.055em; line-height: 1; }
+.welcome-tag { font-size: var(--type-medium); line-height: 1.45; max-width: 26ch; }
+html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
