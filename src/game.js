@@ -330,7 +330,7 @@ function renderHome() {
     goStep(Math.min(account?.step || 0, 3));
     return;
   }
-  const preview=/^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/.test(location.hostname);
+  const preview=location.hostname==='bitballerz.netlify.app'||/^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/.test(location.hostname);
   const params=new URLSearchParams(location.search);
   if(preview&&params.get('view')==='friends'){
     params.delete('view');
