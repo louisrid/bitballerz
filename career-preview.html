@@ -8,8 +8,8 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
-    <link rel="stylesheet" href="./src/match-preview.css?v=56" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=56" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=57" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=57" />
   </head>
   <body class="career-app">
     <main class="phone">
@@ -24,11 +24,13 @@
           <p id="club-division">Loading career</p>
         </div>
       </div>
-      <header>
-        <button id="elo" class="metric" aria-label="Elo and recent matches">
-          <small>Elo</small><strong>...</strong></button
-        ><button id="shop" class="metric gold" aria-label="Open player shop">
-          <small>Shop</small><strong>...</strong>
+      <header class="career-metrics" aria-label="Club balances">
+        <button id="shop" class="metric gold" aria-label="Open Daily Store">
+          <small>Gold</small><strong>...</strong>
+        </button>
+        <button id="elo" class="metric" aria-label="Manager Elo and recent matches">
+          <small>Manager Elo</small><strong>...</strong>
+          <progress id="elo-progress" aria-label="Progress to next Elo milestone" hidden></progress>
         </button>
       </header>
       <section id="home">
@@ -100,18 +102,25 @@
             <div id="focus-result" class="last-match" hidden></div>
           </section>
         </div>
-        <button id="squad-main" class="squad-main" data-page="squad">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 3 2 7l3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0Z" /></svg
-          ><span>Squad</span><small id="xi-rating">starting xi</small>
+        <button id="claim-gold" type="button" class="claim-gold" disabled>
+          <span>Claim Gold</span><strong id="pending-gold">0</strong>
         </button>
-        <nav class="shortcuts career-shortcuts" aria-label="Game navigation">
-          <button data-page="league">League</button
-          ><button data-page="packs">
-            Packs <small id="pack-count" hidden>0</small></button
-          ><button data-page="rewards">
-            Rewards <small id="reward-count" hidden>0</small></button
-          ><button data-page="stats">Stats</button>
+        <section class="home-friends" aria-labelledby="home-friends-title">
+          <h2 id="home-friends-title">Friends</h2>
+          <div id="friend-standings" class="ranking-list"></div>
+        </section>
+        <nav class="wave-actions" aria-label="Manage your career">
+          <button id="squad-main" class="career-action" data-page="squad">
+            <span>Manage Game</span><small id="xi-rating">Starting XI</small>
+          </button>
+          <button id="reward-main" data-page="rewards">
+            <span>Rewards &amp; Packs</span><small id="reward-count" hidden></small>
+          </button>
+        </nav>
+        <button class="wide" data-page="leaderboards">Leaderboards</button>
+        <nav class="shortcuts career-shortcuts" aria-label="Club information">
+          <button data-page="league">League</button>
+          <button data-page="stats">Stats</button>
         </nav>
         <button id="career-next" class="career-next" hidden>
           <span></span><small></small></button
@@ -171,6 +180,6 @@
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/career-preview.mjs?v=56"></script>
+    <script type="module" src="./src/career-preview.mjs?v=57"></script>
   </body>
 </html>

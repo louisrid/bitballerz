@@ -1,11 +1,13 @@
+from time import monotonic
 from playwright.sync_api import sync_playwright, expect
 from browser_support import OUT, launch, open_page, preview, screen
 
 
 def create_club(page, url, suffix):
+    started = monotonic()
     page.goto(url)
     screen(page, 'name', '#club-input')
-    page.locator('#club-input').fill(f'Career Test {suffix}')
+    page.locator('#club-input').fill('Career Test ' + suffix.replace('_', ' '))
     page.locator('#continue').click()
     screen(page, 'badge', '#badge-preview')
     page.locator('#continue').click()
@@ -15,25 +17,34 @@ def create_club(page, url, suffix):
     screen(page, 'friends', '#friend-query')
     page.locator('#continue').click()
     screen(page, 'home', '#home-profile')
+    return monotonic() - started
+
+
+def game_api(page, path, action):
+    data = page.evaluate('''async ([path, action]) => {
+      const response = await fetch(path, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(action)
+      });
+      return await response.json();
+    }''', [path, action])
+    assert 'error' not in data, data.get('error')
+    return data
 
 
 def career_api(page, url):
-    data = page.evaluate('''async () => {
-      const response = await fetch('/api/career', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:'{"action":"sync"}'
-      });
-      return await response.json();
-    }''')
-    assert 'error' not in data, data.get('error')
-    return data
+    return game_api(page, '/api/career', {'action': 'sync'})
 
 
 def career_flow(page, url, suffix):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    create_club(page, url, suffix)
+    onset = create_club(page, url, suffix)
     page.goto(url + 'career-preview.html')
     expect(page.locator('#club-name')).to_have_text(f'Career Test {suffix}')
+    assert onset < 60
+    print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
+    if suffix == 'mobile':
+        page.screenshot(path=str(OUT / 'wave2-home-mobile.png'))
     page.locator('#fixture-view').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
     page.locator('[data-tactic=Attacking]').click()
@@ -49,6 +60,9 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
 
     page.locator('[data-page=rewards]').click()
+    page.locator('#claim-daily').click()
+    expect(page.locator('#claim-daily')).to_be_disabled()
+    expect(page.get_by_text('Claimed today')).to_be_visible()
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('.reward-balance strong')).to_have_text('10')
     page.locator('#reward-packs').click()
@@ -97,6 +111,12 @@ def career_flow(page, url, suffix):
     page.request.post(url + 'test/advance')
     page.reload()
     expect(page.locator('#last-result')).to_be_visible(timeout=20000)
+    before = career_api(page, url)
+    assert before['claimableGold'] > 0
+    page.locator('#claim-gold').click()
+    expect(page.locator('#pending-gold')).to_have_text('0')
+    after = career_api(page, url)
+    assert after['gold'] == before['gold'] + before['claimableGold']
     page.locator('[data-page=stats]').click()
     expect(page.locator('.stat-top').first).to_be_visible()
     page.locator('[data-profile]').first.click()
@@ -137,4 +157,31 @@ with preview() as url, sync_playwright() as p:
         second.close()
         context.close()
         print(f'{suffix}: career and second-device restore passed')
+    first, captain = open_page(browser,390,844,True)
+    second, friend = open_page(browser,390,844,True)
+    create_club(captain,url,'rank_a')
+    create_club(friend,url,'rank_b')
+    captain_id = game_api(captain,'/api/club',{'action':'session'})['account']['id']
+    friend_id = game_api(friend,'/api/club',{'action':'session'})['account']['id']
+    game_api(captain,'/api/club',{'action':'friend','op':'request','target':friend_id})
+    game_api(friend,'/api/club',{'action':'friend','op':'accept','target':captain_id})
+    friend.goto(url+'career-preview.html')
+    expect(friend.locator('#friend-standings')).to_contain_text('@career_rank_a')
+    captain.goto(url+'career-preview.html')
+    expect(captain.locator('#friend-standings')).to_contain_text('@career_rank_b')
+    captain.locator('[data-page=leaderboards]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(2)
+    expect(captain.locator('#content .ranking-row.is-you')).to_contain_text('@career_rank_a')
+    captain.locator('[data-board=overall]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(5)
+    assert captain.evaluate('''() => [...document.querySelectorAll('#content .ranking-row')]
+      .map(row=>Number(row.lastElementChild.textContent.replaceAll(',','')))
+      .every((value,index,values)=>index===0||value<=values[index-1])''')
+    game_api(captain,'/api/club',{'action':'friend','op':'block','target':friend_id})
+    captain.locator('[data-board=overall]').click()
+    expect(captain.locator('#content .ranking-row')).to_have_count(4)
+    expect(captain.locator('#content')).not_to_contain_text('@career_rank_b')
+    first.close()
+    second.close()
+    print('Two signed-in accounts: saved friends and overall standings passed')
     browser.close()

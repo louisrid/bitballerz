@@ -205,3 +205,22 @@ The 30-day career model used 48 intensive careers with management after every el
 The first 80,000 gold was attainable in a median of 21.8 hours for savers, with 10th and 90th percentiles of 20.6 and 23.0 hours. The regular group reached it in a median of 24.3 hours, with 10th and 90th percentiles of 22.3 and 25.8 hours. Its median unspent gold at day 30 was 2.13 million under the model policy, which limits management to one paid action in each session. Balances in that policy measure savings under limited spending, independent of the affordability calculations.
 
 The final catalogue audit recorded 189 matches across 92 clubs and 1,656 different players, with every player assigned a legal position. The regression suite passed 65 tests. Chromium covered career and Exhibition at 320, 390 and 1,440 pixels and covered club creation, kit options, account recovery and settings at mobile and desktop widths. A local PostgreSQL integration run also passed the existing migration, saved-player history backfill, match settlement and idempotent reward receipt.
+
+## v0.57 career preview
+
+The new home shows spendable gold, claimable match earnings, Manager Elo, a live match and friends. Manage Game links to the squad, tactics and collection. Rewards & Packs collects daily and career rewards. Leaderboards use saved results and actual accepted friends. Daily Store offers one shared rotation for each UTC day in the career preview.
+
+Settled matches add gold that a manager can claim in one tap. Saved balances carry forward. A daily login pays 150 gold, with a free pack on every seventh claim. The public Elo scale starts at 100 and has one-time milestones at 500, 900, 2,000, 3,500 and 5,689. Historic peaks qualify for missed milestones. Promotion continues to use the season rules described in v0.56. Local database tests covered concurrent gold claims, a background settlement racing a signed-in device, and saved rankings. The background worker reuses the signed-in settlement code and its fixture ledger. Netlify only runs schedules automatically on the published deploy. The protected preview still settles elapsed fixtures on reconnect. A hosted authenticated playthrough is pending.
+
+The regression suite passed 70 tests. Local Chromium covered 320, 390 and 1,440 pixel layouts, restored saved careers in a second session, and exercised friend requests, blocking and standings with two distinct accounts. The catalogue audit again ran 189 genuine fixtures with all 92 clubs and 1,656 players. Provisional player ratings are labelled in profiles. The 480-fixture Mersey benchmark produced 107 Mersey wins, 72 draws and 301 Madrid wins (22.3% / 15.0% / 62.7%). The approved 27% / 8% / 65% distribution remains unmet on this sample. The engine version and the starter assessment used for the v0.56 96.25% loss sample carry forward.
+
+The 90-day model uses the server's actual settlement, rewards, promotion and pack code with match scores sampled from measured engine cohorts. Of 32 regular careers, 20 reached League One within one day of League Two, 28 within two days and 31 within four. Of 20 saving careers, 7 reached it within one day, 13 within two and 17 within four. The first 80,000 gold towards a Diamond took a median of 24.15 hours for regular managers (10th to 90th percentile 22.05 to 25.43) and 21.67 hours for savers (20.42 to 23.00). This measure includes match earnings available to claim. All 24 untouched careers stayed in the starter division. None of the regular cohort reached 5,689 Elo during the 90-day run.
+
+| Day from club creation | Regular median recruits | Regular median XI OVR | Regular ever in Premier League |
+| ---: | ---: | ---: | ---: |
+| 1 | 51 | 74 | 0 / 32 |
+| 3 | 84 | 78 | 0 / 32 |
+| 7 | 147.5 | 82 | 2 / 32 |
+| 14 | 238.5 | 84 | 19 / 32 |
+| 30 | 321.5 | 86 | 29 / 32 |
+| 90 | 349 | 87 | 32 / 32 |

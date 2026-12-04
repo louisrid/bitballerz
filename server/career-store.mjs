@@ -1,6 +1,17 @@
 // Atomic per-account PostgreSQL transactions; immutable fixture and command ledgers.
 export function postgresCareerStore(pool){
- return {async transact(accountId,initialise,operation){
+ return {
+ async ratings(ids){
+  if(!ids.length)return new Map();
+  const result=await pool.query("SELECT account_id, (state->>'eloMilli')::bigint AS rating FROM bb_career WHERE account_id=ANY($1::text[])",[ids]);
+  return new Map(result.rows.map(row=>[row.account_id,Number(row.rating)]));
+ },
+ async dueAccounts(beforeSlot,limit){
+  const result=await pool.query(`SELECT account_id FROM bb_career
+    WHERE (state->>'lastSettledSlot')::bigint < $1 ORDER BY updated_at,account_id LIMIT $2`,[beforeSlot,limit]);
+  return result.rows.map(row=>row.account_id);
+ },
+ async transact(accountId,initialise,operation){
   const client=await pool.connect();
   try{
    await client.query('BEGIN');
@@ -13,6 +24,11 @@ export function postgresCareerStore(pool){
     const row=await client.query('SELECT state FROM bb_career WHERE account_id=$1 FOR UPDATE',[accountId]);state=row.rows[0].state;
    }
    const tx={
+    async historicPeak(){
+     const result=await client.query(`SELECT max(greatest((record->>'eloBeforeMilli')::bigint,
+        (record->>'eloAfterMilli')::bigint)) AS rating FROM bb_career_fixture WHERE account_id=$1`,[accountId]);
+     return Number(result.rows[0]?.rating??0);
+    },
     async recentPlayerFixtures(){
      const result=await client.query(`SELECT slot::integer, record->>'opponent' AS opponent, record->'score' AS score,
         record #> '{performance,players}' AS players,

@@ -8,6 +8,8 @@ export class MemoryStore {
 // Test-only serialized repository mirrors the production transaction contract.
 export class MemoryCareerStore{
  constructor(){this.data=new Map();this.chain=Promise.resolve()}
+ async ratings(ids){return new Map(ids.filter(id=>this.data.has(id)).map(id=>[id,this.data.get(id).state.eloMilli]));}
+ async dueAccounts(cutoff,limit){return [...this.data].filter(([,value])=>value.state.lastSettledSlot<cutoff).slice(0,limit).map(([id])=>id);}
  async transact(id,init,op){const prev=this.chain;let release;this.chain=new Promise(r=>release=r);await prev;try{
   const value=structuredClone(this.data.get(id)||{state:init(),fixtures:[],receipts:{}});const tx={receipt:async n=>value.receipts[n]||null,addReceipt:async(n,action,receipt)=>{assert(!value.receipts[n]);value.receipts[n]={action,receipt};},addFixture:async record=>{assert(!value.fixtures.some(x=>x.slot===record.slot));value.fixtures.push(record);}};
   const result=await op(value.state,tx);this.data.set(id,value);return structuredClone(result);

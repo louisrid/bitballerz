@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=56';
-import {LABELS} from './labels.mjs?v=56';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=57';
+import {LABELS} from './labels.mjs?v=57';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -332,7 +332,14 @@ function renderHome() {
     return;
   }
   const preview=/^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/.test(location.hostname);
-  if(preview&&!new URLSearchParams(location.search).has('club')){location.replace('./career-preview.html');return;}
+  const params=new URLSearchParams(location.search);
+  if(preview&&params.get('view')==='friends'){
+    params.delete('view');
+    history.replaceState(null,'',location.pathname+'?'+params);
+    openFriends();
+    return;
+  }
+  if(preview&&!params.has('club')){location.replace('./career-preview.html');return;}
   const incoming = friends.filter(friend => friend.status === 'pending' && friend.to === account.id).length;
   const careerLink = preview
     ? '<a class="primary paper play-career" href="./career-preview.html">Play career</a>' : '';

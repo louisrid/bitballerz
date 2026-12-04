@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { createHandler } from '../server/account.mjs';
+import { createHandler,readCareerIdentity } from '../server/account.mjs';
 import { createCareerHandler } from '../server/career-handler.mjs';
 import { RULES } from '../server/career.mjs';
 import { MemoryStore, MemoryCareerStore } from './store.mjs';
@@ -11,8 +11,9 @@ import { MemoryStore, MemoryCareerStore } from './store.mjs';
 const root = path.resolve('dist');
 const ip = '127.0.0.1';
 const db = new MemoryCareerStore();
+const accounts = new MemoryStore();
 const account = createHandler({
-  store: new MemoryStore(),
+  store: accounts,
   ownerClaimHash: createHash('sha256').update('local-preview-owner').digest('hex'),
   rateSecret: 'local-preview-rate'
 });
@@ -20,14 +21,7 @@ const catalogue = JSON.parse(gunzipSync(await readFile('src/vendor/match-sim/cat
 let offset = 0;
 const career = createCareerHandler({
   store: db, catalogue, clock: () => Date.now()+offset,
-  async authenticate(req) {
-    const res = await account(new Request(new URL('/api/club', req.url), {
-      method: 'POST',
-      headers: { 'Content-Type':'application/json', Origin:new URL(req.url).origin, Cookie:req.headers.get('cookie')||'' },
-      body: '{"action":"session"}'
-    }), { ip });
-    return (await res.json()).account;
-  }
+  authenticate:(request,context,options)=>readCareerIdentity(accounts,request,options)
 });
 const mime = {
   '.html':'text/html;charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',

@@ -1,0 +1,43 @@
+import { settleDue, RULES } from './career.mjs';
+import { restorePlayerHistory } from './journey.mjs';
+import { initialiseWaveRewards } from './wave-rewards.mjs';
+
+export async function restoreCareerHistory(state,tx){
+  if (state.peakEloMilli === undefined && tx.historicPeak) {
+    initialiseWaveRewards(state,await tx.historicPeak());
+  }
+  if (state.performance && !state.performance.historyVersion && tx.recentPlayerFixtures) {
+    restorePlayerHistory(state,await tx.recentPlayerFixtures());
+  }
+}
+
+export async function settleCareer(state,tx,account,catalogue,now,options){
+  const records=settleDue(state,account,catalogue,now,options);
+  for(const record of records)await tx.addFixture(record);
+  return records.length;
+}
+
+export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.now,budgetMs=18000,accountLimit=48,simulate}){
+  const now=clock(), cutoff=Math.floor(now/RULES.slotMs)-1;
+  const due=await store.dueAccounts(cutoff,accountLimit);
+  const start=performance.now();
+  let careers=0,fixtures=0,failures=0;
+  for(const id of due){
+    if(performance.now()-start>=budgetMs)break;
+    const account=accounts.get(id);
+    if(!account)continue;
+    try{
+      fixtures+=await store.transact(id,()=>{throw Error('Scheduled career disappeared.');},async(state,tx)=>{
+        await restoreCareerHistory(state,tx);
+        return settleCareer(state,tx,account,catalogue,now,{
+          limit:8,budgetMs:Math.max(1,Math.min(3500,budgetMs-(performance.now()-start))),simulate
+        });
+      });
+      careers++;
+    }catch(error){
+      failures++;
+      console.error('Offline settlement failed',error.name);
+    }
+  }
+  return {careers,fixtures,failures,selected:due.length};
+}

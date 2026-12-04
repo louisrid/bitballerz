@@ -15,8 +15,8 @@ export function makePreview(catalogue, homeId, now=Date.now()) {
  if(fixture.teams[0].code===fixture.teams[1].code)fixture.teams[1].code=fixture.teams[1].code.slice(0,2)+(fixture.teams[1].code.endsWith('A')?'B':'A');
  return {fixture,home,away,kickoffMs:slot*SCHEDULE.slotMs};
 }
-export function shopPreview(catalogue, now=Date.now()) {
- const slot=Math.floor(now/600000); const players=catalogue.clubs.flatMap(c=>c.players);
+export function shopPreview(catalogue, now=Date.now(), rotationMs=600000) {
+ const slot=Math.floor(now/rotationMs); const players=catalogue.clubs.flatMap(c=>c.players);
  const sorted=(rarity,count,min=1,max=100)=>players.filter(p=>p.rarity.toLowerCase()===rarity&&p.ovr>=min&&p.ovr<=max).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).slice(0,count).map(x=>x.p);
  return [...sorted('diamond',1,88,88),...sorted('diamond',1,89),...sorted('legendary',3),...sorted('rare',6)];
 }

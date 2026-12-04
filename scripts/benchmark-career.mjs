@@ -7,7 +7,10 @@ import { applyCommand, createFixture, DIVISIONS, careerDivision, newCareer, pend
 import { MATCHES_PER_STAGE, STAGES } from '../server/journey.mjs';
 import { PROMOTION_BANDS } from '../server/seasons.mjs';
 import { packOffer } from '../server/pack-balance.mjs';
+import { createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeFixture } from '../src/vendor/match-sim/catalogue/adapter.mjs';
+import { managerElo } from '../src/manager-elo.mjs';
+import { dailyLoginOffer } from '../server/wave-rewards.mjs';
 import { managerRecipe, TACTIC_MODES } from '../src/manager-tactics.mjs';
 import { bestLineup, fitsRole } from '../src/squad-tools.mjs';
 
@@ -40,6 +43,10 @@ const upperProfiles = [
 const upperSplit = [71,76,80,84];
 
 function measureCareer(seed, mode, cap) {
+  if (mode === 'reference') {
+    const slot=start/slotMs+seed;
+    return {slot,score:simulateToResult(createScheduledMatch({slot})).score};
+  }
   const account = accountFor(seed);
   const rng = seededRng(seed);
   const scoreRng = seededRng(seed ^ 0x15a10ab);
@@ -76,6 +83,9 @@ function measureCareer(seed, mode, cap) {
   }
 
   function manageSquad(tier) {
+    if(state.claimableGold)command('claim-gold',{expectedRevision:state.goldClaimRevision});
+    const login=dailyLoginOffer(state,now);
+    if(!login.claimed)command('claim-daily',{day:login.day});
     for (const reward of state.rewards) {
       if (!reward.claimed) command('claim-reward', { rewardId: reward.id });
     }
@@ -186,7 +196,7 @@ function measureCareer(seed, mode, cap) {
     const useEngine = mode === 'real' || mode === 'real-season';
     const [record] = settleDue(state, account, catalogue, now, useEngine ? {} : { simulate: estimatedResult });
     if (record.seasonDecision) seasons.push(record.seasonDecision);
-    if (state.gold >= FIRST_DIAMOND_PRICE && firstDiamondAffordable === null) firstDiamondAffordable = (now-createdAt)/3600000;
+    if (state.gold + state.claimableGold >= FIRST_DIAMOND_PRICE && firstDiamondAffordable === null) firstDiamondAffordable = (now-createdAt)/3600000;
     const results = byTier[DIVISIONS.findIndex(value => value.name === record.divisionBefore)];
     results.matches++;
     results.wins += Number(record.outcome === 'won');
@@ -203,9 +213,9 @@ function measureCareer(seed, mode, cap) {
     if (mode === 'real' && firstLeagueTwo) break;
     const inSession = next < 3 || mode !== 'regular' || state.season?.played % 120 === 0;
     if (inSession && mode !== 'passive' && !(mode === 'offline' && next >= 3)) manageSquad(next);
-    if ([480,1440,3360,6720,14400].includes(i+1)) checkpoints.push({
+    if ([480,1440,3360,6720,14400,43200].includes(i+1)) checkpoints.push({
       day: (i+1)/480, tier, frontier, gold:state.gold, inventory:state.ownedIds.length, ovr:best.ovr,
-      elo:state.eloMilli/1000, packSpend, won:state.stats.won, drawn:state.stats.drawn, lost:state.stats.lost
+      elo:managerElo(state.eloMilli), claimableGold:state.claimableGold, packSpend, won:state.stats.won, drawn:state.stats.drawn, lost:state.stats.lost
     });
   }
   return { seed, welcomeOvr, firstLeagueTwo, tiers, byTier, finish: tier, tally: state.stats,
@@ -215,8 +225,8 @@ function measureCareer(seed, mode, cap) {
 if (isMainThread) {
   const [mode = 'real', countArg = '32', offsetArg = '1', capArg = ['economy','passive','offline','saver','collector','regular'].includes(mode) ? '14400' : mode === 'untouched' ? '1' : mode === 'real-season' ? '570' : '60'] = process.argv.slice(2);
   const [count, offset, cap] = [countArg, offsetArg, capArg].map(Number);
-  if (!['real', 'real-season', 'untouched', 'profiles', 'tactics', 'economy', 'passive', 'offline', 'saver', 'collector', 'regular'].includes(mode) || ![count, offset, cap].every(Number.isSafeInteger) || count < 1 || cap < 1) {
-    throw Error('Usage: node scripts/benchmark-career.mjs real|real-season|untouched|profiles|tactics|economy|passive|offline|saver|collector|regular [count] [seed offset] [fixture limit]');
+  if (!['real', 'real-season', 'untouched', 'profiles', 'tactics', 'reference', 'economy', 'passive', 'offline', 'saver', 'collector', 'regular'].includes(mode) || ![count, offset, cap].every(Number.isSafeInteger) || count < 1 || cap < 1) {
+    throw Error('Usage: node scripts/benchmark-career.mjs real|real-season|untouched|profiles|tactics|reference|economy|passive|offline|saver|collector|regular [count] [seed offset] [fixture limit]');
   }
   const concurrency = Math.min(availableParallelism(), count, Number(process.env.BITBALLERZ_WORKERS || 9));
   const results = [];

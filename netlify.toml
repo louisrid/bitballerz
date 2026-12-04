@@ -6,6 +6,8 @@
   NODE_VERSION = "22"
 [functions.career]
   included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz"]
+[functions.offline-careers]
+  included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz"]
 [[headers]]
   for = "/sw.js"
   [headers.values]

@@ -117,3 +117,30 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
   });return response(out.body,out.status||200,out.token,out.clear);
  }catch(err){if(!err.status)console.error('BitBallerz account service:',err.name,err.message);return response({error:err.status?err.message:'The club service is unavailable. Try again.',...(err.extra||{})},err.status||503)}
 }}
+
+export async function readCareerIdentity(store,request,{now=Date.now(),includeDirectory=false}={}){
+ const world=(await store.getWithMetadata('world',{type:'json',consistency:'strong'}))?.data;
+ if(!world)return null;
+ if(world.schema!==1)fail(503,'Account service needs an update.');
+ const account=findAccount(world,getToken(request),now);
+ if(account?.step!==4)return null;
+ const peers=links(world,account)
+  .filter(link=>link.status==='accepted'&&link.player&&world.accounts[link.player.id]?.step===4)
+  .map(link=>world.accounts[link.player.id])
+  .filter(peer=>!blocked(world,account,peer));
+ const identity=entry=>({id:entry.id,club:entry.club,username:entry.username});
+ return {
+  account:{...publicAccount(account),complete:true},
+  friends:[account,...peers].map(identity),
+  ...(includeDirectory?{directory:Object.values(world.accounts)
+   .filter(entry=>entry.step===4&&!blocked(world,account,entry)).map(identity)}:{})
+ };
+}
+
+export async function readActiveClubs(store){
+ const world=(await store.getWithMetadata('world',{type:'json',consistency:'strong'}))?.data;
+ if(!world)return new Map();
+ if(world.schema!==1)fail(503,'Account service needs an update.');
+ return new Map(Object.values(world.accounts).filter(account=>account.step===4)
+  .map(account=>[account.id,publicAccount(account)]));
+}
