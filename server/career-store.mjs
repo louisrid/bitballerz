@@ -6,10 +6,19 @@ export function postgresCareerStore(pool){
   const result=await pool.query("SELECT account_id, (state->>'eloMilli')::bigint AS rating FROM bb_career WHERE account_id=ANY($1::text[])",[ids]);
   return new Map(result.rows.map(row=>[row.account_id,Number(row.rating)]));
  },
- async dueAccounts(beforeSlot,limit){
+ async dueAccounts(beforeSlot,limit,accountIds){
+  if(!accountIds.length)return [];
   const result=await pool.query(`SELECT account_id FROM bb_career
-    WHERE (state->>'lastSettledSlot')::bigint < $1 ORDER BY updated_at,account_id LIMIT $2`,[beforeSlot,limit]);
+    WHERE (state->>'lastSettledSlot')::bigint < $1 AND account_id=ANY($3::text[])
+    ORDER BY updated_at,account_id LIMIT $2`,[beforeSlot,limit,accountIds]);
   return result.rows.map(row=>row.account_id);
+ },
+ async markOfflinePreview(sourceSite){
+  await pool.query('INSERT INTO bb_offline_preview(source_site) VALUES ($1) ON CONFLICT DO NOTHING',[sourceSite]);
+ },
+ async isOfflinePreview(sourceSite){
+  const result=await pool.query('SELECT 1 FROM bb_offline_preview WHERE source_site=$1',[sourceSite]);
+  return result.rows.length>0;
  },
  async transact(accountId,initialise,operation){
   const client=await pool.connect();

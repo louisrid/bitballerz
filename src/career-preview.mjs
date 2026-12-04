@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=58';
+import {renderBadge,validBadge} from './badges.mjs?v=59';
 import {createCareerMatch} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=58';
+import {mountMatchFocus} from './match-focus.mjs?v=59';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -81,6 +81,18 @@ if(res.status===401)$('club-settings').textContent='Create or restore club';thro
 }
 function sync(){return call({action:'sync'})}
 function command(action,payload={}){if(busy||!state||(state.pendingMatches&&action!=='claim-gold'))return;if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
+function confirmPurchase(title, price, action){
+ const dialog=$('career-confirm');
+ if(dialog.open)return Promise.resolve(false);
+ $('confirm-title').textContent=title;
+ $('confirm-price').textContent=`${number(price)} gold`;
+ $('confirm-action').textContent=action;
+ dialog.returnValue='cancel';
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});
+  dialog.showModal();
+ });
+}
 function showPromotion(p){const dialog=$('promotion-splash'),key=`bb.promotion.${state.account.id}`;try{if(localStorage.getItem(key)===p.id)return;}catch{}if(dialog.open)return;matchFocus?.close();const reward=state.rewards.find(r=>r.id===p.rewardId&&!r.claimed);$('promotion-league').textContent=p.to;$('promotion-bonus').textContent=reward?`${number(reward.gold)} gold + ${reward.packs} ${reward.packs===1?'pack':'packs'} ready to claim`:'';$('promotion-rewards').hidden=!reward;dialog.dataset.promotion=p.id;dialog.showModal();}
 function dismissPromotion(go){const dialog=$('promotion-splash');try{localStorage.setItem(`bb.promotion.${state.account.id}`,dialog.dataset.promotion);}catch{}if(dialog.open)dialog.close();if(go)changePage('rewards');}
 $('promotion-rewards').onclick=()=>dismissPromotion(true);$('promotion-close').onclick=()=>dismissPromotion(false);$('promotion-splash').addEventListener('cancel',event=>{event.preventDefault();dismissPromotion(false);});
@@ -184,9 +196,11 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>car
  if(page==='elo'){root.innerHTML=`<h2>${elo(state.manager?.points??state.elo)} elo</h2><p class="dim">${e(state.division)}</p><div class="career-grid">${[['played',state.stats.played],['won',state.stats.won],['drawn',state.stats.drawn],['lost',state.stats.lost]].map(([n,v])=>`<div><strong>${number(v)}</strong>${n}</div>`).join('')}</div><h2 class="career-heading">recent matches</h2><div class="list">${state.recent.map(r=>`<div class="career-item"><span>${e(r.opponent)}<small>${eloDelta(r.eloBeforeMilli,r.eloAfterMilli)} Elo · +${r.gold} gold</small></span><strong class="career-result-${r.outcome==='won'?'win':r.outcome==='lost'?'lost':'draw'}">${r.score.join(' : ')}</strong></div>`).join('')||'<p class="dim">No completed matches yet.</p>'}</div>`;return;}
  if(page==='shop'){
   root.innerHTML=`<h2>Daily Store</h2><p class="career-price">${number(state.gold)} gold</p><div class="list">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action"${owned.has(p.id)||state.gold<p.price||!canChange()?' disabled':''} aria-label="Buy ${e(p.name)}">${owned.has(p.id)?'Owned':number(p.price)}</button>`)).join('')}</div>`;
-  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{
+   if(!canChange())return;
    const p=state.shop.players.find(x=>x.id===b.dataset.buy);
-   if(confirm(`Buy ${p.name} for ${number(p.price)} gold?`))command('buy-player',{playerId:p.id,shopSlot:state.shop.slot,expectedPrice:p.price});
+   const shopSlot=state.shop.slot;
+   if(await confirmPurchase(p.name,p.price,'Buy player'))command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price});
   });return;
  }
  if(page==='rewards'){renderRewards(disabled);return;}
@@ -207,9 +221,11 @@ function renderPacks(){
   ${last?`<h2 class="career-heading">New players</h2><div class="list pack-reveal">${last.map(p=>playerButton(p)).join('')}</div>${gain}<button class="wide" id="pack-squad">Squad</button>`:''}`;
  $('pack-odds').ontoggle=event=>{if(event.target.isConnected)oddsOpen=event.target.open;};
  if($('pack-focus'))$('pack-focus').onchange=event=>{packFocus=event.target.value;};
- $('open-pack').onclick=()=>{
-  if(pack.free||confirm(`Open pack for ${number(pack.price)} gold?`)){
-   command('open-pack',{packKey:pack.key,expectedPrice:pack.price,focus:pack.focusAllowed?packFocus:'auto'});
+ $('open-pack').onclick=async()=>{
+  if(!canChange())return;
+  const quote={packKey:pack.key,expectedPrice:pack.price,focus:pack.focusAllowed?packFocus:'auto'};
+  if(pack.free||await confirmPurchase(pack.name,pack.price,'Open pack')){
+   command('open-pack',quote);
   }
  };
  if($('pack-squad'))$('pack-squad').onclick=()=>changePage('squad');
@@ -412,7 +428,7 @@ function updateCollection(){
 let detailSecond=-1,lastPaint=0;
 function tick(){if(document.hidden){frameId=0;return;}try{
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;paintCharacter(lastState.possession.team??lastState.possession.lastTeam??0);if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
- if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
+ if(state&&!busy&&!pendingCommand&&!$('career-confirm').open&&now>=nextSync)sync();
  }catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
 root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');

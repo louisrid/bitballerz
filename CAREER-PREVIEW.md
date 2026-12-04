@@ -256,3 +256,20 @@ The 90-day forecast uses measured V38 match cohorts and the actual server's seas
 Among regular managers, 60 reached the Championship by day 21, 62 reached the Premier League by day 60 and all 64 reached it by day 90. Savers who skipped paid recruitment after League Two reached the Championship in a median of 16.6 days. All 24 remained there through day 90. The first 80,000 gold took a median of 24.15 hours for regular players and 21.60 hours for savers, including earnings available to claim. The regular cohort's median collection grew from 69 signings on day 1 to 476.5 on day 90. The median unspent balance reached 7.62 million gold on day 90 under the modelled spending policy. None of the regular managers reached God Tier.
 
 A separate 960-fixture genuine V38 benchmark produced 241 Mersey wins, 118 draws and 601 Madrid wins (25.1% / 12.3% / 62.6%). Draws remain above the 8% benchmark target. The engine used the established reference teams, automatic tactics and scheduled build settings.
+
+## v0.59 offline worker and black theme
+
+The badge gallery, account prompts and purchase confirmations use black backgrounds. Paid packs and Daily Store purchases show a confirmation with the quoted price. Cancelling spends nothing. The server checks the original quote again when the purchase is confirmed. Loading this release uses a new versioned cache.
+
+The worker processes due 180-second fixtures using the real match engine and the same transactional ledger as signed-in settlement. The database filters out careers without an active source account before applying the worker's batch limit. Retries and overlapping browser syncs cannot repeat a settled fixture or its earnings.
+
+The protected Deploy Preview still supports Netlify's manual invocation and catch-up on reconnect. An independent private Netlify project can publish the worker alone and invoke it every three minutes. The worker build publishes no game interface. The original bitballerz production site cannot activate it. Netlify's scheduled functions run automatically on published deploys. [Netlify scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/)
+
+In a local PostgreSQL test, the worker settled 480 genuine fixtures with an accelerated clock and no browser sessions. The ledger had 480 consecutive slots and zero duplicates. The 10,160 gold in the ledger matched the claimable balance exactly. All 73 automated tests passed, and local Chromium and WebKit exercised the themed shop and pack confirmations. Netlify team access and a deployed worker are still required for the hosted timing check.
+
+### Connect the private scheduler
+
+1. Connect the team-protected `bitballerz-offline-worker` Netlify project to `louisrid/bitballerz` on `v44-match-preview`. Its `BITBALLERZ_OFFLINE_WORKER_SITE` setting identifies the worker project for builds and functions. Keep the main game's production deploy unchanged.
+2. The first authenticated preview career sync or a manual run of the preview function registers the preview database in `bb_offline_preview`. The worker refuses a database without the marker for the source project. Store the connection string for that preview branch as `BITBALLERZ_OFFLINE_DATABASE_URL` in the private worker's Functions secrets. The worker role needs to read the marker and career tables, update career state, and insert fixture records.
+3. Configure `BITBALLERZ_OFFLINE_BLOBS_TOKEN` as a Functions secret on the private worker using authorised access to the source project's preview Blobs. The worker uses that store to resolve club names and kit settings. Credentials belong in the project's secret settings.
+4. Deploy the private worker. Confirm successive scheduled runs in the worker's function logs while both player sessions are closed. Confirm that ledger slots are consecutive and that reconnecting only collects already settled results. Native preview protection stays in place. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)

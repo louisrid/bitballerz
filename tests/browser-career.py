@@ -131,6 +131,42 @@ def career_flow(page, url, suffix):
     return state
 
 
+def purchase_flow(page, url):
+    assert page.evaluate("fetch('/test/fund-store',{method:'POST'}).then(response=>response.status)") == 204
+    page.reload()
+    expect(page.locator('#shop strong')).to_have_text('100,000')
+    opening = career_api(page, url)
+    diamond = opening['shop']['players'][0]
+    page.locator('#shop').click()
+    buy = page.locator('[data-buy]').first
+    buy.click()
+    dialog = page.locator('#career-confirm')
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
+    expect(dialog.locator('#confirm-title')).to_have_text(diamond['name'])
+    expect(dialog.locator('#confirm-price')).to_have_text(f"{diamond['price']:,} gold")
+    dialog.get_by_role('button', name='Cancel').click()
+    expect(dialog).not_to_be_visible()
+    assert career_api(page, url)['gold'] == 100000
+    buy.click()
+    dialog.get_by_role('button', name='Buy player').click()
+    expect(buy).to_have_text('Owned')
+    bought = career_api(page, url)
+    assert bought['gold'] == 100000 - diamond['price']
+    assert any(player['id'] == diamond['id'] for player in bought['inventory'])
+    page.locator('#back').click()
+    page.locator('[data-page=rewards]').click()
+    page.locator('#reward-packs').click()
+    page.locator('#open-pack').click()
+    expect(dialog).to_be_visible()
+    page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
+    dialog.get_by_role('button', name='Open pack').click()
+    expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
+    after = career_api(page, url)
+    assert after['gold'] == bought['gold'] - bought['pack']['price']
+    assert len(after['inventory']) == len(bought['inventory']) + 3
+
+
 with preview() as url, sync_playwright() as p:
     browser = launch(p)
     for suffix, width, height in [('small',320,568), ('mobile',390,844), ('desktop',1440,900)]:
@@ -181,7 +217,8 @@ with preview() as url, sync_playwright() as p:
     captain.locator('[data-board=overall]').click()
     expect(captain.locator('#content .ranking-row')).to_have_count(4)
     expect(captain.locator('#content')).not_to_contain_text('@career_rank_b')
+    purchase_flow(captain,url)
     first.close()
     second.close()
-    print('Two signed-in accounts: saved friends and overall standings passed')
+    print('Two signed-in accounts: standings and themed purchases passed')
     browser.close()

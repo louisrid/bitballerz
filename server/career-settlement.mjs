@@ -19,8 +19,8 @@ export async function settleCareer(state,tx,account,catalogue,now,options){
 
 export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.now,budgetMs=18000,accountLimit=48,simulate}){
   const now=clock(), cutoff=Math.floor(now/RULES.slotMs)-1;
-  const due=await store.dueAccounts(cutoff,accountLimit);
   const start=performance.now();
+  const due=await store.dueAccounts(cutoff,accountLimit,[...accounts.keys()]);
   let careers=0,fixtures=0,failures=0;
   for(const id of due){
     if(performance.now()-start>=budgetMs)break;

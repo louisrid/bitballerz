@@ -53,6 +53,13 @@ async function respond(req, res) {
       res.writeHead(204).end();
       return;
     }
+    if (url.pathname === '/test/fund-store' && req.method === 'POST') {
+      const identity=await readCareerIdentity(accounts,new Request(url,{headers:req.headers}));
+      if (!identity) return res.writeHead(401).end();
+      await db.transact(identity.account.id,()=>{throw Error('Create the career first.');},state=>{state.gold=100000;});
+      res.writeHead(204).end();
+      return;
+    }
     const file = path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
     if (!file.startsWith(root+'/')) {
       res.writeHead(403).end();

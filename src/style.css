@@ -470,7 +470,8 @@ input[aria-invalid="true"] { border-style: dashed; }
 .identity .club { font-size: clamp(20px, 6.2cqw, 30px); overflow-wrap: anywhere; text-wrap: balance; }
 .identity .handle { font-size: 16px; overflow-wrap: anywhere; }
 .kits { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; text-align: center; }
-.player, .notice, #game-dialog { background: #fff; border: var(--border); border-radius: var(--radius); }
+.player { background: #fff; border: var(--border); border-radius: var(--radius); }
+.notice, #game-dialog { --ink: #fff; background: #000; border: 2px solid #fff; border-radius: var(--radius); }
 .player-list { display: grid; width: 100%; gap: 7px; }
 .player-list:empty { display: none; }
 .player { display: grid; grid-template-columns: 43px minmax(0, 1fr); align-items: center; gap: 7px; padding: 8px; }
@@ -508,9 +509,8 @@ input[aria-invalid="true"] { border-style: dashed; }
   margin: 0;
   padding: 15px;
   overflow: auto;
-  box-shadow: 0 0 0 2px #fff;
 }
-#game-dialog::backdrop { background: transparent; }
+#game-dialog::backdrop { background: rgb(0 0 0 / .75); }
 #game-dialog form { display: grid; gap: 13px; }
 #game-dialog h2 { font-size: 22px; overflow-wrap: anywhere; }
 #game-dialog .secondary { flex-basis: min(95px, 30%); }

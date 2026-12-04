@@ -12,6 +12,7 @@ import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
 import {createScheduledMatch,advanceScheduledPlayback,readState} from '../src/vendor/match-sim/integration/index.mjs';
+import {isGamePreview,isPublishedWorker,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
 const path=new URL('../src/vendor/match-sim/catalogue/catalogue.json',import.meta.url);
 const catalogue=JSON.parse(existsSync(path)?readFileSync(path,'utf8'):gunzipSync(readFileSync(new URL(path.href+'.gz'))).toString('utf8'));
 const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Test Club',abbreviation:'TST',complete:true};
@@ -328,4 +329,35 @@ test('scheduled worker and normal sync settle the same genuine offline fixture e
  assert.equal(saved.state.stats.played,1);
  assert.deepEqual(saved.fixtures[0].score,simulateFixture(active).score);
  assert.equal(saved.state.claimableGold,saved.fixtures[0].gold);
+});
+
+test('offline deployment accepts only the original preview or a distinct published worker',()=>{
+ const workerSite='66d49b35-dd05-47e4-8730-edf30ba43779';
+ const deploy=(id,context,published=true)=>({site:{id},deploy:{context,published}});
+ assert(isGamePreview(deploy(PREVIEW_SITE,'deploy-preview',false)));
+ assert(!isGamePreview(deploy(workerSite,'deploy-preview',false)));
+ assert(!isGamePreview(deploy(PREVIEW_SITE,'production')));
+ assert(!isPublishedWorker(deploy(PREVIEW_SITE,'production'),PREVIEW_SITE));
+ assert(!isPublishedWorker(deploy(workerSite,'production',false),workerSite));
+ assert(!isPublishedWorker(deploy(workerSite,'deploy-preview'),workerSite));
+ assert(isPublishedWorker(deploy(workerSite,'production'),workerSite));
+});
+
+test('all 480 scheduled slots settle with no browser or orphaned-account starvation',async()=>{
+ const store=new MemoryCareerStore();
+ const initial=newCareer(account,catalogue,start);
+ await store.transact(other.id,()=>newCareer(other,catalogue,start-60*ms),()=>{});
+ await store.transact(account.id,()=>initial,()=>{});
+ const accounts=new Map([[account.id,account]]);
+ for(let slot=1;slot<=480;slot++){
+  const result=await settleOfflineCareers({store,accounts,catalogue,clock:()=>start+slot*ms,accountLimit:1,simulate:win});
+  assert.equal(result.fixtures,1);
+  assert.equal(result.failures,0);
+ }
+ const saved=store.data.get(account.id);
+ assert.deepEqual(saved.fixtures.map(f=>f.slot),Array.from({length:480},(_,index)=>initial.active.slot+index));
+ assert.equal(saved.state.claimableGold,48000);
+ assert.equal(store.data.get(other.id).fixtures.length,0);
+ const retry=await settleOfflineCareers({store,accounts,catalogue,clock:()=>start+480*ms,simulate:win});
+ assert.equal(retry.fixtures,0);
 });

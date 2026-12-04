@@ -54,6 +54,15 @@
 .stat-list { gap: 8px; margin-top: 10px; }
 .stat-list button { text-align: center; border-width: 2px; }
 #promotion-splash { background: #000; color: #fff; border: 2px solid #ffd43b; border-radius: 16px; padding: 0; width: calc(100% - 24px); max-width: 420px; max-height: 95dvh; text-align: center; font-family: inherit; overflow: auto; }
+#career-confirm {
+  width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  overflow: auto; padding: 20px; color: #fff; background: #000; border: 2px solid #fff; border-radius: 14px;
+}
+#career-confirm::backdrop { background: rgb(0 0 0 / .75); }
+#career-confirm form { display: grid; gap: 14px; }
+#confirm-price { color: #ffd43b; font-size: 24px; font-weight: 800; }
+.confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.confirm-actions button { overflow-wrap: anywhere; }
 #promotion-splash::backdrop { background: rgba(0,0,0,.82); }
 .promotion-panel { padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .promotion-kicker { font-size: 20px; color: #ffd43b; }

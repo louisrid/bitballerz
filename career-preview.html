@@ -8,8 +8,8 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
-    <link rel="stylesheet" href="./src/match-preview.css?v=58" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=58" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=59" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=59" />
   </head>
   <body class="career-app">
     <main class="phone">
@@ -147,6 +147,16 @@
       <div role="status" id="error" hidden></div>
       <div id="career-notice" role="status" aria-live="polite" hidden></div>
       <button id="retry" class="wide" hidden>Retry</button>
+      <dialog id="career-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-price">
+        <form method="dialog">
+          <h2 id="confirm-title"></h2>
+          <p id="confirm-price"></p>
+          <div class="confirm-actions">
+            <button type="submit" value="cancel" autofocus>Cancel</button>
+            <button type="submit" id="confirm-action" class="career-action" value="confirm"></button>
+          </div>
+        </form>
+      </dialog>
       <dialog id="promotion-splash" aria-labelledby="promotion-heading">
         <div class="promotion-panel">
           <div class="promotion-cup" aria-hidden="true">
@@ -180,6 +190,6 @@
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/career-preview.mjs?v=58"></script>
+    <script type="module" src="./src/career-preview.mjs?v=59"></script>
   </body>
 </html>

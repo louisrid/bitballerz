@@ -87,6 +87,12 @@ def club_pages(page, url, size):
     page.locator('#generate-code').click()
     code = page.locator('#recovery-value').text_content()
     assert code.startswith('BB-')
+    page.locator('#generate-code').click()
+    dialog = page.locator('#game-dialog')
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
+    dialog.get_by_role('button', name='Cancel').click()
+    expect(page.locator('#recovery-value')).to_have_text(code)
     page.locator('#copy-code').click()
     expect(page.locator('#notice')).to_contain_text('Recovery code copied')
     assert_type(page.locator('#notice'))
@@ -95,6 +101,9 @@ def club_pages(page, url, size):
     expect(page).to_have_title('bitballerz badge gallery')
     assert page.locator('article').count() == 87
     assert page.locator('.size-row svg').count() == 120
+    expect(page.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
+    expect(page.locator('article span').first).to_have_css('color', 'rgb(255, 255, 255)')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert_type(page.locator('h1'))
     page.screenshot(path=str(OUT / f'{size}-gallery.png'))
     page.goto(url)

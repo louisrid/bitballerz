@@ -1,0 +1,16 @@
+export const PREVIEW_HOST=/^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/;
+export const PREVIEW_SITE='841c5d79-ba2f-40cc-b6c7-b60bcbccea34';
+const PREVIEW_CONTEXTS=new Set(['deploy-preview','branch-deploy']);
+
+export function isGamePreview(context){
+ return context.site?.id===PREVIEW_SITE&&PREVIEW_CONTEXTS.has(context.deploy?.context);
+}
+
+export function isWorkerSite(siteId,workerSite){
+ return !!workerSite&&workerSite!==PREVIEW_SITE&&siteId===workerSite;
+}
+
+export function isPublishedWorker(context,workerSite){
+ return isWorkerSite(context.site?.id,workerSite)
+  &&context.deploy?.context==='production'&&context.deploy.published===true;
+}
