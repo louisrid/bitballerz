@@ -27,7 +27,7 @@ export function makeSetup(seed = 27, tuning = {}, clubs = CLUBS) {
 export class Match {
   constructor(setup = makeSetup(), commands = []) {
     this.setup = structuredClone(setup);
-    this.gameplayRevision = setup.gameplayRevision === 2 ? 2 : 1;
+    this.gameplayRevision = setup.gameplayRevision >= 2 ? setup.gameplayRevision : 1;
     this.setup.tuning = normaliseEngineProfile(setup.tuning);
     this.profile = this.setup.tuning;
     this.settings = engineSettings(this.profile);
@@ -84,7 +84,7 @@ export class Match {
   // Stable per seed, side and instruction: changing tactics cannot reroll the boost.
   // The random stream for actual gameplay is never consumed by tactical selection.
   tacticalBoost(teamId, mode) {
-    if (this.gameplayRevision !== 2 || !['Attacking','Defensive'].includes(mode)) return 1;
+    if (this.gameplayRevision < 2 || !['Attacking','Defensive'].includes(mode)) return 1;
     const team = this.teams[teamId];
     const chosen = team.mentality === 'ManagerHome' ? this.managerTactics?.() : null;
     const active = chosen?.manual ? chosen.mode : this.setup.scheduledGameplay ? 'Balanced' : team.mentality;

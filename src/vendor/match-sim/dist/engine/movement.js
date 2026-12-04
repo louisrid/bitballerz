@@ -143,7 +143,7 @@ function shapeTarget(match, player, active, stepWithPress, context) {
   }
 
   // Wide midfielders recover as wingbacks in three-back formations.
-  if (!own && match.gameplayRevision === 2 && team.formation.startsWith('3-') && ['RM','LM'].includes(player.role)) {
+  if (!own && match.gameplayRevision >= 2 && team.formation.startsWith('3-') && ['RM','LM'].includes(player.role)) {
     const recovery = clamp((57 - ball.x) / 36, 0, 1);
     x = mix(x, Math.max(8, ball.x - 7), recovery * 0.85);
     y = mix(y, CENTRE.y + flank * 25, recovery * 0.65);
@@ -151,7 +151,7 @@ function shapeTarget(match, player, active, stepWithPress, context) {
   if (!own && player.role === 'CB' && ball.x < 40) {
     // One centre-back narrows towards the shooting lane while the other covers the inside channel.
     const danger = 1 - clamp((ball.x - 15) / 25, 0, 1);
-    const central = match.gameplayRevision === 2 && Math.abs(anchor.y - CENTRE.y) < 2;
+    const central = match.gameplayRevision >= 2 && Math.abs(anchor.y - CENTRE.y) < 2;
     const cover = settings.goalSideCover * (0.57 + 0.43 * danger) * (central ? 0.55 : 1);
     const screenX = clamp(ball.x - (ballSide ? 3.7 : 6.3), 3.7, 25);
     const screenY = mix(CENTRE.y, ball.y, ballSide ? 0.67 : 0.35) + flank * (ballSide ? 0.8 : 4.8);
@@ -518,7 +518,7 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
   const progress = clamp((ball.x - 28) / 70, 0, 1);
   const mentality = match.settings.mentalities[team.mentality];
   const transitionAge = (match.tick - match.possessionChangedAt) * match.dt;
-  const counter = match.gameplayRevision === 2 && transitionAge <= 6 && ball.x < 68;
+  const counter = match.gameplayRevision >= 2 && transitionAge <= 6 && ball.x < 68;
   const transitionBoost = counter ? 1.5 : transitionAge <= TUNE.intelligence.transitionSeconds
     ? TUNE.intelligence.transitionRunBoost : 1;
   const runFactor = clamp(match.settings.movement.midfieldRunDistance / 14 * mentality.runs * transitionBoost, 0, 2.2);
@@ -638,7 +638,7 @@ export function updateObjectives(match) {
     const attackRuns = owns ? coordinatedAttackRuns(match, team, onsideLimit) : new Map();
     const markTargets = owns ? null : assignMarkingTargets(match, team);
     const crossing = owns && match.settings.passBias.cross > 0 && crossingPosition(localBall, match.settings.pass);
-    const counter = owns && match.gameplayRevision === 2 && (match.tick - match.possessionChangedAt) * match.dt <= 6 && localBall.x < 68;
+    const counter = owns && match.gameplayRevision >= 2 && (match.tick - match.possessionChangedAt) * match.dt <= 6 && localBall.x < 68;
     const context = { ball: localBall, threat, attackRuns, markTargets, crossing, counter };
     const presser = press?.player.team === team.id ? press.player : null;
     const pressSupport = settings.pressSupport;

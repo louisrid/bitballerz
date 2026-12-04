@@ -312,7 +312,7 @@ export class Pitch {
       } else {
         ctx.arc(x, y, radius, 0, Math.PI * 2);
       }
-      ctx.fillStyle = isKeeper ? KEEPER_COLOURS[player.team] : colour;
+      ctx.fillStyle = isKeeper && !match.uniformColours ? KEEPER_COLOURS[player.team] : colour;
       ctx.fill();
       ctx.strokeStyle = '#080b09';
       ctx.lineWidth = MARKER_RIM;
