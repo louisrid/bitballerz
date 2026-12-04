@@ -108,3 +108,23 @@ small, .dim, .preview-sub { font-weight: 550; letter-spacing: 0; }
 .metric strong { overflow-wrap: normal; font-size: clamp(22px, 5.9vw, 30px); }
 .cards div { font-weight: 700; }
 @media (max-width: 399px) { .shortcuts:not(.career-shortcuts) button { flex-direction: column; } }
+
+.match-expand-label { display:block; font-size:16px; color:#ddd; padding:5px 0; font-weight:650; }
+#match-focus { position:fixed; inset:0; margin:0; border:0; padding:0; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; color:#fff; background:#000; font:inherit; overflow:auto; }
+#match-focus::backdrop { background:#000; }
+#match-focus-surface { min-height:100%; width:100%; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); color:#fff; background:#000; }
+#match-focus-surface:fullscreen { height:100%; overflow:auto; }
+.focus-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.focus-toolbar h2 { font-size:24px; }
+#match-focus .fixture { border:0; padding:0; }
+#match-focus #pitch { width:min(100%,calc((100dvh - 190px) * 1.53)); max-height:none; margin-inline:auto; }
+@media (orientation:landscape) and (max-height:650px) {
+ #match-focus-surface { justify-content:flex-start; gap:6px; padding-block:6px; }
+ #match-focus .fixture { display:grid; grid-template-columns:minmax(130px,1fr) minmax(0,3fr); grid-template-rows:repeat(4,auto); gap:6px; align-items:center; }
+ #match-focus #pitch { grid-column:2; grid-row:1 / 5; width:min(100%,calc((100dvh - 125px) * 1.53)); }
+ #match-focus .score { grid-template-columns:1fr 1fr; gap:5px; }
+ #match-focus .score b { grid-row:1; grid-column:1 / -1; }
+ #match-focus .score span { grid-row:2; }
+ #match-focus .score span:last-child { grid-column:2; }
+ #match-focus .clock,#match-focus .ball-carrier,#match-focus .match-expand-label { grid-column:1; }
+}
