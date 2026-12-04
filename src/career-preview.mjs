@@ -1,9 +1,10 @@
-import {selectMatchNotice} from './match-notices.mjs?v=81';
+import {mountFriendGames} from './friend-ui.mjs?v=82';
+import {selectMatchNotice} from './match-notices.mjs?v=82';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=81';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=82';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=81';
+import {mountMatchFocus} from './match-focus.mjs?v=82';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -26,6 +27,7 @@ let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,tagHeld=fal
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,draftLineup=null,pendingCommand=null;
+const friendGames=mountFriendGames({root,getPage:()=>page,getState:()=>state,openPage:next=>changePage(next),notify:inform});
 const pitch=new Pitch($('pitch'));pitch.markerSize=13;pitch.showLabels=false;
 function serverTime(){return state?clockAnchor+Math.max(0,performance.now()-performanceAnchor):Date.now()}
 let noticeTimer=0;
@@ -187,7 +189,7 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','club-profile':'home'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','club-profile':'home','friend-match':'home'};
 function changePage(next){
  if(next==='tactics')next='squad';
  if(next==='elo')next='stats';
@@ -195,7 +197,7 @@ function changePage(next){
  if(next==='rewards'||next==='packs')next='shop';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
  const previous=page;
- if(page!==next){document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);}
+ if(page!==next){document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);if(next==='account')settingsOpen.clear();}
  page=next;
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
@@ -280,6 +282,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='club-profile'){renderClubProfile();return;}
+ if(page==='friend-match'){friendGames.render();return;}
 
  if(page==='shop'){renderShop();return;}
  if(page==='stats'){renderStats();return;}
@@ -350,28 +353,29 @@ async function clubApi(action,payload={}){
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
 }
 // Settings: the things that matter. Logging in, club details, log out.
-let settingsAccount=null,settingsNote='';
+let settingsAccount=null,settingsNote='';const settingsOpen=new Set();
 async function renderSettings(){
  const draw=()=>{
   const me=settingsAccount,owner=me?.isOwner;
   const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
   root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
-   <div class="settings-card">
+   <details class="settings-card settings-collapse" data-setting="club"${settingsOpen.has('club')?' open':''}><summary>club name & username</summary>
     <label for="settings-club">Club name</label>
     <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
     <label for="settings-username">Username</label>
     <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e(me?.username||'')}"${owner?' readonly':''}>
     <button type="button" class="career-action wide" id="settings-save-club"${me?'':' disabled'}>save</button>
-   </div>
-   <div class="settings-card">
+   </details>
+   <details class="settings-card settings-collapse" data-setting="password"${settingsOpen.has('password')?' open':''}><summary>password</summary>
     <label for="settings-password">${me?.hasPassword?'New password':'Password'}</label>
     <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters">
     <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'change password':'set password'}</button>
-   </div>
+   </details>
    <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
    <div class="settings-card club-colour-panel"><strong>club colour</strong><div class="club-colours" role="group" aria-label="Club colour">${PALETTES.map(([name,paint],i)=>`<button type="button" class="club-swatch" data-colour="${i}" style="--club-colour:${paint}" aria-label="${e(name)}" aria-pressed="${badge.palette===i}"${me?'':' disabled'}></button>`).join('')}</div><span id="colour-status" role="status"></span></div>
    <div class="account-links">${link('player stats','id="open-player-stats"')}${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
    <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
+  root.querySelectorAll('[data-setting]').forEach(panel=>panel.ontoggle=()=>panel.open?settingsOpen.add(panel.dataset.setting):settingsOpen.delete(panel.dataset.setting));
   const say=text=>{settingsNote=text;$('settings-message').textContent=text;};
   root.querySelectorAll('[data-colour]').forEach(button=>button.onclick=async()=>{
    const palette=Number(button.dataset.colour);
@@ -484,10 +488,10 @@ function eloDelta(before,after){
  return `${delta>=0?'+':''}${number(delta)}`;
 }
 function rankingMarkup(rows){
- return rows.map(({id,rank,club,username,badge,elo:points,you})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
+ return rows.map(({id,rank,club,username,badge,elo:points,you,online})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
     <strong class="ranking-place">${rank}</strong>
     <span class="ranking-crest">${crestFor(badge,22)}</span>
-    <span class="ranking-name"><strong>${e(club)}</strong><small>@${e(username)}</small></span>
+    <span class="ranking-name"><strong>${e(club)}</strong><small>${online===undefined||you?'':`<i class="presence-dot ${online?'online':''}"></i>`}@${e(username)}</small></span>
     <strong>${number(points)}</strong>
   </button>`).join('');
 }
@@ -495,10 +499,10 @@ function crestFor(badge,size=17){return validBadge(badge)?renderBadge(badge,size
 function renderFriends(){
  const rows=(state.friends||[]).slice(0,3);
  const card=$('friends-card'),head=document.querySelector('.section-head[data-page="leaderboards"]');
- card.hidden=head.hidden=!rows.length;
- $('add-friends').hidden=Boolean(rows.length);
+ card.hidden=!rows.length;head.hidden=false;
+ $('add-friends').hidden=false;
  if(!rows.length)return;
- $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${e(r.club)}</span><strong class="friend-elo">${number(r.elo)}</strong></button>`).join('');
+ $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${r.you?'':`<i class="presence-dot ${r.online?'online':''}" aria-label="${r.online?'active':'offline'}"></i>`}${e(r.club)}</span><strong class="friend-elo">${number(r.elo)}</strong></button>`).join('');
  $('friend-rows').querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'home'));
 }
 /* Fictional division emblem. No licensed crest is copied. */
@@ -526,11 +530,12 @@ function renderLeagueCard(){
 function renderBoard(){
  const rows=boardResult?.rows;
  const pinned=boardResult?.self&&!rows?.some(row=>row.you);
- root.innerHTML=`<h2>Leaderboards</h2><nav class="filter-row" aria-label="Rankings">
+ root.innerHTML=`<div class="friends-heading"><h2>leaderboards</h2><a class="club-link" href="./?club=1&amp;view=friends">+ add friend</a></div><nav class="filter-row" aria-label="Rankings">
    <button data-board="friends" aria-pressed="${boardSelection==='friends'}">Friends</button>
    <button data-board="overall" aria-pressed="${boardSelection==='overall'}">Overall</button>
   </nav><div class="ranking-list">${rows?.length?rankingMarkup(rows)+(pinned?rankingMarkup([boardResult.self]):''):
-   `<p class="dim" role="status">${e(boardResult?.error??(rows?'No clubs yet.':'Loading rankings…'))}</p>`}</div>`;
+   `<p class="dim" role="status">${e(boardResult?.error??(rows?'No clubs yet.':'Loading rankings…'))}</p>`}</div>${boardSelection==='friends'?friendGames.listMarkup():''}`;
+ friendGames.bindList(root);
  root.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>loadBoard(b.dataset.board));
  root.querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'leaderboards'));
 }
@@ -567,11 +572,20 @@ function renderClubProfile(){
  const p=clubProfile;
  if(!p||p.error){root.innerHTML=`<p class="dim">${e(p?.error||'loading club…')}</p>`;return;}
  const a=p.account,s=p.stats;
- root.innerHTML=`<div class="club-profile-title">${crestFor(a.badge,48)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)} · ${e(p.division)} · ${number(p.elo)} elo</p></div></div>
- ${p.started?`<div class="career-grid"><div><strong>${p.ovr}</strong>ovr</div><div><strong>${e(p.formation)}</strong>formation</div></div>
- ${metricGrid([['played',s.played],['wins',s.won],['draws',s.drawn],['losses',s.lost],['goals',s.goalsFor],['conceded',s.goalsAgainst]])}
- <h2 class="career-heading">starting xi</h2><div class="club-profile-squad">${p.lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${x.ovr} ovr</span></div>`).join('')}</div>
- <h2 class="career-heading">top scorers</h2><div class="club-profile-squad">${[...p.lineup].sort((a,b)=>b.goals-a.goals).slice(0,5).map(x=>`<div class="club-profile-player"><span>${x.goals}</span><strong>${e(x.name)}</strong><span>${x.assists} a</span></div>`).join('')}</div>`:'<p class="dim">career not started</p>'}`;
+ const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
+ const top=[...p.lineup].sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
+ root.innerHTML=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
+ ${p.started?`<div class="club-profile-metrics">${[['ovr',p.ovr],['elo',number(p.elo)],['win rate',s.played?Math.round(100*s.won/s.played)+'%':'0%']].map(([label,value])=>`<div><strong>${e(value)}</strong><span>${label}</span></div>`).join('')}</div>`:'<p class="dim">career not started</p>'}
+ ${actions}
+ ${friendGames.listMarkup(a.id)}
+ ${p.started?`<div class="club-record"><strong>${e(p.formation)}</strong><span>${s.won}w · ${s.drawn}d · ${s.lost}l</span></div><details class="club-profile-details"><summary>starting xi</summary><div class="club-profile-squad">${p.lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${x.ovr}</span></div>`).join('')}</div></details>${top?`<div class="club-record"><span>top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :''}`;
+ friendGames.bindList(root);
+ $('challenge-club')?.addEventListener('click',()=>friendGames.invite(a.id));
+ $('add-club-friend')?.addEventListener('click',async ev=>{
+  const button=ev.currentTarget;button.disabled=true;
+  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});await openClubProfile(a.id,clubProfileBack);}
+  catch(err){inform(err.message);button.disabled=false;}
+ });
 }
 /* Opponent clubs have no badge of their own, so they get a neutral shield in
    their real kit colour rather than an invented crest. */
@@ -762,6 +776,7 @@ function goFullscreen(){
   surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
 }
 function paintFrame(){
+ friendGames.frame();
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  if(page==='shop')updateStoreCountdown();
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
@@ -794,4 +809,4 @@ async function checkVersion(){
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 window.addEventListener('focus',checkVersion);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-renderTactics();sync();tick();
+renderTactics();sync().then(()=>{const target=new URLSearchParams(location.search).get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');});tick();

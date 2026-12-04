@@ -910,3 +910,35 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 #defence-notice[data-tone="positive"] strong{color:#7be6a0;}
 #defence-notice[data-tone="negative"] strong{color:#ff7777;}
+
+/* Compact friends and live challenge surfaces. */
+.settings-collapse:not([open])>:not(summary){display:none;}
+.settings-collapse summary,.club-profile-details summary{cursor:pointer;color:#fff;font-weight:800;padding:6px 0;}
+.settings-collapse[open] summary{margin-bottom:9px;}
+.presence-dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:#64676d;margin-right:5px;vertical-align:middle;}
+.presence-dot.online{background:#38db70;}
+.friend-name{display:flex;align-items:center;}
+.friends-heading,.club-record{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#add-friends{align-self:flex-end;font-weight:800;}
+.club-profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0;}
+.club-profile-metrics>div{display:grid;gap:2px;border:1px solid var(--edge);border-radius:var(--radius-s);padding:10px 4px;text-align:center;}
+.club-profile-metrics strong{font-size:var(--type-numeral);}
+.club-profile-metrics span,.friend-event{font-size:var(--type-tiny);}
+.club-record,.club-profile-details{padding:10px 0;border-bottom:1px solid var(--edge);}
+.friend-match-banner:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-color:var(--accent);background:var(--accent-soft);}
+.friend-match-banner[hidden]{display:none;}
+.friend-match-list{display:grid;gap:6px;margin:12px 0;}
+.friend-match-link{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:8px;}
+.friend-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;text-align:center;margin:16px 0 4px;}
+.friend-score b{font-size:var(--type-large);white-space:nowrap;}
+.friend-score strong{overflow-wrap:anywhere;}
+.friend-clock,.friend-final{text-align:center;font-weight:800;}
+#friend-pitch{display:block;width:100%;aspect-ratio:124/81;background:#173b28;border-radius:var(--radius-s);margin:8px 0;}
+.friend-event{height:16px;text-align:right;color:var(--gold);}
+.friend-actions{display:flex;gap:5px;margin:8px 0;}
+.friend-actions button{flex:1;min-height:44px;padding:5px;}
+.friend-actions button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);}
+.friend-lineup{display:grid;gap:6px;margin-top:10px;}
+.friend-lineup select{min-height:40px;width:100%;}
+.friend-lineup-row{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;}
+.career-dashboard[data-page="friend-match"] .phone{overflow-y:auto;}

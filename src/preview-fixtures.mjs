@@ -18,7 +18,7 @@ export function makePreview(catalogue, homeId, now=Date.now()) {
 export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed) {
  const slot=seed??Math.floor(now/rotationMs); const players=catalogue.clubs.flatMap(c=>c.players);
  const sorted=(rarity,count,min=1,max=100)=>players.filter(p=>p.rarity.toLowerCase()===rarity&&p.ovr>=min&&p.ovr<=max).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).slice(0,count).map(x=>x.p).sort((a,b)=>b.ovr-a.ovr||a.id.localeCompare(b.id));
- // Every rarity is on sale: 1 Diamond, 2 Super, 2 Rare, 3 Uncommon, 3 Base.
- return [...sorted('diamond',1),...sorted('super',2),...sorted('rare',2),...sorted('uncommon',3),...sorted('base',3,60,69)];
+ // Nine premium cards at every rotation.
+ return [...sorted('diamond',1),...sorted('super',4),...sorted('rare',4)];
 }
 export function divisionClubs(catalogue,division){return catalogue.clubs.filter(c=>c.division===division);}

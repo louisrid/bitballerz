@@ -221,7 +221,7 @@ def career_flow(page, url, suffix):
     best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
+    expect(page.locator('#shop-store [data-profile]')).to_have_count(9)
     page.locator('#shop-store [data-profile]').first.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
