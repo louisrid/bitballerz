@@ -1,8 +1,9 @@
-import { settleDue, RULES } from './career.mjs';
+import { settleDue, RULES, restoreDivisionTable } from './career.mjs';
 import { restorePlayerHistory } from './journey.mjs';
 import { initialiseWaveRewards } from './wave-rewards.mjs';
 
-export async function restoreCareerHistory(state,tx){
+export async function restoreCareerHistory(state,tx,account,catalogue){
+  await restoreDivisionTable(state,account,catalogue,tx);
   if (state.peakEloMilli === undefined && tx.historicPeak) {
     initialiseWaveRewards(state,await tx.historicPeak());
   }
@@ -28,7 +29,7 @@ export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.
     if(!account)continue;
     try{
       fixtures+=await store.transact(id,()=>{throw Error('Scheduled career disappeared.');},async(state,tx)=>{
-        await restoreCareerHistory(state,tx);
+        await restoreCareerHistory(state,tx,account,catalogue);
         return settleCareer(state,tx,account,catalogue,now,{
           limit:8,budgetMs:Math.max(1,Math.min(3500,budgetMs-(performance.now()-start))),simulate
         });

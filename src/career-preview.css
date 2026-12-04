@@ -812,3 +812,16 @@
   .career-dashboard[data-page="squad"] #detail, .career-dashboard[data-page="squad"] #content { flex: none; min-height: auto; }
   .career-app .team-sheet { flex: none; height: 300px; }
 }
+
+/* Preserve the one-screen manage layout with 32 choices. */
+.career-app .manage-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.career-app .formation-select{min-width:0;width:100%;min-height:44px;background:var(--surface);color:var(--ink);border:var(--edge-width) solid var(--edge);border-radius:var(--radius-s);font-size:var(--type-small);font-weight:800;padding:5px 8px;}
+.career-app .team-sheet .formation-row:has(> :nth-child(5)) .formation-player{width:calc((100% - 20px) / 5);}
+.career-app .manage-style button small{display:block;font-size:10px;font-weight:700;line-height:1.1;}
+#promotion-splash .promotion-panel h1{font-size:clamp(32px,9vw,48px);font-weight:900;letter-spacing:-.04em;}
+#promotion-league{font-size:clamp(22px,6vw,30px);font-weight:850;color:var(--ink);}
+#promotion-reset{padding:10px;border:2px solid var(--gold);border-radius:var(--radius-s);font-weight:800;color:var(--ink);}
+#promotion-splash.relegated{border-color:#ef4444;}
+#promotion-splash.relegated h1,#promotion-splash.relegated .promotion-cup svg{color:#ef4444;stroke:#ef4444;}
+.league-full .table-row{min-height:34px;}
+.table-club>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

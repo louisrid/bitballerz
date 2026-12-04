@@ -1,7 +1,7 @@
 import { FORMATIONS, KEEPER_ATTRIBUTES, MENTALITIES, OUTFIELD_ATTRIBUTES } from '../dist/engine/config.js';
 import { Match, makeSetup } from '../dist/engine/match.js';
 import { BROWSER_DEFAULTS } from '../dist/engine/presets.js';
-import { makeScheduledMatch, SCHEDULE } from '../dist/schedule.js';
+import { makeScheduledMatch, SCHEDULE, GAMEPLAY_BALANCE } from '../dist/schedule.js';
 
 export { Pitch, celebrationScene, celebrationSnapshot, snapshot } from '../dist/pitch.js';
 export { fixtureSeed, scheduledFixture, SCHEDULE } from '../dist/schedule.js';
@@ -78,14 +78,15 @@ function orderedClubs(teams) {
 
 export function createManualMatch({ teams, seed = 27, tuning = {}, commands = [] } = {}) {
   checkSeed(seed);
-  const setup = makeSetup(seed, { ...BROWSER_DEFAULTS, 'clock.halfSeconds': 120, ...tuning }, orderedClubs(teams));
+  const setup = makeSetup(seed, { ...BROWSER_DEFAULTS, ...GAMEPLAY_BALANCE, 'clock.halfSeconds': 120, ...tuning }, orderedClubs(teams));
+  setup.gameplayRevision = 2;
   return new Match(setup, commands);
 }
 
-export function createScheduledMatch({ slot, teams, seed } = {}) {
+export function createScheduledMatch({ slot, teams, seed, gameplayRevision } = {}) {
   if (!Number.isSafeInteger(slot) || slot < 0) throw new RangeError('slot must be a non-negative integer');
   if (seed !== undefined) checkSeed(seed);
-  return makeScheduledMatch(slot, { clubs: orderedClubs(teams), seed });
+  return makeScheduledMatch(slot, { clubs: orderedClubs(teams), seed, gameplayRevision });
 }
 
 export function advanceToTick(match, tick) {

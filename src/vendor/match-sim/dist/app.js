@@ -1,4 +1,4 @@
-import { TUNE } from './engine/config.js';
+import { TUNE, FORMATIONS, MENTALITIES } from './engine/config.js';
 import { Match, makeSetup } from './engine/match.js';
 import { BROWSER_DEFAULTS } from './engine/presets.js';
 import { RESTART_LABELS } from './engine/rules.js';
@@ -6,7 +6,7 @@ import {
   loadSpeedPosition, playbackMultiplier, saveSpeedPosition, SPEED_SLIDER_MAX, watchAlertSeconds,
 } from './playback.js';
 import { Pitch, celebrationScene, celebrationSnapshot, snapshot } from './pitch.js';
-import { makeScheduledMatch, SCHEDULE, scheduledFixture } from './schedule.js';
+import { makeScheduledMatch, SCHEDULE, scheduledFixture, GAMEPLAY_BALANCE } from './schedule.js';
 import { keepMatchTiming, normaliseTuning, sameTuningProfile } from './engine/tuning.js';
 import { DEFAULT_MARKER_SIZE, loadMarkerSize, loadTuning, mountTuningPanel, saveMarkerSize, saveTuning } from './tuning-panel.js';
 
@@ -61,7 +61,7 @@ const tuningPanel = mountTuningPanel(byId('view-tuning'), {
   },
   onReset() {
     setMarkerSize(DEFAULT_MARKER_SIZE);
-    applyEngineSettings(BROWSER_DEFAULTS, 'Reset defaults');
+    applyEngineSettings({ ...BROWSER_DEFAULTS, ...GAMEPLAY_BALANCE }, 'Reset defaults');
   },
 });
 
@@ -88,11 +88,31 @@ function setOptions(select, items) {
 }
 setOptions(matchLength, TUNE.playback.matchMinutes.options.map(minutes => [minutes, minutes + ' min']));
 matchLength.value = TUNE.playback.matchMinutes.initial;
+const formationSelectors = [byId('home-formation'), byId('away-formation')];
+formationSelectors.forEach((select, team) => {
+  setOptions(select, Object.keys(FORMATIONS).map(name => [name, name]));
+  select.addEventListener('change', () => {
+    if (scheduled || simulating || manualMatch.finished) return;
+    manualMatch.addCommand({kind:'formation',team,value:select.value});
+    update(); paint();
+  });
+});
+const mentalitySelectors = [byId('home-mentality'), byId('away-mentality')];
+mentalitySelectors.forEach((select, team) => {
+  setOptions(select, Object.keys(MENTALITIES).map(name => [name, name]));
+  select.addEventListener('change', () => {
+    if (scheduled || simulating || manualMatch.finished) return;
+    manualMatch.addCommand({kind:'mentality',team,value:select.value});
+    update(); paint();
+  });
+});
 speed.max = SPEED_SLIDER_MAX;
 speed.value = loadSpeedPosition();
 
 function makeBrowserSetup(matchSeed, minutes) {
-  return makeSetup(matchSeed, { ...baseline, 'clock.halfSeconds': minutes * 30 });
+  const setup = makeSetup(matchSeed, { ...baseline, 'clock.halfSeconds': minutes * 30 });
+  setup.gameplayRevision = 2;
+  return setup;
 }
 
 function syncSpeed() {
@@ -158,6 +178,8 @@ function update() {
   byId('new-match').disabled = simulating;
   seed.disabled = simulating;
   matchLength.disabled = simulating;
+  formationSelectors.forEach((select, team) => { select.value = manualMatch.teams[team].formation; select.disabled = scheduled || simulating || manualMatch.finished; });
+  mentalitySelectors.forEach((select, team) => { select.value = manualMatch.teams[team].mentality; select.disabled = scheduled || simulating || manualMatch.finished; });
   modeButton.disabled = simulating;
   if (scheduled) {
     value('fixture-number', fixture.number + '/' + SCHEDULE.slotsPerDay);

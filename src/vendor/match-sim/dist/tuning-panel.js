@@ -2,6 +2,7 @@ import { SLIDER_GROUPS, normaliseTuning, sameTuningProfile, snapTuningNumber, tu
 import { mix } from './engine/geometry.js';
 
 import { BROWSER_DEFAULTS, MATCH_DEFAULTS, SAVED_SETTINGS } from './engine/presets.js';
+import { GAMEPLAY_BALANCE } from './schedule.js';
 
 const storageKey = 'football-match-engine-tuning-v14';
 const version13Defaults = {
@@ -51,7 +52,7 @@ export function loadTuning() {
   } catch {
     // Use the starting setup if browser storage is unavailable.
   }
-  return normaliseTuning(BROWSER_DEFAULTS);
+  return normaliseTuning({...BROWSER_DEFAULTS,...GAMEPLAY_BALANCE});
 }
 
 export function saveTuning(profile) {

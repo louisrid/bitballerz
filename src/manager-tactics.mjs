@@ -35,7 +35,8 @@ export function saveTactics(state,body,now){
  return {type:'tactics',tactics:copy(next),effectiveSlot,tick};
 }
 export function createCareerMatch(fixture){
- const match=createScheduledMatch(fixture),recipe=fixture.management;
+ const match=createScheduledMatch({...fixture,gameplayRevision:fixture.gameplayRevision??1});
+ const recipe=fixture.management??(match.gameplayRevision===2?{version:TACTICS_VERSION,initial:copy(DEFAULT_TACTICS),commands:[]}:null);
  if(!recipe)return match;
  if(recipe.version!==TACTICS_VERSION||match.endTicks!==MATCH_TICKS)throw Error('Unsupported managed match recipe');
  const team=match.teams[0];let automatic=team.mentality,chosen=copy(recipe.initial),cursor=0;
@@ -47,7 +48,7 @@ export function createCareerMatch(fixture){
   // The higher defensive line exposes space behind it and sacrifices forward support.
   match.settings.mentalities.ManagerHome={...base,depth:base.depth+(chosen.press?3:0),pressers:Math.min(10,base.pressers+(chosen.press?3:0)),runs:base.runs*(chosen.press?.92:1)};
  }
- Object.defineProperty(team,'mentality',{configurable:true,enumerable:true,get(){return chosen.manual?'ManagerHome':automatic;},set(value){automatic=value;refresh();}});
+ Object.defineProperty(team,'mentality',{configurable:true,enumerable:true,get(){return chosen.manual?'ManagerHome':match.gameplayRevision===2?'Balanced':automatic;},set(value){automatic=value;refresh();}});
  refresh();
  const step=match.step.bind(match);
  match.managerTactics=()=>copy(chosen);

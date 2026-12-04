@@ -139,8 +139,10 @@ export function launchShot(match, player, kind = 'foot', chance = null) {
     : clamp(ability * settings.skillQuality + settings.distanceQuality * (1 - range / 37) +
       angleFactor * settings.angleQuality - pressure * settings.pressureQuality - (header ? settings.headerQualityPenalty : 0), 0.035, 0.96);
   const longAccuracy = mix(1, settings.longAccuracy, longShotBlend(range));
+  // Reward open close-range chances, not speculative shots.
+  const cleanFinish = match.gameplayRevision === 2 && !penalty && !header && (chance !== null || (range <= 13 && angle >= 0.40 && pressure < 0.35));
   const accuracy = penalty ? clamp(0.66 + ability * 0.32, 0.65, 0.985)
-    : clamp((settings.accuracyBase + quality * settings.accuracySkill) * longAccuracy, 0, 1);
+    : clamp((settings.accuracyBase + quality * settings.accuracySkill) * longAccuracy + (cleanFinish ? 0.12 + ability * 0.08 : 0), 0, cleanFinish ? 0.97 : 1);
   const onFrame = match.random() < accuracy;
   const spread = match.random() - 0.5;
   const centre = chance ? chance.aimY + spread * 0.85 : CENTRE.y + spread * (PITCH.goal - 0.35);
@@ -199,7 +201,9 @@ export function resolveShotExit(match, flight, edge, height) {
   const baseChance = goalChance(match, flight.quality, player.ability.saving, player.currentConfidence, flight.type === 'penalty');
   // Badly placed keepers cannot use their nominal save rating to cover the whole goal.
   const positionPenalty = flight.type === 'penalty' ? 0.02 : 0.03;
-  const positionedChance = clamp(baseChance + (1 - keeperCoverage) * positionPenalty, 0.025, 0.98);
+  const attack = flight.type === 'penalty' ? 1 : (match.tacticalBoost?.(flight.team, 'Attacking') ?? 1);
+  const defence = flight.type === 'penalty' ? 1 : (match.tacticalBoost?.(defending.id, 'Defensive') ?? 1);
+  const positionedChance = clamp((baseChance + (1 - keeperCoverage) * positionPenalty) * attack * (2 - defence), 0.025, 0.98);
   if (match.random() < positionedChance) {
     match.goal(flight.team, flight.actor);
     return;

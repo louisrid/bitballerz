@@ -27,7 +27,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
    // Do not trust account IDs, balances, scores, elapsed time or player attributes supplied by clients.
    const result=await store.transact(account.id,()=>newCareer(account,catalogue,clock()),async(state,tx)=>{
     if(state.accountId!==account.id)throw Error('Career/account mismatch');
-    await restoreCareerHistory(state,tx);
+    await restoreCareerHistory(state,tx,account,catalogue);
     // Use server time after acquiring the lock. A queued command must not edit a match that has already kicked off.
     let settled=0,receipt=null;
     if(body.action==='sync'){

@@ -175,7 +175,7 @@ export function handleEncounter(match, attacker) {
     const balance = (defender.ability.strength - attacker.ability.strength) * duel.strengthEffect +
       (defender.ability.positioning - attacker.ability.positioning) * duel.positioningEffect -
       (attacker.ability.dribbling - 50) * duel.dribblingEffect;
-    const tackleStrength = duel.tackleSuccess;
+    const tackleStrength = duel.tackleSuccess * (match.tacticalBoost?.(defender.team, 'Defensive') ?? 1);
     const win = tackleStrength === 0 ? 0
       : clamp((duel.winMin + tackling * duel.winRange + balance - duel.dribbleResistance + contact * 0.13) *
         tackleStrength, 0.018, 0.97 - foul);
@@ -271,7 +271,7 @@ function contacts(match, flight, before, after, progress, height) {
     const chance = keeper(player)
       ? (interceptionRadius > pass.collectRadius ? 0.82 : 0.12)
       : pass.interceptionMin + (player.ability.interceptions / 100) ** 1.65 * pass.interceptionRange;
-    if (match.random() < Math.min(1, chance * pass.interceptionRate)) {
+    if (match.random() < Math.min(1, chance * pass.interceptionRate * (match.tacticalBoost?.(player.team, 'Defensive') ?? 1))) {
       match.record('interception', player.team, player.id);
       match.gain(player);
       return true;
