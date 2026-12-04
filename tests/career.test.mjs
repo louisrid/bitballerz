@@ -433,3 +433,5 @@ test('fixed future match economy keeps old recipes and caps goal rewards',async(
  assert.equal(matchReward([9,0],{economyRevision:6}),160);
  assert.equal(matchReward([9,0],{earnings:[325,163,65]}),325);
 });
+
+test('new rules sell only the Premier League pack; earned free packs retain their type',async()=>{const {FINAL_RULES_START_MS}=await import('../server/career.mjs');const now=FINAL_RULES_START_MS+1,s=newCareer(account,catalogue,now);s.gold=2000;assert.deepEqual(publicCareer(s,account,catalogue,now).packs.map(p=>p.key),['standard']);assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit0',expectedPrice:300,paid:true},now),/Pack changed/);assert.equal(s.gold,2000);s.freePacks=1;s.freePackTypes=['recruit0'];assert.equal(publicCareer(s,account,catalogue,now).pack.key,'recruit0');const paid=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'standard',expectedPrice:1000,paid:true},now,{rng:n=>0});assert.equal(paid.spent,1000);assert.equal(s.freePacks,1);assert.equal(s.gold,1000);});
