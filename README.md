@@ -1,6 +1,6 @@
 # bitballerz v0.43
 
-A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, three kit previews and recovery-code device linking. The visual design uses a flat green interface, locally bundled Anton and outlined native text. The original guide, speech bubble, badges and PWA icons are retained.
+A mobile-first football PWA with four-stage club creation, a modular crest editor, personal club profiles, friends, three kit previews and recovery-code device linking. The visual design follows design system V3.0: a pure black canvas, white lowercase type, crimson and gold accents. Badges are retained; the app icon is the V3.0 "b." mark.
 
 ## Deployment
 
@@ -19,7 +19,7 @@ Run `npm run build` and `npm test`. The Playwright scripts in `tests/` use the b
 
 ## Artwork
 
-Original game artwork and 24 heraldic silhouettes. The selected Coolicons retain their MIT licence in `assets/ui/COOLICONS-LICENSE.txt`. Anton by Vernon Adams is bundled in WOFF2 format with its SIL Open Font License in `assets/fonts/Anton-OFL.txt`.
+Original badge artwork and 24 heraldic silhouettes. The selected Coolicons retain their MIT licence in `assets/ui/COOLICONS-LICENSE.txt`. The app icons (`assets/icons/`, including a maskable 512) and the share cover (`assets/brand/cover.png`) are the V3.0 identity, rendered from Inter Black Italic (SIL OFL); no font file is shipped. The v0.63 clean-up removed unreferenced artwork: the old guide, speech bubble, home and splash images, the pitch fallback, the unused shuffle icon and the bundled Anton font.
 
 ## v0.31
 Larger crest editor and kit preview, quieter account/friend controls, single-request username suggestions, guarded account synchronisation, expired-session recovery, and explicit unfinished-practice restart. Recovery and owner activation attempts are rate-limited. Production data format and existing account IDs are unchanged.
