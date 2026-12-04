@@ -6,13 +6,13 @@ import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squ
 // Prices are about two to three wins at that level, so packs stay reachable.
 export const PACKS = Object.freeze({
   welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
-  recruit0: { name: 'National League 3 Pack', price: 250, min: 50, max: 57, high: 54, odds: [40, 300, 2000] },
+  recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
   recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
   recruit2: { name: 'National League 1 Pack', price: 450, min: 65, max: 70, high: 68, odds: [90, 600, 3200] },
   recruit3: { name: 'League Two Pack', price: 600, min: 68, max: 73, high: 71, rareMax: 79, odds: [140, 900, 4500] },
   recruit4: { name: 'League One Pack', price: 700, min: 71, max: 76, high: 74, rareMax: 82, odds: [220, 1300, 6500] },
   recruit5: { name: 'Championship Pack', price: 750, min: 73, max: 76, high: 75, rareMax: 82, odds: [320, 1800, 10000] },
-  standard: { name: 'Premier League Pack', price: 800, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] }
+  standard: { name: 'Premier League Pack', price: 1000, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] }
 });
 
 export function packKeyForStage(stage) {

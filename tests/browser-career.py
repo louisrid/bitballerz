@@ -237,10 +237,10 @@ def career_flow(page, url, suffix):
     assert_home_fits(page)
     after = career_api(page, url)
     assert after['gold'] == before['gold'] + before['claimableGold']
-    page.locator('.dock-tab[data-tab=account]').click()
-    page.locator('[data-page=stats]').click()
-    expect(page.locator('.stat-top').first).to_be_visible()
-    page.locator('[data-profile]').first.click()
+    # Player career totals stay on each player card.
+    page.locator('#manage-action').click()
+    page.locator('.team-sheet .formation-player').first.click()
+    page.locator('#sheet-view').click()
     expect(page.get_by_text('Career totals', exact=False)).to_be_visible()
     expect(page.locator('.player-hero')).to_be_visible()
     state = career_api(page, url)
@@ -288,12 +288,11 @@ with preview() as url, sync_playwright() as p:
     for suffix, width, height in [('small',320,568), ('mobile',390,844), ('desktop',1440,900)]:
         context, page = open_page(browser, width, height, suffix != 'desktop')
         state = career_flow(page, url, suffix)
-        # Profile tab: plain labels, with account matters behind the settings cog.
+        # Profile tab: your club and the settings that matter. No menu page.
         page.locator('.dock-tab[data-tab=account]').click()
         expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('profile')
-        expect(page.locator('#content .account-links')).to_contain_text('match history')
-        page.locator('.settings-cog').click()
-        expect(page.locator('#content h2')).to_have_text('Settings')
+        expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
+        assert page.locator('.settings-cog, #open-guide, [data-page=stats], #content [data-page=leaderboards]').count() == 0
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 1
         page.locator('#settings-club').fill(f'Career Renamed {suffix}')
@@ -322,7 +321,6 @@ with preview() as url, sync_playwright() as p:
         if recovery.locator('#guide').is_visible():
             recovery.locator('#guide-close').click()
         recovery.locator('.dock-tab[data-tab=account]').click()
-        recovery.locator('.settings-cog').click()
         recovery.locator('#settings-logout').click()
         expect(recovery.locator('#settings-logout')).to_have_text('tap again to log out')
         recovery.locator('#settings-logout').click()

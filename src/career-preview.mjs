@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=73';
+import {renderBadge,validBadge} from './badges.mjs?v=74';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=73';
+import {mountMatchFocus} from './match-focus.mjs?v=74';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -169,6 +169,7 @@ function openProfile(id, slot=null){
 const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'account',elo:'account'};
 function changePage(next){
  if(next==='tactics')next='squad';
+ if(next==='settings')next='account';
  if(next==='rewards'||next==='packs')next='shop';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
  const previous=page;
@@ -239,8 +240,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='squad'){if(squadSignature===squadKey()&&root.querySelector('.formation-pitch'))return;renderSquad(disabled);return;}
  if(page==='collection'){renderCollection();return;}
  if(page==='league'){renderLeague();return;}
- if(page==='account'){renderAccount();return;}
- if(page==='settings'){if(!root.querySelector('.settings-card'))renderSettings();return;}
+ if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='elo'){root.innerHTML=`<h2>${eloTag(elo(state.manager?.points??state.elo))}</h2><p class="dim">${e(state.division)}</p><div class="career-grid">${[['played',state.stats.played],['won',state.stats.won],['drawn',state.stats.drawn],['lost',state.stats.lost]].map(([n,v])=>`<div><strong>${number(v)}</strong>${n}</div>`).join('')}</div><h2 class="career-heading">recent matches</h2><div class="list">${state.recent.map(r=>`<div class="career-item"><span>${e(r.opponent)}<small>${eloTag(eloDelta(r.eloBeforeMilli,r.eloAfterMilli))} · ${gold(r.gold,'+')}</small></span><strong class="career-result-${r.outcome==='won'?'win':r.outcome==='lost'?'lost':'draw'}">${r.score.join(' : ')}</strong></div>`).join('')||'<p class="dim">No completed matches yet.</p>'}</div>`;return;}
  if(page==='shop'){renderShop();return;}
@@ -310,21 +310,9 @@ function renderShop(){
  if(step==='welcome')coach('[data-claim="welcome"]');else if(step==='packs')coach('#open-free-pack');
 }
 
-const COG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
 const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span aria-hidden="true">&rsaquo;</span></${attrs.startsWith('href')?'a':'button'}>`;
-// Profile: who you are and how you are doing. Account matters live behind the cog.
-function renderAccount(){
- const badge=state.account.badge;
- root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div><button type="button" class="settings-cog" data-page="settings" aria-label="Settings">${COG}<span>settings</span></button></div>
-  <div class="account-links">
-   ${link('match history','data-page="elo"')}
-   ${link('stats','data-page="stats"')}
-   ${link('rankings','data-page="leaderboards"')}
-   ${link('how to play','id="open-guide"')}
-  </div>`;
- root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));
- $('open-guide').onclick=()=>openGuide(false);
-}
+// Profile: your club, then the settings that matter. No menus.
+function renderAccount(){renderSettings();}
 async function clubApi(action,payload={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
@@ -334,7 +322,8 @@ let settingsAccount=null,settingsNote='';
 async function renderSettings(){
  const draw=()=>{
   const me=settingsAccount,owner=me?.isOwner;
-  root.innerHTML=`<h2>Settings</h2>
+  const badge=state.account.badge;
+  root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
    <div class="settings-card">
     <label for="settings-club">Club name</label>
     <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
@@ -377,7 +366,7 @@ async function renderSettings(){
  };
  settingsNote='';draw();
  try{settingsAccount=(await clubApi('session')).account}catch{settingsAccount=null}
- if(page==='settings'&&!root.contains(document.activeElement))draw();
+ if(page==='account'&&!root.contains(document.activeElement))draw();
 }
 // Same three-letter code the club setup uses.
 function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}
@@ -670,75 +659,20 @@ function updateCollection(){
 
 let detailSecond=-1,lastPaint=0,homeShare=-1;
 // Full screen, only from the button on the pitch. Android, iPad and desktop
-// use real full screen, turned landscape. iPhone Safari cannot make a page
-// full screen, so the match is streamed into a video and opened in the
-// native player: full screen and horizontal, like a broadcast.
-let broadcast=null;
-const canBroadcast=()=>typeof HTMLVideoElement!=='undefined'&&'webkitEnterFullscreen' in HTMLVideoElement.prototype&&typeof HTMLCanvasElement.prototype.captureStream==='function';
+// use real full screen turned landscape. iPhone Safari cannot make a page
+// full screen, so the full view itself turns sideways: hold the phone landscape.
 function goFullscreen(){
  clearTag();
  const surface=$('match-focus-surface');
- if(document.fullscreenEnabled&&typeof surface.requestFullscreen==='function'){
-  matchFocus.open();
-  surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
-  return;
- }
- if(canBroadcast()&&match&&state){startBroadcast();return;}
  matchFocus.open();
-}
-function startBroadcast(){
- stopBroadcast();
- const canvas=document.createElement('canvas');canvas.className='broadcast-canvas';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);
- const feed=new Pitch(canvas);feed.markerSize=16;feed.showLabels=false;
- const video=document.createElement('video');video.className='broadcast-video';video.muted=true;video.autoplay=true;video.setAttribute('playsinline','');video.setAttribute('aria-label','Live match full screen');
- document.querySelector('#home .pitch-wrap')?.append(video);
- broadcast={canvas,feed,video,stream:null,timer:0};
- drawBroadcast(null);
- broadcast.stream=canvas.captureStream(30);video.srcObject=broadcast.stream;
- // Keep the feed moving even if the page's animation frames pause behind the player.
- broadcast.timer=setInterval(()=>{if(performance.now()-lastPaint>70)paintFrame();},40);
- video.addEventListener('webkitendfullscreen',stopBroadcast,{once:true});
- const enter=()=>{try{video.webkitEnterFullscreen();return true;}catch{return false;}};
- video.play().catch(()=>{});
- if(!enter())video.addEventListener('loadedmetadata',()=>{if(!enter()){stopBroadcast();matchFocus.open();}},{once:true});
-}
-function stopBroadcast(){
- if(!broadcast)return;
- clearInterval(broadcast.timer);broadcast.stream?.getTracks().forEach(track=>track.stop());
- broadcast.video.remove();broadcast.canvas.remove();broadcast=null;
-}
-function drawBroadcast(before){
- const {canvas,feed}=broadcast;
- feed.draw(match,before??snapshot(match),1);
- const ctx=canvas.getContext('2d'),u=canvas.width/1280,teams=state.active.fixture.teams;
- const score=lastState?.score??[0,0],minute=$('minute').textContent;
- ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textBaseline='middle';
- const round=(x,y,w,h,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
- // score bug, top left
- const x=28*u,y=24*u,h=54*u;
- ctx.font=`800 ${26*u}px system-ui, sans-serif`;
- const home=teams[0].code||'HOM',away=teams[1].code||'AWY',line=`${score[0]} - ${score[1]}`;
- const wHome=ctx.measureText(home).width,wScore=ctx.measureText(line).width,wAway=ctx.measureText(away).width;
- const pad=16*u,chip=8*u,width=pad+chip+10*u+wHome+22*u+wScore+22*u+wAway+10*u+chip+pad;
- round(x,y,width,h,10*u,'rgba(8,8,10,.88)');
- let cx=x+pad;ctx.fillStyle=teams[0].colour||'#e51d59';ctx.fillRect(cx,y+12*u,chip,h-24*u);cx+=chip+10*u;
- ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(home,cx,y+h/2);cx+=wHome+22*u;
- ctx.fillText(line,cx,y+h/2);cx+=wScore+22*u;ctx.fillText(away,cx,y+h/2);cx+=wAway+10*u;
- ctx.fillStyle=teams[1].colour||'#fff';ctx.fillRect(cx,y+12*u,chip,h-24*u);
- ctx.font=`700 ${22*u}px system-ui, sans-serif`;const wMin=ctx.measureText(minute).width;
- round(x+width+8*u,y,wMin+28*u,h,10*u,'#e51d59');ctx.fillStyle='#fff';ctx.fillText(minute,x+width+22*u,y+h/2);
- // live, top right
- ctx.font=`800 ${20*u}px system-ui, sans-serif`;const wLive=ctx.measureText('LIVE').width;
- round(canvas.width-28*u-wLive-44*u,y+8*u,wLive+44*u,h-16*u,(h-16*u)/2,'rgba(8,8,10,.88)');
- ctx.fillStyle='#3ddc84';ctx.beginPath();ctx.arc(canvas.width-28*u-wLive-24*u,y+h/2,6*u,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#fff';ctx.fillText('LIVE',canvas.width-28*u-wLive-12*u,y+h/2);
- ctx.restore();
+ if(document.fullscreenEnabled&&typeof surface.requestFullscreen==='function')
+  surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
 }
 function paintFrame(){
- const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match'||broadcast)&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);if(broadcast)drawBroadcast(before);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
+ const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
  }
-function tick(){if(document.hidden&&!broadcast){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
+function tick(){if(document.hidden){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
 root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
