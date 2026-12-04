@@ -271,7 +271,7 @@ In a local PostgreSQL test, the worker settled 480 genuine fixtures with an acce
 
 1. Connect the team-protected `bitballerz-offline-worker` Netlify project to `louisrid/bitballerz` on `v44-match-preview`. Its `BITBALLERZ_OFFLINE_WORKER_SITE` setting identifies the worker project for builds and functions. Keep the main game's production deploy unchanged.
 2. The main game's `v44-match-preview` Deploy Preview build registers its branch database in `bb_offline_preview`. If the build cannot register it, the first authenticated career sync or a manual run of the preview function will retry. The worker requires this marker for the source project. Store the read-and-write connection string for that preview branch as `BITBALLERZ_OFFLINE_DATABASE_URL` in the private worker's Functions secrets.
-3. Configure `BITBALLERZ_OFFLINE_BLOBS_TOKEN` as a Functions secret on the private worker using authorised access to the source project's preview Blobs. The worker uses that store to resolve club names and kit settings. Credentials belong in the project's secret settings.
+3. No account-store credential is needed. The game preview copies each signed-in club's public details (id, name, abbreviation, username, badge) into `bb_offline_account`, tagged with the current account store, and the worker reads clubs from there. Remove any `BITBALLERZ_OFFLINE_BLOBS_TOKEN` from the worker and revoke the personal access token it held.
 4. Deploy the private worker. Confirm successive scheduled runs in the worker's function logs while both player sessions are closed. Confirm that ledger slots are consecutive and that reconnecting only collects already settled results. Native preview protection stays in place. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
 
 ## v0.60 desktop portrait preview
@@ -305,3 +305,11 @@ New clubs see a one-time guide listing the real starter steps with the current o
 ## 4 December 2026 club reset
 
 Every club was reset at the owner's request by moving account storage to fresh stores: `bitballerz-accounts-v2` (production) and `bitballerz-preview-accounts-v2` (previews). Nothing was deleted. The `-v1` stores and all career rows remain intact and can be restored by switching the names back. Career rows are only ever read for account IDs that exist in the current account store, so the old careers are inert rather than settled by the offline worker. Existing sessions return to club creation; the reserved owner name is reclaimed with the owner activation code.
+
+## Offline worker without an account credential
+
+The worker no longer reads the game site's account store, so it no longer needs `BITBALLERZ_OFFLINE_BLOBS_TOKEN`, which previously had to be a Netlify personal access token with access to the whole account. When a signed-in club syncs on the game preview, the career function copies only that club's public details into `bb_offline_account` (migration `20261204170000_offline_accounts.sql`), tagged with the current account store and rewritten only when they change. The worker settles careers for those clubs alone, so clubs from the reset `-v1` store are never settled again.
+
+Until a signed-in club has used the game preview, the worker now reports an idle state (`waiting-for-first-preview-club`, HTTP 200) instead of a stream of 503 errors. The previous 503s were this waiting state: in the 24 hours before the change the hosted career API received only unauthenticated requests, so the preview database was never registered.
+
+Verified against PostgreSQL 16 with every migration applied, calling the real scheduled function as the published worker: idle with no clubs; two current clubs each settled four real-engine fixtures on consecutive slots with no duplicates and correct claimable gold; an immediate rerun settled nothing; a club from the old store was not settled. `npm test` passes 79 tests, including new checks that only public fields are copied, only on the game preview, and once per change.

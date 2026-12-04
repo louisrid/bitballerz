@@ -19,11 +19,8 @@ export function isPublishedWorker(context,workerSite){
   &&context.deploy?.context==='production'&&context.deploy.published===true;
 }
 
-export function offlineWorkerConfigurationIssue(databaseUrl,accountToken){
- const databaseMissing=!databaseUrl?.trim();
- const accountStoreMissing=!accountToken?.trim();
- if(databaseMissing&&accountStoreMissing)return 'missing-preview-database-and-account-store';
- if(databaseMissing)return 'missing-preview-database';
- if(accountStoreMissing)return 'missing-preview-account-store';
- return null;
+// The worker needs only the preview database. Clubs are read from it, so no
+// account-store credential is configured or accepted.
+export function offlineWorkerConfigurationIssue(databaseUrl){
+ return databaseUrl?.trim()?null:'missing-preview-database';
 }
