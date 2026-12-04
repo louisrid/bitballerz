@@ -36,8 +36,7 @@ export function markOfflineTarget(store,context){
 }
 
 export async function offlineWorkerResources(connectionString,token){
- if(!connectionString||!token)throw new Error('Offline worker credentials are missing.');
  workerStore??=postgresCareerStore(getDatabase({connectionString}).pool);
- if(!await workerStore.isOfflinePreview(PREVIEW_SITE))throw new Error('Offline database is not the registered preview.');
+ if(!await workerStore.isOfflinePreview(PREVIEW_SITE))return null;
  return {catalogue:loadCatalogue(),store:workerStore,accounts:accountStore({siteID:PREVIEW_SITE,token})};
 }

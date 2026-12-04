@@ -277,3 +277,7 @@ In a local PostgreSQL test, the worker settled 480 genuine fixtures with an acce
 ## v0.60 desktop portrait preview
 
 Club setup, Career, Exhibition and the badge gallery share a centred 430-pixel maximum width. Wider screens show black gutters. Expanding a match on desktop keeps its pitch and controls inside the portrait layout, including in device fullscreen. Touch devices still have the wide match layout when held in landscape.
+
+## Next after hosted offline settlement
+
+Polish friends and account settings around two people using the same game URL on their own devices. Each person creates or restores a separate club with its own lineup, gold and history. Verify finding a friend by username, accepting the request, comparing progress and restoring either club on a second device. Scope head-to-head fixtures separately from the friends leaderboard.

@@ -14,3 +14,12 @@ export function isPublishedWorker(context,workerSite){
  return isWorkerSite(context.site?.id,workerSite)
   &&context.deploy?.context==='production'&&context.deploy.published===true;
 }
+
+export function offlineWorkerConfigurationIssue(databaseUrl,accountToken){
+ const databaseMissing=!databaseUrl?.trim();
+ const accountStoreMissing=!accountToken?.trim();
+ if(databaseMissing&&accountStoreMissing)return 'missing-preview-database-and-account-store';
+ if(databaseMissing)return 'missing-preview-database';
+ if(accountStoreMissing)return 'missing-preview-account-store';
+ return null;
+}

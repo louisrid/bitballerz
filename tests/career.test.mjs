@@ -12,7 +12,7 @@ import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
 import {createScheduledMatch,advanceScheduledPlayback,readState} from '../src/vendor/match-sim/integration/index.mjs';
-import {isGamePreview,isPublishedWorker,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
+import {isGamePreview,isPublishedWorker,offlineWorkerConfigurationIssue,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
 const path=new URL('../src/vendor/match-sim/catalogue/catalogue.json',import.meta.url);
 const catalogue=JSON.parse(existsSync(path)?readFileSync(path,'utf8'):gunzipSync(readFileSync(new URL(path.href+'.gz'))).toString('utf8'));
 const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Test Club',abbreviation:'TST',complete:true};
@@ -341,6 +341,40 @@ test('offline deployment accepts only the original preview or a distinct publish
  assert(!isPublishedWorker(deploy(workerSite,'production',false),workerSite));
  assert(!isPublishedWorker(deploy(workerSite,'deploy-preview'),workerSite));
  assert(isPublishedWorker(deploy(workerSite,'production'),workerSite));
+});
+
+test('offline worker reports which configuration is missing without exposing any supplied value',()=>{
+ assert.equal(offlineWorkerConfigurationIssue(undefined,' '),'missing-preview-database-and-account-store');
+ assert.equal(offlineWorkerConfigurationIssue(undefined,'store-token'),'missing-preview-database');
+ assert.equal(offlineWorkerConfigurationIssue('database-url',undefined),'missing-preview-account-store');
+ assert.equal(offlineWorkerConfigurationIssue('database-url','store-token'),null);
+});
+
+test('two independent clubs settle offline and reconnect to their own fixtures and gold',async()=>{
+ const h=harness({simulate:simulateFixture});
+ await h.request({action:'sync'});
+ h.setNow(start+ms+1);
+ await h.request({action:'sync'},{cookie:'test-other'});
+ const tokenA='test-session',tokenB='test-other';
+ const accounts=new Map([[account.id,account],[other.id,other]]);
+ const dueAt=start+3*ms;
+ const options={store:h.store,accounts,catalogue,clock:()=>dueAt};
+ const result=await settleOfflineCareers(options);
+ assert.deepEqual(result,{careers:2,fixtures:4,failures:0,selected:2});
+ assert.equal((await settleOfflineCareers(options)).fixtures,0);
+
+ h.setNow(dueAt);
+ for(const [club,cookie,count] of [[account,tokenA,3],[other,tokenB,1]]){
+  const saved=h.store.data.get(club.id);
+  assert.equal(saved.fixtures.length,count);
+  assert(saved.fixtures.every(match=>match.recipe.fixture.teams[0].name===club.club));
+  const balance=saved.fixtures.reduce((gold,match)=>gold+match.gold,0);
+  const {data}=await h.request({action:'sync'},{cookie});
+  assert.equal(data.settled,0);
+  assert.equal(data.account.id,club.id);
+  assert.equal(data.stats.played,count);
+  assert.equal(data.claimableGold,balance);
+ }
 });
 
 test('all 480 scheduled slots settle with no browser or orphaned-account starvation',async()=>{
