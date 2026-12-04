@@ -45,7 +45,7 @@ test('starter divisions require increasingly stronger frozen XIs and wins; promo
  const {bestLineup}=await import('../src/squad-tools.mjs');const {MATCHES_PER_STAGE}=await import('../server/journey.mjs');const s=newCareer(account,catalogue,start+1);let now=start+1,seed=2177;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n)};
  function improve(){for(const r of s.rewards.filter(r=>!r.claimed))applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:r.id},now);while(s.freePacks)applyCommand(s,account,catalogue,{action:'open-pack'},now,{rng});let v=publicCareer(s,account,catalogue,now);let xi=bestLineup(v.inventory,v.roles);const strength=()=>Math.floor(xi.reduce((sum,id)=>sum+v.inventory.find(x=>x.id===id).ovr,0)/11);for(let i=0;i<6&&strength()<v.journey.requiredOvr&&s.gold>=v.packPrice;i++){applyCommand(s,account,catalogue,{action:'open-pack'},now,{rng});v=publicCareer(s,account,catalogue,now);xi=bestLineup(v.inventory,v.roles);}applyCommand(s,account,catalogue,{action:'set-lineup',lineup:xi},now);assert(publicCareer(s,account,catalogue,now).journey.reviewed);}
  function play(score){now=(s.active.slot+1)*ms;settleDue(s,account,catalogue,now,{simulate:()=>({score})});}
- improve();for(let i=0;i<MATCHES_PER_STAGE;i++)play([0,2]);assert.equal(s.journey.stage,0);assert.equal(s.journey.qualified,MATCHES_PER_STAGE);for(let i=0;i<3;i++)play([2,1]);assert.equal(s.journey.stage,1);assert.equal(s.lastPromotion.to,'National League 2');assert.equal(s.rewards.filter(r=>r.id==='promotion:1').length,1);
+ improve();for(let i=0;i<MATCHES_PER_STAGE;i++)play([0,2]);assert.equal(s.journey.stage,0);assert.equal(s.journey.qualified,MATCHES_PER_STAGE);for(let i=0;i<3;i++)play([2,1]);assert.equal(s.journey.stage,1);assert.equal(s.lastPromotion.to,'National League 2');assert.equal(s.stats.played,21);assert.equal(s.lastDivisionChange.finished.played,21);assert.equal(s.lastDivisionChange.finished.points,9);assert.equal(s.divisionTable.division,'National League 2');assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));assert.equal(publicCareer(s,account,catalogue,now).leagueTable.rank,null);assert.equal(s.rewards.filter(r=>r.id==='promotion:1').length,1);
  const gold=s.gold,free=s.freePacks;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now);assert.equal(s.gold,gold+1500);assert.equal(s.freePacks,free+1);assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now));
  for(let t=1;t<=2;t++){improve();for(let i=0;i<MATCHES_PER_STAGE+2&&s.journey.stage===t;i++)play([2,1]);assert.equal(s.journey.stage,t+1);}
  assert.equal(divisionFor(s.eloMilli).name,'League Two');
@@ -63,7 +63,7 @@ test('upper membership stays separate from Elo and a weak XI cannot earn a seaso
  assert(s.eloMilli>1200000);
  assert.equal(s.active.division,'League Two');
  assert.equal(decision.chance,0);assert.equal(decision.played,480);
- assert.equal(s.season.number,2);assert.equal(s.season.lastDecision.slot,s.lastSettledSlot);
+ assert.equal(s.season.number,2);assert.equal(s.season.lastDecision.slot,s.lastSettledSlot);assert.equal(s.stats.played,480);assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));
  assert(!s.rewards.some(r=>r.id==='promotion:4'));
  assert.deepEqual(settleDue(s,account,catalogue,end,{simulate:win}),[]);
 });
@@ -173,7 +173,7 @@ test('one locked season roll survives catch-up and concurrent sync without repea
  assert.equal(decisions.length,1);assert.equal(decisions[0].number,1);
  assert(decisions[0].chance>=90);assert.equal(decisions[0].to,4);
  assert.equal(data.state.rewards.filter(r=>r.id==='promotion:4').length,1);
- assert.equal(results[0].data.division,'League One');
+ assert.equal(results[0].data.division,'League One');assert.equal(results[0].data.leagueTable.division,'League One');assert.equal(results[0].data.leagueTable.self.points,0);assert.equal(results[0].data.leagueTable.self.played,0);assert.equal(results[0].data.stats.played,480);assert.equal(results[0].data.lastDivisionChange.finished.played,480);
  assert.equal(results[0].data.seasonKey,undefined);
  assert.equal(results[0].data.journey.season.last.roll,undefined);
 });
@@ -191,7 +191,7 @@ test('poor League One season relegates once and allows deterministic League Two 
   return decisions;
  };
  assert.equal(settleTo(480,()=>({score:[0,2]}))[0].to,3);
- assert.equal(s.active.division,'League Two');
+ assert.equal(s.active.division,'League Two');assert.equal(s.lastDivisionChange.promoted,false);assert.equal(s.divisionTable.division,'League Two');assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));
  s.starters=s.starters.map(player=>({...player,ovr:86,attributes:Object.fromEntries(Object.keys(player.attributes).map(key=>[key,86]))}));
  const decisions=settleTo(480*5,win);
  assert(decisions.some(decision=>decision.from===3&&decision.to===4));
@@ -403,4 +403,12 @@ test('all 480 scheduled slots settle with no browser or orphaned-account starvat
  assert.equal(store.data.get(other.id).fixtures.length,0);
  const retry=await settleOfflineCareers({store,accounts,catalogue,clock:()=>start+480*ms,simulate:win});
  assert.equal(retry.fixtures,0);
+});
+
+test('old career standings restore from immutable current-division ledger without changing lifetime totals',async()=>{
+ const h=harness();
+ await h.request({action:'sync'});h.setNow(start+4*ms);
+ const a=await h.request({action:'sync'});assert.equal(a.data.leagueTable.self.played,4);
+ const saved=h.store.data.get(account.id);const expected=copy(saved.state.divisionTable);delete saved.state.divisionTable;
+ const b=await h.request({action:'sync'});assert.deepEqual(h.store.data.get(account.id).state.divisionTable,expected);assert.equal(b.data.leagueTable.self.points,12);assert.equal(b.data.stats.played,4);
 });
