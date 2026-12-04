@@ -435,3 +435,23 @@ test('fixed future match economy keeps old recipes and caps goal rewards',async(
 });
 
 test('new rules sell only the Premier League pack; earned free packs retain their type',async()=>{const {FINAL_RULES_START_MS}=await import('../server/career.mjs');const now=FINAL_RULES_START_MS+1,s=newCareer(account,catalogue,now);s.gold=2000;assert.deepEqual(publicCareer(s,account,catalogue,now).packs.map(p=>p.key),['standard']);assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit0',expectedPrice:300,paid:true},now),/Pack changed/);assert.equal(s.gold,2000);s.freePacks=1;s.freePackTypes=['recruit0'];assert.equal(publicCareer(s,account,catalogue,now).pack.key,'recruit0');const paid=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'standard',expectedPrice:1000,paid:true},now,{rng:n=>0});assert.equal(paid.spent,1000);assert.equal(s.freePacks,1);assert.equal(s.gold,1000);});
+
+test('division notification acknowledgement only applies to the latest real change',async()=>{
+ const {acknowledgeDivisionChange}=await import('../server/career.mjs');
+ const s={lastDivisionChange:{id:'1:League Two',to:'League Two'}};
+ assert.equal(acknowledgeDivisionChange(s,'old'),false);
+ assert.equal(acknowledgeDivisionChange(s,'1:League Two'),true);
+ assert.equal(s.seenDivisionChange,'1:League Two');
+ s.lastDivisionChange={id:'2:League One',to:'League One'};
+ assert.equal(acknowledgeDivisionChange(s,'1:League Two'),false);
+ assert.equal(acknowledgeDivisionChange(s,'2:League One'),true);
+});
+test('public club details exclude private account and economy state',async()=>{
+ const {publicClubProfile}=await import('../server/career.mjs');
+ const s=newCareer(account,catalogue,start);
+ const profile=publicClubProfile(s,{...account,username:'test',passwordHash:'private'},catalogue);
+ assert.equal(profile.lineup.length,11);assert.equal(profile.account.club,account.club);
+ assert.equal(profile.lineup[0].position,'GK');assert.equal(profile.account.passwordHash,undefined);
+ assert.equal(profile.gold,undefined);assert.equal(profile.inventory,undefined);
+ assert.equal(publicClubProfile(null,account,catalogue).started,false);
+});

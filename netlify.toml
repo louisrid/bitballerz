@@ -23,3 +23,8 @@
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/career-preview.html"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"

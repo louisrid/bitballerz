@@ -1,6 +1,10 @@
 // Atomic per-account PostgreSQL transactions; immutable fixture and command ledgers.
 export function postgresCareerStore(pool){
  return {
+ async readCareer(id){
+  const result=await pool.query('SELECT state FROM bb_career WHERE account_id=$1',[id]);
+  return result.rows[0]?.state??null;
+ },
  async ratings(ids){
   if(!ids.length)return new Map();
   const result=await pool.query("SELECT account_id, (state->>'eloMilli')::bigint AS rating FROM bb_career WHERE account_id=ANY($1::text[])",[ids]);

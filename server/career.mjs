@@ -305,6 +305,20 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  }
  throw err(400,'Unknown career action.');
 }
+export function acknowledgeDivisionChange(state,id){
+ const transition=state.lastDivisionChange||state.lastPromotion;
+ if(typeof id!=='string'||!transition||String(transition.id)!==id)return false;
+ state.seenDivisionChange=id;return true;
+}
+export function publicClubProfile(saved,account,catalogue){
+ const identity={id:account.id,club:account.club,username:account.username,badge:validBadge(account.badge)?account.badge:null};
+ if(!saved)return {account:identity,started:false,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},lineup:[]};
+ const state=structuredClone(saved);repairLineup(state,catalogue);
+ const formation=state.formation??DEFAULT_FORMATION,players=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
+ const statKeys=['played','won','drawn','lost','goalsFor','goalsAgainst'];
+ const stats=Object.fromEntries(statKeys.map(key=>[key,Number(state.stats?.[key])||0]));
+ return {account:identity,started:true,elo:managerProgress(state.eloMilli).points,division:careerDivision(state).name,formation,ovr:Math.floor(players.reduce((n,p)=>n+p.ovr,0)/11),stats,lineup:players.map(p=>({id:p.id,name:p.name,position:cardPosition(p),ovr:p.ovr,rarity:p.rarity,goals:state.performance?.players?.[p.id]?.goals??0,assists:state.performance?.players?.[p.id]?.assists??0}))};
+}
 export function publicCareer(state,account,catalogue,now){
  prepareCareer(state);repairLineup(state,catalogue);ensureDivisionTable(state,account,catalogue);
  const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=careerDivision(state);
@@ -319,5 +333,5 @@ export function publicCareer(state,account,catalogue,now){
  offer.odds=packOdds(offer,[...index.values()],players);
  // Both packs on sale, each with its own odds, for the store.
  const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly);o.odds=packOdds(o,[...index.values()],players);return o;});
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,serverNow:now};
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
 }

@@ -7,7 +7,7 @@ export async function leaderboard(store, people, selfId, {includeUnstarted=false
     .map(person => ({...person,rating:saved.get(person.id) ?? 500000}))
     .sort((a,b) => b.rating-a.rating || a.username.localeCompare(b.username,'en-GB'));
   const rows = standings.map(({id,club,username,badge,rating},index) => ({
-    rank:index+1,club,username,badge:badge??null,elo:managerElo(rating),you:id===selfId
+    id,rank:index+1,club,username,badge:badge??null,elo:managerElo(rating),you:id===selfId
   }));
   return {rows:rows.slice(0,limit),self:rows.find(row=>row.you)??null,total:rows.length};
 }
