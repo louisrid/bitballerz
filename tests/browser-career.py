@@ -53,12 +53,30 @@ def assert_home_fits(page):
             assert bounds['x'] + bounds['width'] <= frame['x'] + frame['width'] + 1, (selector, bounds)
 
 
+def dismiss_guide(page, verify=False):
+    guide = page.locator('#guide')
+    expect(guide).to_be_visible(timeout=15000)
+    if verify:
+        expect(page.locator('#guide-title')).to_have_text('welcome to bitballerz.')
+        expect(page.locator('#guide-steps li')).to_have_count(5)
+        expect(page.locator('#guide-steps li.is-current')).to_contain_text('claim 10 welcome packs')
+        expect(page.locator('#guide-go')).to_have_text('claim welcome packs')
+        expect(page.locator('.dock-tab[data-tab=shop].coach')).to_have_count(1)
+    page.locator('#guide-close').click()
+    expect(guide).not_to_be_visible()
+
+
 def career_flow(page, url, suffix):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     onset = create_club(page, url, suffix)
     page.goto(url + 'career-preview.html')
     expect(page.locator('#club-sub')).to_have_text(f'Career Test {suffix}')
+    dismiss_guide(page, verify=True)
+    page.reload()
+    expect(page.locator('#club-sub')).to_have_text(f'Career Test {suffix}')
+    page.wait_for_timeout(800)
+    assert not page.locator('#guide').is_visible(), 'guide should open once per club'
     assert_phone_frame(page)
     assert_home_fits(page)
     assert page.locator('.dock').is_visible()
@@ -96,6 +114,7 @@ def career_flow(page, url, suffix):
     expect(page.get_by_text('Claimed today', exact=False)).to_be_visible()
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('.reward-balance strong')).to_have_text('10')
+    expect(page.locator('#reward-packs.coach')).to_have_count(1)
     page.locator('#reward-packs').click()
     for i in range(10, 0, -1):
         expect(page.locator('#open-pack')).to_have_text(f'Open free pack · {i} left')
@@ -237,8 +256,10 @@ with preview() as url, sync_playwright() as p:
     game_api(captain,'/api/club',{'action':'friend','op':'request','target':friend_id})
     game_api(friend,'/api/club',{'action':'friend','op':'accept','target':captain_id})
     friend.goto(url+'career-preview.html')
+    dismiss_guide(friend)
     expect(friend.locator('#friend-rows')).to_contain_text('Career Test rank a')
     captain.goto(url+'career-preview.html')
+    dismiss_guide(captain)
     expect(captain.locator('#friend-rows')).to_contain_text('Career Test rank b')
     assert_home_fits(captain)
     captain.locator('.section-head[data-page=leaderboards]').click()

@@ -297,3 +297,7 @@ Three elements of the visual reference have no data behind them and were not fab
 Two defects were fixed. The match stats page and the packs page rebuilt their whole content on every sync, which detached the Lineups and Pack odds disclosures before their asynchronous toggle events could fire, so neither would open. Both now rebuild only when their content actually changes.
 
 Verified with `npm test` (76 passing), `npm run build`, `tests/browser-career.py` across 320x568, 390x844 and 1440x900 including second-device restore, two-account standings and purchases, and `tests/browser.py` for the club app. Hosted authenticated verification on a deploy preview is still outstanding, as is the offline worker 503, which is unrelated to this work.
+
+### First-run guidance
+
+New clubs see a one-time guide listing the real starter steps with the current one highlighted: claim the 10 welcome packs, open them, pick the best XI, let the 3-minute matches play, then reach the next division with live counts. The next step is ringed where it happens (the shop tab, the manage game tile, the claim tile, or the button on the page), and each page that holds a step explains it in one line. Every step is derived from career state, not stored separately. The guide opens once per club per browser and is always available from account as "how to play". Visitors without a club get a clear create-or-restore prompt instead of an error. During the starter journey the progress strip follows the same qualifying-match target as the guide and the league card.
