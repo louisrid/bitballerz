@@ -212,6 +212,7 @@ export class Pitch {
     this.ctx = canvas.getContext('2d');
     this.visible = [];
     this.markerSize = 50;
+    this.showLabels = true;
   }
 
   draw(match, previous, alpha, selected = null, presentation = null) {
@@ -258,10 +259,12 @@ export class Pitch {
       ctx.lineWidth = MARKER_RIM;
       ctx.lineJoin = 'round';
       ctx.stroke();
-      const labelSize = (isKeeper ? 0.98 : compact ? 1.48 : 1.35) * markerScale;
-      ctx.font = '850 ' + labelSize + 'px system-ui, sans-serif';
-      ctx.fillStyle = isKeeper ? '#080b09' : ink;
-      ctx.fillText(player.role, x, isKeeper ? y - radius * 0.11 : y + 0.06, radius * (isKeeper ? 1.12 : 1.76));
+      if (this.showLabels) {
+        const labelSize = (isKeeper ? 0.98 : compact ? 1.48 : 1.35) * markerScale;
+        ctx.font = '850 ' + labelSize + 'px system-ui, sans-serif';
+        ctx.fillStyle = isKeeper ? '#080b09' : ink;
+        ctx.fillText(player.role, x, isKeeper ? y - radius * 0.11 : y + 0.06, radius * (isKeeper ? 1.12 : 1.76));
+      }
     }
     this.visible = positions;
     const liveBall = presentation?.ball ?? match.ball;
@@ -292,7 +295,7 @@ export class Pitch {
     ctx.lineWidth = 0.16;
     ctx.fill();
     ctx.stroke();
-    if (liveBall.state === 'controlled') {
+    if (this.showLabels && liveBall.state === 'controlled') {
       const carrier = match.players[liveBall.owner];
       drawCarrierName(ctx, carrier.source.name, positions[carrier.id], radius, width);
     }
