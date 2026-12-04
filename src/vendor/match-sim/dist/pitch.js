@@ -198,7 +198,7 @@ function drawCarrierName(ctx, name, player, radius, canvasWidth) {
   const left = clamp(player.x - width / 2, -WORLD.x + gap, WORLD.width - WORLD.x - width - gap);
   const above = player.y - radius - gap - height;
   const top = above >= -WORLD.y + gap ? above : player.y + radius + gap;
-  ctx.fillStyle = '#101d1bee';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, 4 * unit);
   ctx.fill();
@@ -213,14 +213,12 @@ function fitText(ctx, text, max) {
   return cut.trimEnd() + '…';
 }
 
-// A name tag for a chosen player: your team in its club colour, the opponents in white.
+// Identical black and white player name tags on both sides. Team colours belong on markers only.
 function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   const unit = WORLD.width / canvasWidth;
-  const mine = tag.mine;
   ctx.save();
   ctx.lineWidth = 2.2 * unit;
-  const own = tag.colour || '#fb0095';
-  ctx.strokeStyle = mine ? own : '#ffffff';
+  ctx.strokeStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(player.x, player.y, radius + 2.6 * unit, 0, Math.PI * 2);
   ctx.stroke();
@@ -243,11 +241,11 @@ function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   // Keep clear of the overlay controls along the top edge of the pitch.
   const above = player.y - radius - 4 * unit - height;
   const top = above >= -WORLD.y + 46 * unit ? above : player.y + radius + 4 * unit;
-  ctx.fillStyle = mine ? own : '#ffffff';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, 6 * unit);
   ctx.fill();
-  ctx.fillStyle = mine ? (tag.ink || '#ffffff') : '#000000';
+  ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';

@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 export function mountFriendGames({root,getPage,getState,openPage,notify}){
- let rooms=[],selected=null,view=null,loading=false,mutating=false,clock=0,anchor=0,nextPoll=0,engine=null,recipe='',pitch=null,drawAt=0,autoOpened=new Set(),kickoffOpened=new Set(),edit=null,lastMarkup='',message='',requestEpoch=0;
+ let rooms=[],selected=null,view=null,loading=false,mutating=false,clock=0,anchor=0,nextPoll=0,engine=null,recipe='',pitch=null,drawAt=0,autoOpened=new Set(),invitesNotified=new Set(),kickoffOpened=new Set(),edit=null,lastMarkup='',message='',requestEpoch=0;
  const now=()=>clock?clock+performance.now()-anchor:Date.now();
  async function api(action,payload={}){
   const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),12000),begin=performance.now();
@@ -112,7 +112,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
    const out=await api('friend-matches');rooms=out.rooms??[];
    const live=rooms.find(active),pending=rooms.find(r=>r.phase==='pending'&&r.side===1);
    if(live&&!autoOpened.has(live.id)){autoOpened.add(live.id);notify('1v1 accepted · kickoff in '+timer(live.kickoffAt-now()));await open(live.id);}
-   else if(pending&&!autoOpened.has(pending.id)){autoOpened.add(pending.id);notify('1v1 challenge from '+pending.peer.club);}
+   else if(pending&&!invitesNotified.has(pending.id)){invitesNotified.add(pending.id);notify('1v1 challenge from '+pending.peer.club);}
    if(live&&now()>=live.kickoffAt&&!kickoffOpened.has(live.id)){kickoffOpened.add(live.id);await open(live.id);}
    if(selected&&getPage()==='friend-match'){
     const epoch=requestEpoch,id=selected;
