@@ -595,3 +595,5 @@ input[aria-invalid="true"] { border-style: dashed; }
   .header-badge svg { width: 30px; }
   .wordmark { font-size: 19px; }
 }
+
+.play-career { text-decoration: none; min-height: 54px; font-size: 20px; font-weight: 800; }

@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=43';
-import {LABELS} from './labels.mjs?v=43';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=53';
+import {LABELS} from './labels.mjs?v=53';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -332,11 +332,13 @@ function renderHome() {
     return;
   }
   const incoming = friends.filter(friend => friend.status === 'pending' && friend.to === account.id).length;
+  const careerLink = /^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/.test(location.hostname)
+    ? '<a class="primary paper play-career" href="./career-preview.html">Play career</a>' : '';
   const tiles = [
     ['home-settings', 'settings', 'Settings', 'Edit club details'],
     ['home-friends', 'users', 'Friends', incoming ? `${incoming} pending ${incoming===1?'request':'requests'}` : 'Add and manage friends'],
   ];
-  page(`<div class="menu-anchor">${ib('menu','Menu','menu-toggle','surface-icon')}</div>
+  page(`${careerLink}<div class="menu-anchor">${ib('menu','Menu','menu-toggle','surface-icon')}</div>
     <div class="home-hero">
       <canvas id="kit-character" class="kit-character" width="321" height="500" role="img" aria-label="Your player in the home kit"></canvas>
       <div class="home-kit"><h2 class="kit-label">Kit</h2><div class="paper">${kitsMarkup(account, true)}</div></div>

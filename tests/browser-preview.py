@@ -25,7 +25,9 @@ try:
    page.locator('#club-options button').first.click();assert page.locator('#home').is_visible()
    page.locator('#shop').click();assert page.locator('#content .item').count()==10
    page.locator('#back').click();page.locator('[data-page=packs]').click();page.locator('#open-pack').click();assert page.locator('#pack-cards .ovr').count()==3
-   page.locator('#back').click();page.locator('#fixture-view').click();assert page.locator('.match-stats div').count()==4
+   page.locator('#back').click();page.locator('#fixture-view').click();assert page.locator('#match-focus').is_visible();assert page.locator('#match-focus #pitch').count()==1
+   page.locator('#match-focus-close').click();assert page.locator('#home #pitch').count()==1
+   page.locator('#fixture-view').click();page.locator('#match-focus-stats').click();assert page.locator('.match-stats div').count()==4
    page.locator('#back').click();assert page.locator('#home').is_visible()
    assert not errors,errors
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
