@@ -102,3 +102,106 @@ The server validates and records Attacking, Balanced and Defensive with a separa
 
 ## v0.55 cohesive career interface
 Completed preview accounts open directly into the career; the Club link keeps all existing settings, friends, profile and three kit models accessible. The live pitch expands with the same canvas and manager controls. Attack / Balanced / Defend and high-press toggle save through the authoritative command API. A goal overlay uses real engine goal events and ignores historical catch-up events. A full-time card displays the most recent settled score, earned gold and Elo. The starting-XI editor is a selectable 4-3-3 pitch with legal bench replacements and explicit save, best-XI selection and a searchable, position/rarity-filtered collection. Pack reveals remain immediate, and the last reveal remains visible during other commands. The league page includes recent form and existing promotion requirements. New fixtures use the saved badge-derived kit colours; active and historical fixtures retain their frozen paint. The UI uses bold native sans-serif and dark neutral surfaces. Build runs the Node regression suite before packaging. The seven-day engaged progression target is a design target, not a measured guarantee; further long-duration calibration and authenticated browser/mobile QA remain outstanding.
+
+## v0.56 career preview
+
+Career and Exhibition share the black interface, shirt silhouettes and stable greyscale player portraits. Player names carry the rarity colour. The career profile is reachable from the formation, bench options, collection, pack reveal, shop, match lineups and player stats. It shows the engine attributes and real settled results, including up to five per-player performances, backfilled where the previous fixture ledger contains individual stats. Earlier career totals remain available. Three formations share the engine's role definitions. A committed lineup has a revision so that a device with an old draft cannot overwrite a newer save.
+
+### Seasons
+
+The first three divisions each require 18 qualifying matches. Gold, owned players, lineups, kits, account records and historical fixture recipes carry forward. The first fixture after promotion to League Two starts a 480-match season of three-minute slots. An established upper-division career starts its first season in its existing division. Its first already-frozen fixture keeps its original recipe and payout.
+
+Promotion uses the mean strength of the last 40 XIs. Each XI uses 80% OVR and 20% of the actual engine attributes most relevant to the position. The season must earn at least 34% of available match points. Actual points, improvement from the opening XI, Elo relative to the division and change in Elo adjust the opportunity inside the strength band. Promotion probability is capped at 95%. League One and higher can relegate with fewer than 26% of available points and Elo more than 30 below the division's reference value. Division assignment and Elo are independent once the first full season starts.
+
+| Division | Minimum, 25% | Improved, 45% | Strong, 70% | Dominant, 90% |
+| --- | ---: | ---: | ---: | ---: |
+| League Two | 70 | 73 | 75 | 78 |
+| League One | 76 | 79 | 81 | 84 |
+| Championship | 83 | 85 | 87 | 88 |
+
+The fixture that closes a season records the roll, probability, season number, frozen strength and result in the fixture ledger. The account lock commits the decision and any reward together. The roll uses a private persistent career key, the season number, the closing slot and the division. A repeat request returns the settled state. Re-promotion to a previous division still gives one lifetime reward for that division.
+
+For a fixed chance `p`, the expected wait is `1/p` seasons and promotion within `n` seasons is `1-(1-p)^n`. With different probabilities each season, the cumulative probability is `1-product(1-p[i])` and the expected wait is the sum of the probabilities of still waiting at the start of each season. For example, a squad moving through 0%, 25%, 45% and 70% has an 87.63% cumulative promotion chance by season four. If it then stays at 70%, the expected wait is 3.34 seasons, the median is three seasons and the 90th percentile is five. A squad permanently below the threshold waits indefinitely.
+
+| Fixed chance | Mean wait | Median | 90th percentile | Promoted by season four |
+| ---: | ---: | ---: | ---: | ---: |
+| 25% | 4.00 | 3 | 9 | 68.36% |
+| 45% | 2.22 | 2 | 4 | 90.85% |
+| 70% | 1.43 | 1 | 2 | 99.19% |
+| 90% | 1.11 | 1 | 1 | 99.99% |
+
+### Gold and packs
+
+Amounts below apply to new fixtures. An established fixture keeps the payout frozen when it was scheduled, and older fixtures without a payout in the recipe use their original schedule. The shop rotates an 88-OVR diamond for 80,000 gold plus a higher-rated diamond at a premium.
+
+| Division | Win / draw / loss gold | Paid pack |
+| --- | ---: | ---: |
+| National League 3 | 100 / 50 / 20 | 900 |
+| National League 2 | 130 / 64 / 25 | 1,500 |
+| National League 1 | 188 / 90 / 32 | 2,400 |
+| League Two | 250 / 125 / 50 | 2,800 |
+| League One | 275 / 138 / 55 | 3,200 |
+| Championship | 300 / 150 / 60 | 3,500 |
+| Premier League | 325 / 163 / 65 | 3,800 |
+
+Hourly gold equals `20 × (win% × win payout + draw% × draw payout + loss% × loss payout)`. The V38 League Two cohorts, each of 60 fixtures, produced an estimated 3,200–3,467 gold per hour using the new payouts, or 1.14–1.24 packs per hour. Income and packs vary with results. Season promotion bonuses from League Two onwards are 4,000, 6,500 and 9,000 gold and two, three and three packs respectively.
+
+With full pools, slots 1 and 2 are Base in all except the Premier League pack. In the Premier League they each have 85% Base and 15% Rare. Slot 3 probabilities follow. For Welcome through Championship, Base is present in every pack, while Rare, Legendary and Diamond occur with the featured-slot probabilities. The Premier League per-pack probabilities are 97.75% Base, 89.885% Rare, 10.8% Legendary and 3.2% Diamond. The game calculates odds for the actual unowned pools, including conditional rare/base fallbacks. Each pack grants three unique players. Exhausted paid pools leave gold intact and exhausted free packs exchange for gold.
+
+| Pack | Slot 3 Base / Rare / Legendary / Diamond | Expected Rare / Legendary / Diamond per 24 | Mean packs to first Legendary / Diamond |
+| --- | --- | --- | --- |
+| Welcome | 98 / 1.7 / 0.25 / 0.05% | 0.41 / 0.06 / 0.01 | 400 / 2,000 |
+| National League 3 | 91.5 / 7.4 / 0.98 / 0.12% | 1.78 / 0.24 / 0.03 | 102.04 / 833.33 |
+| National League 2 | 88 / 10.1 / 1.7 / 0.2% | 2.42 / 0.41 / 0.05 | 58.82 / 500 |
+| National League 1 | 83 / 14.2 / 2.45 / 0.35% | 3.41 / 0.59 / 0.08 | 40.82 / 285.71 |
+| League Two | 73 / 22.5 / 3.8 / 0.7% | 5.40 / 0.91 / 0.17 | 26.32 / 142.86 |
+| League One | 52 / 41.2 / 5.5 / 1.3% | 9.89 / 1.32 / 0.31 | 18.18 / 76.92 |
+| Championship | 0 / 90 / 8 / 2% | 21.60 / 1.92 / 0.48 | 12.50 / 50 |
+| Premier League | 0 / 86 / 10.8 / 3.2% | 27.84 / 2.59 / 0.77 | 9.26 / 31.25 |
+
+The Welcome calculation illustrates the odds per opening, with ten openings available. At one paid pack per hour, the mean packs column also gives hours of earnings. A League Two manager opening 24 packs has about a 60.6% chance of at least one Legendary and a 15.5% chance of at least one Diamond, before pool depletion. Actual chances across divisions use each pack's probability in the cumulative formula above.
+
+### Catalogue and environment
+
+The 92 clubs and 1,656 fictional players retain their IDs, fixed OVRs and rarity boundaries. First-party references refined three previously provisional roles and the related game estimates. Ben Whyte uses right-back and centre-back eligibility. Emi Buentía uses attacking midfield. Chema Antrés uses defensive and central midfield. Previously saved legal assignments using the former role data can finish and stay saved until replaced. Individual game ratings remain estimates except the established simulator benchmark values. Role sources: [Arsenal](https://www.arsenal.com/news/team-news-havertz-and-kepa-to-start-at-wembley-alEYl3w9v5t2), [England Football](https://www.englandfootball.com/england/mens-senior-team/squad/ben-white), [Aston Villa](https://next.avfc.co.uk/teams/mens/emilianobuendia), [Brighton](https://www.brightonandhovealbion.com/media-article/mft-lowdown-chema-andres-interview-september-2026).
+
+The preview settles every due offline slot deterministically when the career next syncs. It uses the controls saved for each fixture and prevents late commands from changing earlier offline results. Preview settlement starts on sync because Netlify runs scheduled functions on published deployments. The preview is team-protected. [Netlify scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/).
+
+### Run the checks
+
+```sh
+npm test
+npm run build
+node scripts/audit-catalogue.mjs
+node scripts/benchmark-career.mjs untouched 80 6100 5
+node scripts/benchmark-career.mjs real 28 5100 78
+node scripts/benchmark-career.mjs profiles 480 5200
+node scripts/benchmark-career.mjs tactics 16 7200
+node scripts/benchmark-career.mjs economy 48 5310 14400
+node scripts/benchmark-career.mjs regular 36 6600 14400
+node scripts/benchmark-career.mjs saver 30 5810 14400
+node scripts/benchmark-career.mjs passive 30 6310 14400
+python3 tests/browser-career.py
+python3 tests/browser.py
+python3 tests/browser-preview.py
+```
+
+The first four benchmark modes listed use genuine V38 matches. The long careers use real server progression, prices, pack selection and command logic with results sampled from cohort rates. Their timings describe the modelled policies. The full catalogue audit exercises every footballer in a genuine engine fixture. Browser tests use the real account and career route handlers with local test storage.
+
+### Results
+
+The untouched XI lost 385 of 400 genuine V38 fixtures, with 14 draws and one win. All 28 actively managed starts reached League Two in genuine fixtures. Median time was 171 minutes, with a mean of 173 minutes, a 10th percentile of 168 minutes and a 90th percentile of 180 minutes. Welcome-pack XIs ranged from 56 to 59 OVR in those runs. The paired tactics check used 16 base fixtures and 96 replays with tactics. Auto won seven fixtures. Attack, Balanced and Defend won five, six and four. With pressing they won ten, four and eight respectively. The paired scores show that pressing and mentality change play in the engine. The sample is too small to rank tactics across all squads or opponents.
+
+The 30-day career model used 48 intensive careers with management after every eligible match, 36 regular careers with four upper-division sessions per day, 30 saving careers and 30 untouched careers. The model samples actual V38 cohort rates and still settles through the same career code. In the intensive group, 36/48 reached League One after one season, 45/48 within two and all within three. For the regular group, 20/36 reached League One after one season, 31/36 within two, 35/36 within three, and 36/36 within five. Regular managers who reached the Premier League took a median of 11 days from League Two, with a 7-day 10th percentile and a 22-day 90th percentile. Two stayed in the Championship through day 30. Intensive managers took a median of 4.5 days from League Two, with a 3-day 10th percentile and a 7-day 90th percentile. All 30 untouched teams stayed in the starter division.
+
+| Day from club creation | Regular median recruits | Regular median XI OVR | Regular in Premier League | Intensive in Premier League |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 69 | 74 | 0 / 36 | 0 / 48 |
+| 3 | 96 | 78 | 0 / 36 | 0 / 48 |
+| 7 | 153 | 82 | 1 / 36 | 41 / 48 |
+| 14 | 243 | 84 | 22 / 36 | 48 / 48 |
+| 30 | 311 | 86 | 34 / 36 | 48 / 48 |
+
+The first 80,000 gold was attainable in a median of 21.8 hours for savers, with 10th and 90th percentiles of 20.6 and 23.0 hours. The regular group reached it in a median of 24.3 hours, with 10th and 90th percentiles of 22.3 and 25.8 hours. Its median unspent gold at day 30 was 2.13 million under the model policy, which limits management to one paid action in each session. Balances in that policy measure savings under limited spending, independent of the affordability calculations.
+
+The final catalogue audit recorded 189 matches across 92 clubs and 1,656 different players, with every player assigned a legal position. The regression suite passed 65 tests. Chromium covered career and Exhibition at 320, 390 and 1,440 pixels and covered club creation, kit options, account recovery and settings at mobile and desktop widths. A local PostgreSQL integration run also passed the existing migration, saved-player history backfill, match settlement and idempotent reward receipt.

@@ -4,8 +4,7 @@ from browser_support import OUT, assert_type, launch, open_page, preview, screen
 
 def capture(page, size, name, control=None):
     screen(page, name, control)
-    assert page.evaluate("document.fonts.check('16px Anton')")
-    assert page.evaluate("Array.from(document.fonts).some(face => face.family === 'Anton' && face.status === 'loaded')")
+    assert page.evaluate("getComputedStyle(document.body).fontFamily.includes('system-ui')")
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     if name == 'home':
         assert_type(page.locator('#home-profile span'))
@@ -136,8 +135,9 @@ with preview() as url, sync_playwright() as playwright:
 
         page.wait_for_function('navigator.serviceWorker.controller !== null')
         assert page.evaluate('''async () => {
-          const cache = await caches.open('bitballerz-v43');
-          return Boolean(await cache.match('./assets/fonts/Anton-Regular.woff2?v=43'));
+          const version = document.querySelector('meta[name=bitballerz-version]').content;
+          const cache = await caches.open('bitballerz-v' + version);
+          return Boolean(await cache.match('./src/typography.css?v=' + version));
         }''')
         context.set_offline(True)
         page.reload()

@@ -1,19 +1,20 @@
+import {roleGroup} from '../src/squad-tools.mjs';
+import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
-export const MATCHES_PER_STAGE=15;
+export const MATCHES_PER_STAGE=18;
 export const STAGES=Object.freeze([
  {rating:52,signings:3,wins:3},
  {rating:58,signings:5,wins:3},
  {rating:62,signings:7,wins:4}
 ]);
-export function lineupStrength(state,lineup){
+export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
  const starterIds=new Set(state.starters.map(p=>p.id));
- return {ovr:Math.floor(lineup.reduce((n,p)=>n+p.ovr,0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length};
+ return {ovr:Math.floor(lineup.reduce((n,p)=>n+p.ovr,0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
-export const UPPER_PROMOTION_OVR=Object.freeze({4:68,5:73,6:78});
-const BONUS=[null,[1500,1],[3000,2],[6000,3],[10000,2],[20000,3],[50000,5]];
+const BONUS=[null,[1500,1],[3000,2],[6000,3],[4000,2],[6500,3],[9000,3]];
 const WINS=[[1,250,0],[10,1000,1],[25,2000,1]];
 const METRICS=['goals','assists','shots','onTarget','passes','completed','dribbles','tackles','interceptions','saves','xg'];
 const failure=(status,message)=>Object.assign(new Error(message),{status});
@@ -25,7 +26,7 @@ function unlock(state,id,title,gold,packs,packType){
 export function ensureExtras(state,divisions){
  if(!state.journey)state.journey={stage:Math.min(3,tierIndex(divisions,state.eloMilli)),stageStart:state.stats.played,reviewed:false,qualified:0,wins:0};
  state.journey.qualified??=0;state.journey.wins??=0;state.rewards??=[];state.freePacks??=0;state.welcomePacksRemaining??=0;state.packsOpened??=0;
- state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{}};
+ state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{},historyVersion:1};
  state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill((state.journey.stage>=3?'standard':packKeyForStage(state.journey.stage)))];
  unlock(state,'welcome','welcome pack',0,10,'welcome');
 }
@@ -36,11 +37,11 @@ export function claimReward(state,id,now,division){
  reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=10;
  return {type:'reward',rewardId:id,gold:reward.gold,packs:reward.packs};
 }
-export function reviewLineup(state,lineup){
- if(state.journey.stage<3&&state.rewards.some(r=>r.id==='welcome'&&r.claimed)&&state.packsOpened>0&&eligible(lineupStrength(state,lineup),state.journey.stage))state.journey.reviewed=true;
+export function reviewLineup(state,lineup,roles){
+ if(state.journey.stage<3&&state.rewards.some(r=>r.id==='welcome'&&r.claimed)&&state.packsOpened>0&&eligible(lineupStrength(state,lineup,roles),state.journey.stage))state.journey.reviewed=true;
 }
 export function afterResult(state,divisions,eloBefore,active,score){
- const j=state.journey;const previous=tierIndex(divisions,eloBefore);
+ const j=state.journey;const previous=state.divisionIndex??tierIndex(divisions,eloBefore);
  // Results remain genuine. Only fixtures with a qualifying, frozen XI count for the starter milestones.
  if(j.stage<3){
   const req=STAGES[j.stage];
@@ -51,16 +52,39 @@ export function afterResult(state,divisions,eloBefore,active,score){
   state.eloMilli=Math.min(ceiling-1,Math.max(state.eloMilli,floor));
   if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins)state.eloMilli=ceiling+5000;
  }
- // Above League Two, both earned Elo and the actual frozen XI must support promotion.
- if(j.stage>=3&&previous>=3&&previous<6&&state.eloMilli>=divisions[previous+1].min&&(active.lineupStrength?.ovr??0)<UPPER_PROMOTION_OVR[previous+1])state.eloMilli=divisions[previous+1].min-1;
- const current=tierIndex(divisions,state.eloMilli);
+ const decision=settleSeason(state,divisions,active,score,state.eloMilli-eloBefore);
+ const current=state.divisionIndex??tierIndex(divisions,state.eloMilli);
  if(current>previous){
   for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
  if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;}
  for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
+ return decision;
 }
+function recentPerformance(record, player, role) {
+ return {slot:record.slot,opponent:record.opponent,score:[...record.score],role,
+  goals:player.goals,assists:player.assists,tackles:player.tackles,saves:player.saves};
+}
+
+export function restorePlayerHistory(state, records) {
+ const performance=state.performance;
+ if(!performance||performance.historyVersion)return;
+ const byPlayer=new Map();
+ for(const record of records){
+  if(!Array.isArray(record.players)||!Array.isArray(record.score))continue;
+  record.players.forEach((player,i)=>{
+   const row=performance.players[player.id];
+   if(!row)return;
+   const games=byPlayer.get(player.id)??new Map((row.recent||[]).map(game=>[game.slot,game]));
+   if(!games.has(record.slot))games.set(record.slot,recentPerformance(record,player,record.roles?.[i]));
+   byPlayer.set(player.id,games);
+  });
+ }
+ for(const [id,games] of byPlayer)performance.players[id].recent=[...games.values()].sort((a,b)=>b.slot-a.slot).slice(0,5);
+ performance.historyVersion=1;
+}
+
 export function recordPerformance(state,active,result){
  const stats=result.statistics;if(!Array.isArray(stats?.players)||stats.players.length!==22||!stats.teams?.[0])return null;
  const perf=state.performance;perf.matches++;
@@ -73,12 +97,16 @@ export function recordPerformance(state,active,result){
   const delta={...blankStats(),appearances:1,cleanSheets:i===0&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&e.player===i&&e.ownGoal).length:0};sum(delta,source);
   const row=perf.players[p.id]??={...blankStats(),appearances:0,cleanSheets:0,ownGoals:0};
   sum(row,delta);row.appearances++;row.cleanSheets+=delta.cleanSheets;row.ownGoals+=delta.ownGoals;
+  row.recent=[recentPerformance({
+    slot:active.slot,opponent:active.fixture.teams[1].name,score:result.score
+  },delta,p.role),...(row.recent||[])].slice(0,5);
   return {id:p.id,...delta};
  });
  return {team:Object.fromEntries(METRICS.map(k=>[k,Number(stats.teams[0][k])||0])),players};
 }
-export function journeyView(state,divisions,lineup){
- const j=state.journey, strength=lineupStrength(state,lineup), req=STAGES[j.stage]||null;
- const tier=tierIndex(divisions,state.eloMilli);const upper=j.stage>=3&&tier>=3&&tier<6?{next:divisions[tier+1].name,requiredOvr:UPPER_PROMOTION_OVR[tier+1],requiredElo:divisions[tier+1].min/1000,xiOvr:strength.ovr}:null;
- return {upper,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
+export function journeyView(state,divisions,lineup,roles){
+ const j=state.journey, strength=lineupStrength(state,lineup,roles), req=STAGES[j.stage]||null;
+ const season=seasonView(state,divisions,strength);
+ const upper=season?.next?{next:season.next,requiredOvr:season.requiredQuality,xiOvr:strength.ovr}:null;
+ return {upper,season,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
 }

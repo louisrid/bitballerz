@@ -1,5 +1,10 @@
 import {fitsRole} from './squad-tools.mjs';
-export const FORMATION_ROWS=Object.freeze([[9],[10,8],[7,5,6],[4,3,2,1],[0]]);
+export const FORMATIONS_ON_PITCH=Object.freeze({
+ '4-3-3': [[9],[10,8],[7,5,6],[4,3,2,1],[0]],
+ '4-2-3-1': [[9],[10,7,8],[6,5],[4,3,2,1],[0]],
+ '4-4-2': [[7,9],[10,6,5,8],[4,3,2,1],[0]]
+});
+export const FORMATION_ROWS=FORMATIONS_ON_PITCH['4-3-3'];
 export function availableForSlot(players,roles,lineup,slot,query='',rarity='all'){
  const role=roles[slot],needle=query.trim().toLowerCase();
  return players.filter(p=>!lineup.includes(p.id)&&fitsRole(p,role)&&(rarity==='all'||p.rarity.toLowerCase()===rarity)&&(!needle||p.name.toLowerCase().includes(needle))).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));

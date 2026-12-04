@@ -1,5 +1,6 @@
-export const roleGroup=r=>['RB','CB','LB','DEF'].includes(r)?'DEF':['CM','CDM','CAM','MID'].includes(r)?'MID':['RW','ST','LW','FWD'].includes(r)?'FWD':r;
-export const fitsRole=(p,r)=>!!p&&(p.gamePositions?.length?p.gamePositions:[p.position]).some(pos=>pos===r||(['DEF','MID','FWD'].includes(pos)&&pos===roleGroup(r)));
+export const roleGroup=r=>['RB','CB','LB','DEF'].includes(r)?'DEF':['CM','CDM','CAM','RM','LM','MID'].includes(r)?'MID':['RW','ST','LW','FWD'].includes(r)?'FWD':r;
+const adjacent = {RM:'RW',LM:'LW',RW:'RM',LW:'LM'};
+export const fitsRole=(p,r)=>!!p&&(p.gamePositions?.length?p.gamePositions:[p.position]).some(pos=>(pos===r||adjacent[pos]===r)||(['DEF','MID','FWD'].includes(pos)&&pos===roleGroup(r)));
 // Rectangular Hungarian assignment. Globally maximize OVR while assigning each owned
 // player once, even when their documented alternate roles cross positional groups.
 export function bestLineup(players,roles){

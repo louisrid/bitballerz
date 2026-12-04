@@ -54,6 +54,6 @@ def assert_type(locator):
       const style = getComputedStyle(element);
       return [style.fontFamily, style.webkitTextStrokeWidth, style.color];
     }""")
-    assert family.split(',')[0].strip('"') == 'Anton', family
-    assert float(stroke.removesuffix('px')) > 0, stroke
+    assert family.split(',')[0].strip('"') == 'system-ui', family
+    assert float(stroke.removesuffix('px')) == 0, stroke
     assert ink in ('rgb(0, 0, 0)', 'rgb(255, 255, 255)'), ink

@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+from browser_support import OUT
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
@@ -7,12 +9,12 @@ import json, re
 root=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
-server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=root)); Thread(target=server.serve_forever,daemon=True).start()
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=root/'dist')); Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/match-preview.html'
 results=[]
 try:
  with sync_playwright() as p:
-  browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+  browser=p.chromium.launch(executable_path=os.environ.get('BITBALLERZ_TEST_BROWSER'),headless=True,args=['--no-sandbox'])
   for w,h in [(390,844),(320,568),(1440,900)]:
    page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1)
    errors=[]; page.on('pageerror',lambda err: errors.append(str(err)))
@@ -23,8 +25,9 @@ try:
    page.locator('[data-page=squad]').click();assert page.locator('#content .item').count()==18
    page.locator('#back').click();page.locator('[data-page=league]').click();page.select_option('#division-select','League Two');assert page.locator('#club-options button').count()==24
    page.locator('#club-options button').first.click();assert page.locator('#home').is_visible()
-   page.locator('#shop').click();assert page.locator('#content .item').count()==10
-   page.locator('#back').click();page.locator('[data-page=packs]').click();page.locator('#open-pack').click();assert page.locator('#pack-cards .ovr').count()==3
+   page.locator('[data-page=squad]').click();page.locator('[data-player]').first.click()
+   assert page.locator('.attribute meter').count() >= 3
+   page.locator('#back').click();assert page.locator('#content .item').count()==18
    page.locator('#back').click();page.locator('#fixture-view').click();assert page.locator('#match-focus').is_visible();assert page.locator('#match-focus #pitch').count()==1
    page.locator('#match-focus-close').click();assert page.locator('#home #pitch').count()==1
    page.locator('#fixture-view').click();page.locator('#match-focus-stats').click();assert page.locator('.match-stats div').count()==4
@@ -32,7 +35,9 @@ try:
    assert not errors,errors
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
    results.append({'viewport':[w,h],'navigation':'PASS','score':page.locator('#score').text_content(),'errors':errors,'originalAssetAvailable':not page.locator('#character').is_hidden()})
-   if w==390:page.screenshot(path='/mnt/data/bitballerz-v44-preview-qa.png')
+   if w==390:
+    OUT.mkdir(exist_ok=True)
+    page.screenshot(path=str(OUT/'exhibition-mobile.png'))
    page.close()
   browser.close()
 finally:server.shutdown()

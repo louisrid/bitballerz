@@ -3,9 +3,12 @@ import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { applyCommand, createFixture, DIVISIONS, divisionFor, newCareer, pendingMatches, RULES, settleDue, simulateFixture } from '../server/career.mjs';
-import { MATCHES_PER_STAGE, STAGES, UPPER_PROMOTION_OVR } from '../server/journey.mjs';
+import { applyCommand, createFixture, DIVISIONS, careerDivision, newCareer, pendingMatches, RULES, settleDue, simulateFixture, shopFor, FIRST_DIAMOND_PRICE } from '../server/career.mjs';
+import { MATCHES_PER_STAGE, STAGES } from '../server/journey.mjs';
+import { PROMOTION_BANDS } from '../server/seasons.mjs';
 import { packOffer } from '../server/pack-balance.mjs';
+import { makeFixture } from '../src/vendor/match-sim/catalogue/adapter.mjs';
+import { managerRecipe, TACTIC_MODES } from '../src/manager-tactics.mjs';
 import { bestLineup, fitsRole } from '../src/squad-tools.mjs';
 
 const cataloguePath = new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz', import.meta.url);
@@ -28,6 +31,14 @@ function accountFor(seed) {
     club: 'Benchmark FC', abbreviation: 'BEN' };
 }
 
+// Genuine V38 profile samples. Each upper-division row contains the lower and upper
+// 60-match OVR cohorts from profiles 480 5200. Long paths sample these rates.
+const upperProfiles = [
+  [[.500,.133],[.567,.133]], [[.467,.167],[.667,.150]],
+  [[.500,.133],[.550,.133]], [[.383,.217],[.433,.100]]
+];
+const upperSplit = [71,76,80,84];
+
 function measureCareer(seed, mode, cap) {
   const account = accountFor(seed);
   const rng = seededRng(seed);
@@ -35,7 +46,11 @@ function measureCareer(seed, mode, cap) {
   const createdAt = start + (seed % 480) * slotMs + 1000;
   let now = createdAt;
   const state = newCareer(account, catalogue, now);
+  state.seasonKey = createHash('sha256').update(`benchmark-season:${seed}`).digest('hex');
   const packTypes = {};
+  const checkpoints = [];
+  const seasons = [];
+  let frontier = 0, firstDiamondAffordable = null;
   const tiers = [];
   let packSpend = 0;
   let best = { ids: state.lineup, ovr: state.active.lineupStrength.ovr };
@@ -70,11 +85,21 @@ function measureCareer(seed, mode, cap) {
       changed = true;
     }
     if (changed) best = updateLineup();
-    const target = tier < 3 ? STAGES[tier].rating : (UPPER_PROMOTION_OVR[tier + 1] ?? 99) + (tier < 6 ? 2 : 0);
+    const target = tier < 3 ? STAGES[tier].rating : (PROMOTION_BANDS[tier]?.[2] ?? 85);
+    if (mode === 'saver' && tier >= 3) return;
+    if (tier >= 3 && best.ovr >= target && state.gold >= FIRST_DIAMOND_PRICE) {
+      const shop = shopFor(catalogue, now);
+      const diamond = shop.players[0];
+      if (diamond && !state.ownedIds.includes(diamond.id)) {
+        command('buy-player', { playerId: diamond.id, shopSlot: shop.slot });
+        best = updateLineup();
+        return;
+      }
+    }
     const pack = packOffer(state, tier);
     const behind = tier < 3 && state.journey.qualified >= 10
       && state.journey.wins * MATCHES_PER_STAGE < STAGES[tier].wins * state.journey.qualified;
-    if ((best.ovr < target || behind || mode === 'economy') && state.gold >= pack.price) {
+    if ((best.ovr < target || behind || mode === 'collector') && state.gold >= pack.price) {
       try {
         openPack();
         best = updateLineup();
@@ -87,14 +112,35 @@ function measureCareer(seed, mode, cap) {
   function estimatedResult(active) {
     // Sensitivity model for economy load tests only. Live results always use V38.
     const difference = active.lineupStrength.ovr - active.opponentOvr;
-    const rating = Math.max(-30, Math.min(25, difference));
     const division = DIVISIONS.findIndex(tier => tier.name === active.division);
-    const midpoint = division < 3 ? 10 : 2;
-    const chance = 1 / (1 + Math.exp(-(rating - midpoint) / 10));
-    const draw = division < 3 ? .14 : .11;
+    let draw = .14;
+    let win = (1 - draw) / (1 + Math.exp(-(difference - 10) / 10));
+    if (division >= 3) {
+      [win, draw] = upperProfiles[division - 3][Number(active.lineupStrength.ovr >= upperSplit[division - 3])];
+      // Sensitivity outside the sampled cohort. Never used for real game results.
+      win = Math.max(.03, win - Math.max(0, PROMOTION_BANDS[division]?.[0] - active.lineupStrength.ovr || 0) * .025);
+    } else if (division === 0 && active.lineupStrength.signings === 0) {
+      win = .0075;
+      draw = .03;
+    }
     const r = scoreRng(10000) / 10000;
-    const win = (1 - draw) * chance;
     return { score: r < win ? [2, 0] : r < win + draw ? [1, 1] : [0, 2] };
+  }
+
+  if (mode === 'tactics') {
+    const club = catalogue.clubs[seed % catalogue.clubs.length];
+    const candidates = catalogue.clubs.filter(c => c.division === club.division && c.id !== club.id);
+    const away = candidates[rng(candidates.length)];
+    const fixture = makeFixture(catalogue, club.id, away.id, state.active.slot, seed);
+    const base = simulateFixture({fixture}).score;
+    const scores = {};
+    for (const style of TACTIC_MODES) {
+      for (const press of [false,true]) {
+        const management=managerRecipe({mode:style,press,manual:true});
+        scores[`${style}${press?'+Press':''}`]=simulateFixture({fixture:{...fixture,management}}).score;
+      }
+    }
+    return { seed, base, scores };
   }
 
   if (mode === 'profiles') {
@@ -137,31 +183,40 @@ function measureCareer(seed, mode, cap) {
   const byTier = Array.from({ length: DIVISIONS.length }, () => ({ matches: 0, wins: 0, draws: 0, rating: 0 }));
   for (let i = 0; i < cap; i++) {
     now = (state.active.slot + 1) * slotMs;
-    const [record] = settleDue(state, account, catalogue, now, mode === 'real' ? {} : { simulate: estimatedResult });
+    const useEngine = mode === 'real' || mode === 'real-season';
+    const [record] = settleDue(state, account, catalogue, now, useEngine ? {} : { simulate: estimatedResult });
+    if (record.seasonDecision) seasons.push(record.seasonDecision);
+    if (state.gold >= FIRST_DIAMOND_PRICE && firstDiamondAffordable === null) firstDiamondAffordable = (now-createdAt)/3600000;
     const results = byTier[DIVISIONS.findIndex(value => value.name === record.divisionBefore)];
     results.matches++;
     results.wins += Number(record.outcome === 'won');
     results.draws += Number(record.outcome === 'drawn');
     results.rating += record.recipe.lineupStrength.ovr;
     if (pendingMatches(state, now)) throw Error('Invalid benchmark clock');
-    const next = DIVISIONS.indexOf(divisionFor(state.eloMilli));
-    if (next > tier && !tiers.some(item => item.tier === next)) {
+    const next = DIVISIONS.indexOf(careerDivision(state));
+    if (next > frontier) {
+      frontier = next;
       tiers.push({ tier: next, matches: state.stats.played, minutes: (now - createdAt) / 60000, ovr: best.ovr, gold: state.gold });
       if (next === 3) firstLeagueTwo = tiers.at(-1);
     }
     tier = next;
     if (mode === 'real' && firstLeagueTwo) break;
-    if (mode !== 'passive') manageSquad(next);
+    const inSession = next < 3 || mode !== 'regular' || state.season?.played % 120 === 0;
+    if (inSession && mode !== 'passive' && !(mode === 'offline' && next >= 3)) manageSquad(next);
+    if ([480,1440,3360,6720,14400].includes(i+1)) checkpoints.push({
+      day: (i+1)/480, tier, frontier, gold:state.gold, inventory:state.ownedIds.length, ovr:best.ovr,
+      elo:state.eloMilli/1000, packSpend, won:state.stats.won, drawn:state.stats.drawn, lost:state.stats.lost
+    });
   }
   return { seed, welcomeOvr, firstLeagueTwo, tiers, byTier, finish: tier, tally: state.stats,
-    gold: state.gold, inventory: state.ownedIds.length, packTypes, packSpend };
+    gold: state.gold, inventory: state.ownedIds.length, packTypes, packSpend, firstDiamondAffordable, checkpoints, seasons };
 }
 
 if (isMainThread) {
-  const [mode = 'real', countArg = '32', offsetArg = '1', capArg = mode === 'economy' || mode === 'passive' ? '6720' : mode === 'untouched' ? '1' : '60'] = process.argv.slice(2);
+  const [mode = 'real', countArg = '32', offsetArg = '1', capArg = ['economy','passive','offline','saver','collector','regular'].includes(mode) ? '14400' : mode === 'untouched' ? '1' : mode === 'real-season' ? '570' : '60'] = process.argv.slice(2);
   const [count, offset, cap] = [countArg, offsetArg, capArg].map(Number);
-  if (!['real', 'untouched', 'profiles', 'economy', 'passive'].includes(mode) || ![count, offset, cap].every(Number.isSafeInteger) || count < 1 || cap < 1) {
-    throw Error('Usage: node scripts/benchmark-career.mjs real|untouched|profiles|economy|passive [count] [seed offset] [fixture limit]');
+  if (!['real', 'real-season', 'untouched', 'profiles', 'tactics', 'economy', 'passive', 'offline', 'saver', 'collector', 'regular'].includes(mode) || ![count, offset, cap].every(Number.isSafeInteger) || count < 1 || cap < 1) {
+    throw Error('Usage: node scripts/benchmark-career.mjs real|real-season|untouched|profiles|tactics|economy|passive|offline|saver|collector|regular [count] [seed offset] [fixture limit]');
   }
   const concurrency = Math.min(availableParallelism(), count, Number(process.env.BITBALLERZ_WORKERS || 9));
   const results = [];

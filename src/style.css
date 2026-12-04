@@ -12,7 +12,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  background: var(--green);
+  background: var(--black);
   color-scheme: light;
 }
 
@@ -56,7 +56,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
-  background: var(--green);
+  background: var(--black);
   --pad: clamp(10px, 4.5cqw, 22px);
   --left: max(var(--pad), calc(var(--safe-left) + 8px));
   --right: max(var(--pad), calc(var(--safe-right) + 8px));
@@ -119,7 +119,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
   text-transform: none;
 }
 .progress-dots { display: flex; gap: 4px; }
-.progress-dots i { width: 12px; height: 4px; border-radius: 2px; background: #000; }
+.progress-dots i { width: 12px; height: 4px; border-radius: 2px; background: #565656; }
 .progress-dots .done { background: #fff; }
 .progress-dots .active { background: #fff; outline: 1px solid #000; }
 html:is([data-screen="name"], [data-screen="badge"], [data-screen="username"], [data-screen="friends"]) .game-header .wordmark,
@@ -292,49 +292,18 @@ input[aria-invalid="true"] { border-style: dashed; }
 }
 @keyframes loading { from { transform: scaleX(.12); } to { transform: scaleX(1); } }
 
-/* The guide and speech bubble are the original game illustrations. */
 .welcome-scene {
-  position: relative;
-  width: min(100%, 365px);
-  height: clamp(166px, 33dvh, 292px);
+  width: 100%;
+  height: clamp(166px, 31dvh, 275px);
+  display: grid;
+  place-items: center;
   margin: auto 0 0;
 }
-.welcome-guide {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 100%;
-  width: 54%;
-  object-position: bottom left;
-  animation: guide-in .55s ease-out both;
-}
-.welcome-dialogue {
-  position: absolute;
-  top: 1%;
-  right: 0;
-  width: 58%;
-  aspect-ratio: 704 / 546;
-  animation: bubble-in .24s ease-out .33s both;
-}
-.welcome-bubble { width: 100%; height: 100%; transform: scaleX(-1); }
-.welcome-dialogue-text {
-  position: absolute;
-  inset: 8% 10% 31%;
-  display: grid;
-  align-content: center;
-  text-align: center;
-  font-size: clamp(16px, 4.3cqw, 20px);
-  line-height: 1.19;
-  text-transform: none;
-}
-.welcome-dialogue-text > span { display: block; }
-.brand-inline { text-transform: lowercase; }
+.welcome-guide { height: 100%; width: auto; object-position: center bottom; }
 [data-screen="badge"] .badge-preview-row,
 [data-screen="badge-edit"] .badge-preview-row { margin-top: auto; }
 [data-screen="badge"] .badge-picker,
 [data-screen="badge-edit"] .badge-picker { margin-bottom: auto; }
-@keyframes guide-in { from { transform: translateX(-110%); } }
-@keyframes bubble-in { from { opacity: 0; transform: scale(.95); } }
 
 .badge-preview-row {
   width: 100%;
@@ -573,7 +542,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   .badge-category { padding-left: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .welcome-guide, .welcome-dialogue, .loader-fill { animation: none; }
+  .loader-fill { animation: none; }
 }
 
 /* Native bold sans-serif: preserve the account layout while allowing longer labels. */
@@ -588,7 +557,6 @@ input[aria-invalid="true"] { border-style: dashed; }
 .home-kit .kit { overflow-wrap: anywhere; }
 .small-btn, .link-btn { min-height: 44px; }
 .menu-pop { width: min(220px, 82cqw); }
-.welcome-dialogue-text { font-weight: 700; line-height: 1.15; inset: 8% 8% 24%; }
 @container (max-width: 300px) {
   .home-controls { grid-template-columns: 1fr; }
   .home-hero { grid-template-columns: minmax(0,1fr) minmax(80px,35%); }

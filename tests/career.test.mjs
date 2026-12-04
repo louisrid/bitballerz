@@ -3,6 +3,8 @@ import {gunzipSync} from 'node:zlib';
 import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {restorePlayerHistory} from '../server/journey.mjs';
+import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
 import {createScheduledMatch,advanceScheduledPlayback,readState} from '../src/vendor/match-sim/integration/index.mjs';
@@ -12,31 +14,23 @@ const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Test Club',abbrev
 const other={...account,id:'e54fb156-289d-46bb-9c98-02f508cba862',club:'Another Club',abbreviation:'ANT'};
 const start=Date.parse('2026-12-04T00:00:00Z'),ms=RULES.slotMs,win=()=>({score:[2,1]});
 const copy=x=>structuredClone(x);const index=new Map(catalogue.clubs.flatMap(c=>c.players.map(p=>[p.id,p])));
-// Test-only serialized repository mirrors the production transaction contract.
-class TestStore{
- constructor(){this.data=new Map();this.chain=Promise.resolve()}
- async transact(id,init,op){const prev=this.chain;let release;this.chain=new Promise(r=>release=r);await prev;try{
-  const value=copy(this.data.get(id)||{state:init(),fixtures:[],receipts:{}});const tx={receipt:async n=>value.receipts[n]||null,addReceipt:async(n,action,receipt)=>{assert(!value.receipts[n]);value.receipts[n]={action,receipt};},addFixture:async record=>{assert(!value.fixtures.some(x=>x.slot===record.slot));value.fixtures.push(record);}};
-  const result=await op(value.state,tx);this.data.set(id,value);return copy(result);
- }finally{release()}}
-}
-function harness({simulate=win,settlementOptions={},commandOptions={}}={}){let now=start;const store=new TestStore();const handler=createCareerHandler({authenticate:async req=>req.headers.get('cookie')==='test-session'?account:req.headers.get('cookie')==='test-other'?other:null,store,catalogue,clock:()=>now,settlementOptions:{simulate,...settlementOptions},commandOptions});return {store,setNow:n=>now=n,async request(body,{cookie='test-session',origin='https://preview.test',method='POST'}={}){const req=new Request('https://preview.test/api/career',{method,headers:{origin,'content-type':'application/json',cookie},...(method==='POST'?{body:JSON.stringify(body)}:{})});const res=await handler(req);return {status:res.status,data:await res.json()}}};}
+function harness({simulate=win,settlementOptions={},commandOptions={}}={}){let now=start;const store=new MemoryCareerStore();const handler=createCareerHandler({authenticate:async req=>req.headers.get('cookie')==='test-session'?account:req.headers.get('cookie')==='test-other'?other:null,store,catalogue,clock:()=>now,settlementOptions:{simulate,...settlementOptions},commandOptions});return {store,setNow:n=>now=n,async request(body,{cookie='test-session',origin='https://preview.test',method='POST'}={}){const req=new Request('https://preview.test/api/career',{method,headers:{origin,'content-type':'application/json',cookie},...(method==='POST'?{body:JSON.stringify(body)}:{})});const res=await handler(req);return {status:res.status,data:await res.json()}}};}
 test('new career starts once, with legal 18-player squad and 500 Elo',()=>{const s=newCareer(account,catalogue,start+10);assert.equal(s.gold,0);assert.equal(s.eloMilli,500000);assert.equal(s.starters.length,18);assert.equal(s.lineup.length,11);assert.equal(new Set(s.starters.map(p=>p.name)).size,18);assert.deepEqual(s.starters.slice(0,11).map(p=>p.position),ROLES);assert.equal(s.active.kickoffMs,start+ms);assert.equal(pendingMatches(s,start+ms-1),0);assert.equal(settleDue(s,account,catalogue,start+2*ms-1).length,0);assert.equal(s.stats.played,0);});
 test('all seven divisions have valid V38 fixtures and legal opponents',()=>{const s=newCareer(account,catalogue,start);for(const d of DIVISIONS){s.eloMilli=d.min;assert.equal(divisionFor(s.eloMilli).name,d.name);const a=createFixture(account,s,catalogue,s.active.slot);assert.equal(a.division,d.name);assert.equal(a.fixture.teams[0].players.length,11);assert.equal(a.fixture.teams[1].players.length,11);assert.deepEqual(a,createFixture(account,s,catalogue,s.active.slot));const m=createScheduledMatch(a.fixture);assert.equal(m.players.length,22);if(d.kind==='catalogue')assert.equal(catalogue.clubs.find(c=>c.id===a.fixture.teams[1].id).division,d.name);}});
 test('real V38 starter match replays exactly and pays correct reward',()=>{const s=newCareer(account,catalogue,start);const recipe=copy(s.active);const real=simulateFixture(recipe);const m=createScheduledMatch(recipe.fixture);advanceScheduledPlayback(m,ms);assert.deepEqual(readState(m).score,real.score);const ledger=settleDue(s,account,catalogue,start+ms);assert.equal(ledger.length,1);assert.deepEqual(ledger[0].score,real.score);assert.equal(s.gold,rewardFor(real.score));assert.equal(s.stats.played,1);assert.equal(settleDue(s,account,catalogue,start+ms).length,0);});
 test('gold and fractional Elo outcomes; thresholds and floor',()=>{assert.deepEqual([[1,0],[0,0],[0,1]].map(rewardFor),[100,50,20]);assert.equal(eloAfter(700000,700000,[1,0]),700125);assert.equal(eloAfter(700000,700000,[0,1]),699875);assert.equal(eloAfter(700000,700000,[0,0]),700000);assert.equal(eloAfter(500000,500000,[0,1]),500000);assert.equal(divisionFor(649999).name,'National League 3');assert.equal(divisionFor(650000).name,'National League 2');});
 test('catch-up keeps all 480 daily slots; no duplicate or future reward',()=>{const s=newCareer(account,catalogue,start);let count=0;const end=start+480*ms,slots=[];while(pendingMatches(s,end)){const records=settleDue(s,account,catalogue,end,{simulate:win});assert(records.length<=RULES.batchLimit);count+=records.length;slots.push(...records.map(r=>r.slot));}assert.equal(count,480);assert.equal(s.stats.played,480);assert.equal(s.stats.won,480);assert.equal(s.gold,48000);assert.equal(new Set(slots).size,480);assert.equal(slots.at(-1)-slots[0],479);assert.equal(s.active.kickoffMs,end);assert.equal(settleDue(s,account,catalogue,end,{simulate:win}).length,0);});
 test('promotion and relegation follow settled fractional Elo',()=>{const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=649990;s.active=createFixture(account,s,catalogue,s.active.slot);settleDue(s,account,catalogue,start+ms,{simulate:win});assert(s.eloMilli>=650000);assert.equal(s.active.division,'National League 2');s.eloMilli=650001;s.active=createFixture(account,s,catalogue,s.active.slot);settleDue(s,account,catalogue,start+2*ms,{simulate:()=>({score:[0,1]})});assert(s.eloMilli<650000);assert.equal(s.active.division,'National League 3');});
-test('shop is 1 diamond, 3 legendary, 6 rare; prices server-controlled; ownership duplicate denied',()=>{const s=newCareer(account,catalogue,start);const sh=shopFor(catalogue,start);assert.deepEqual(sh.players.map(p=>p.rarity),['Diamond','Legendary','Legendary','Legendary','Rare','Rare','Rare','Rare','Rare','Rare']);const p=sh.players[0];s.gold=p.price;assert.throws(()=>applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot-1},start));assert.equal(s.gold,p.price);const receipt=applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot,price:1},start);assert.equal(receipt.spent,p.price);assert.equal(s.gold,0);assert(s.ownedIds.includes(p.id));assert.throws(()=>applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot},start));});
-test('pack odds boundaries, charge, three unique cards and duplicate protection',()=>{for(const [roll,rarity] of [[0,'Diamond'],[49,'Diamond'],[50,'Legendary'],[799,'Legendary'],[800,'Rare'],[9999,'Rare']]){const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=1605000;s.active=createFixture(account,s,catalogue,s.active.slot);s.gold=12000;let calls=0;const rng=max=>max===10000?((calls++%3===0)?roll:9999):0;const r=applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng});assert.equal(r.spent,6000);assert.equal(s.gold,6000);assert.deepEqual(r.players.map(p=>p.rarity),['Base','Base',rarity]);const second=applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng});assert.equal(new Set([...r.players,...second.players].map(p=>p.id)).size,6);assert.equal(s.gold,0);assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng}));}});
+test('shop is 2 diamonds, 3 legendary, 6 rare; prices server-controlled; ownership duplicate denied',()=>{const s=newCareer(account,catalogue,start);const sh=shopFor(catalogue,start);assert.deepEqual(sh.players.map(p=>p.rarity),['Diamond','Diamond','Legendary','Legendary','Legendary','Rare','Rare','Rare','Rare','Rare','Rare']);const p=sh.players[0];s.gold=p.price;assert.throws(()=>applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot-1},start));assert.equal(s.gold,p.price);const receipt=applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot,price:1},start);assert.equal(receipt.spent,p.price);assert.equal(s.gold,0);assert(s.ownedIds.includes(p.id));assert.throws(()=>applyCommand(s,account,catalogue,{action:'buy-player',playerId:p.id,shopSlot:sh.slot},start));});
+test('pack odds boundaries, charge, three unique cards and duplicate protection',()=>{for(const [roll,rarity] of [[0,'Diamond'],[319,'Diamond'],[320,'Legendary'],[1399,'Legendary'],[1400,'Rare'],[9999,'Rare']]){const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=1605000;s.active=createFixture(account,s,catalogue,s.active.slot);s.gold=7600;let calls=0;const rng=max=>max===10000?((calls++%3===0)?roll:9999):0;const r=applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng});assert.equal(r.spent,3800);assert.equal(s.gold,3800);assert.deepEqual(r.players.map(p=>p.rarity),['Base','Base',rarity]);const second=applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng});assert.equal(new Set([...r.players,...second.players].map(p=>p.id)).size,6);assert.equal(s.gold,0);assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack'},start,{rng}));}});
 test('lineup changes cannot affect a kicked-off match, unknown/duplicate players rejected',()=>{const s=newCareer(account,catalogue,start),old=copy(s.active),keeper=s.starters[11],newXi=[...s.lineup];newXi[0]=keeper.id;const r=applyCommand(s,account,catalogue,{action:'set-lineup',lineup:newXi},start+1);assert.equal(r.effectiveSlot,s.active.slot+1);assert.deepEqual(s.active,old);assert.deepEqual(s.lineup,newXi);settleDue(s,account,catalogue,start+ms,{simulate:win});assert.equal(s.active.fixture.teams[0].players[0].id,keeper.id);assert.throws(()=>validateLineup(s,[...newXi.slice(0,10),newXi[0]],index));assert.throws(()=>validateLineup(s,['unknown',...newXi.slice(1)],index));});
 test('lineup can be changed before a future kickoff',()=>{const s=newCareer(account,catalogue,start+1);const ids=[s.starters[11].id,...s.lineup.slice(1)];const r=applyCommand(s,account,catalogue,{action:'set-lineup',lineup:ids},start+1000);assert.equal(r.effectiveSlot,s.active.slot);assert.equal(s.active.fixture.teams[0].players[0].id,ids[0]);});
 test('API rejects unauthenticated/cross-origin requests and ignores client balances',async()=>{const h=harness();assert.equal((await h.request({action:'sync'},{cookie:''})).status,401);assert.equal((await h.request({action:'sync'},{origin:'https://evil.test'})).status,403);assert.equal((await h.request({action:'sync'},{method:'GET'})).status,405);const r=await h.request({action:'sync',accountId:other.id,gold:1e9,elo:9000,now:start+100*ms});assert.equal(r.status,200);assert.equal(r.data.account.id,account.id);assert.equal(r.data.gold,0);assert.equal(r.data.elo,500);assert.equal(r.data.stats.played,0);assert.equal(h.store.data.size,1);});
 test('two concurrent sync calls settle a fixture exactly once, isolation between accounts',async()=>{const h=harness();await h.request({action:'sync'});h.setNow(start+ms);const [a,b]=await Promise.all([h.request({action:'sync'}),h.request({action:'sync'})]);assert.equal(a.status,200);assert.equal(b.status,200);assert.equal(a.data.gold,100);assert.equal(b.data.gold,100);assert.equal(a.data.settled+b.data.settled,1);assert.equal(h.store.data.get(account.id).fixtures.length,1);const z=await h.request({action:'sync'},{cookie:'test-other'});assert.equal(z.data.account.id,other.id);assert.equal(z.data.gold,0);});
-test('purchase retries are idempotent and invalid purchases do not spend gold',async()=>{const h=harness({commandOptions:{rng:()=>0}});await h.request({action:'sync'});const saved=h.store.data.get(account.id);saved.state.gold=12000;saved.state.journey.stage=3;saved.state.eloMilli=1605000;saved.state.active=createFixture(account,saved.state,catalogue,saved.state.active.slot);const cmd={action:'open-pack',commandId:randomUUID()};const a=await h.request(cmd),b=await h.request(cmd);assert.equal(a.status,200);assert.equal(b.status,200);assert.deepEqual(a.data.receipt,b.data.receipt);assert.equal(a.data.gold,6000);assert.equal(b.data.gold,6000);assert.equal(b.data.inventory.length,21);assert.equal(Object.keys(h.store.data.get(account.id).receipts).length,1);const c=await h.request({action:'buy-player',commandId:randomUUID(),playerId:'bogus',shopSlot:Math.floor(start/600000)});assert.equal(c.status,400);assert.equal(h.store.data.get(account.id).state.gold,6000);});
+test('purchase retries are idempotent and invalid purchases do not spend gold',async()=>{const h=harness({commandOptions:{rng:()=>0}});await h.request({action:'sync'});const saved=h.store.data.get(account.id);saved.state.gold=7600;saved.state.journey.stage=3;saved.state.eloMilli=1605000;saved.state.active=createFixture(account,saved.state,catalogue,saved.state.active.slot);const cmd={action:'open-pack',commandId:randomUUID()};const a=await h.request(cmd),b=await h.request(cmd);assert.equal(a.status,200);assert.equal(b.status,200);assert.deepEqual(a.data.receipt,b.data.receipt);assert.equal(a.data.gold,3800);assert.equal(b.data.gold,3800);assert.equal(b.data.inventory.length,21);assert.equal(Object.keys(h.store.data.get(account.id).receipts).length,1);const c=await h.request({action:'buy-player',commandId:randomUUID(),playerId:'bogus',shopSlot:Math.floor(start/600000)});assert.equal(c.status,400);assert.equal(h.store.data.get(account.id).state.gold,3800);});
 test('backlog prevents retroactive upgrades and returns remaining fixture count',async()=>{const h=harness({settlementOptions:{limit:6}});await h.request({action:'sync'});h.setNow(start+20*ms);const r=await h.request({action:'sync'});assert.equal(r.data.pendingMatches,14);const cmd={action:'set-lineup',commandId:randomUUID(),lineup:r.data.lineup};const a=await h.request(cmd);assert.equal(a.status,409);assert.equal(h.store.data.get(account.id).state.stats.played,6);for(let i=0;i<3;i++)await h.request({action:'sync'});const b=await h.request(cmd);assert.equal(b.status,200);assert.equal(b.data.stats.played,20);});
 
-test('backlogged commands perform zero engine simulations; retry receipts remain readable',async()=>{let simulations=0;const h=harness({simulate:()=>{simulations++;return {score:[2,1]}},settlementOptions:{limit:6},commandOptions:{rng:()=>0}});await h.request({action:'sync'});h.store.data.get(account.id).state.gold=12000;{const st=h.store.data.get(account.id).state;st.journey.stage=3;st.eloMilli=1605000;st.active=createFixture(account,st,catalogue,st.active.slot);}const cmd={action:'open-pack',commandId:randomUUID()};const first=await h.request(cmd);h.setNow(start+20*ms);const again=await h.request(cmd);assert.equal(again.status,200);assert.deepEqual(again.data.receipt,first.data.receipt);assert.equal(again.data.pendingMatches,20);assert.equal(again.data.gold,6000);const rejected=await h.request({action:'open-pack',commandId:randomUUID()});assert.equal(rejected.status,409);assert.equal(simulations,0);assert.equal(h.store.data.get(account.id).state.stats.played,0);});
+test('backlogged commands perform zero engine simulations; retry receipts remain readable',async()=>{let simulations=0;const h=harness({simulate:()=>{simulations++;return {score:[2,1]}},settlementOptions:{limit:6},commandOptions:{rng:()=>0}});await h.request({action:'sync'});h.store.data.get(account.id).state.gold=7600;{const st=h.store.data.get(account.id).state;st.journey.stage=3;st.eloMilli=1605000;st.active=createFixture(account,st,catalogue,st.active.slot);}const cmd={action:'open-pack',commandId:randomUUID()};const first=await h.request(cmd);h.setNow(start+20*ms);const again=await h.request(cmd);assert.equal(again.status,200);assert.deepEqual(again.data.receipt,first.data.receipt);assert.equal(again.data.pendingMatches,20);assert.equal(again.data.gold,3800);const rejected=await h.request({action:'open-pack',commandId:randomUUID()});assert.equal(rejected.status,409);assert.equal(simulations,0);assert.equal(h.store.data.get(account.id).state.stats.played,0);});
 test('queued command uses clock after lock, cannot retroactively change kicked-off XI',async()=>{const h=harness();h.setNow(start+1);const initial=await h.request({action:'sync'});const s=h.store.data.get(account.id).state;const newXi=[s.starters[11].id,...s.lineup.slice(1)];const previous=h.store.transact.bind(h.store);h.store.transact=(id,init,op)=>previous(id,init,(state,tx)=>{h.setNow(start+ms+1);return op(state,tx)});const out=await h.request({action:'set-lineup',commandId:randomUUID(),lineup:newXi});assert.equal(out.status,200);assert.equal(out.data.receipt.effectiveSlot,initial.data.active.slot+1);assert.deepEqual(out.data.active,initial.data.active);assert.deepEqual(out.data.lineup,newXi);});
 test('a slow settlement reports backlog against response clock',async()=>{let h;h=harness({simulate:()=>{h.setNow(start+2*ms);return {score:[2,1]}}});await h.request({action:'sync'});h.setNow(start+ms);const r=await h.request({action:'sync'});assert.equal(r.status,200);assert.equal(r.data.settled,1);assert.equal(r.data.pendingMatches,1);assert.equal(r.data.serverNow,start+2*ms);});
 
@@ -55,8 +49,19 @@ test('performance totals use actual V38 events; appearances and player stats sur
 
 
 test('catalogue ratings, rarity boundaries, unique IDs, source flags and original slots stay consistent',()=>{const players=catalogue.clubs.flatMap(c=>c.players);assert.equal(players.length,1656);assert.equal(new Set(players.map(p=>p.id)).size,1656);assert.equal(players.filter(p=>p.attributeStatus==='reference-exact').length,11);assert.equal(players.filter(p=>p.attributeStatus==='reference-informed-draft').length,1515);for(const p of players){assert.equal(p.rarity,p.ovr>=88?'Diamond':p.ovr>=83?'Legendary':p.ovr>=77?'Rare':'Base');assert(p.primaryPosition);assert(Array.isArray(p.secondaryPositions));for(const a of Object.values(p.attributes))assert(Number.isInteger(a)&&a>=1&&a<=100);}});
-test('beginner pack offers scale by division and reward grants retain their pack tier',async()=>{const {packOffer,PACKS}=await import('../server/pack-balance.mjs');const s=newCareer(account,catalogue,start+1);for(let stage=0;stage<=6;stage++){const p=packOffer(s,stage);assert.equal(p.price,[900,1500,2400,3600,5200,7500,6000][stage]);assert.equal(p.key,stage===6?'standard':`recruit${stage}`);assert.equal(Object.values(p.hitOdds).reduce((a,b)=>a+b,0),100);}s.journey.stage=0;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},start+1);for(let i=0;i<10;i++){const r=applyCommand(s,account,catalogue,{action:'open-pack'},start+1,{rng:n=>Math.floor(n*.5)});assert.equal(r.packType,'welcome');assert.equal(r.spent,0);assert(r.players.every(p=>p.rarity==='Base'&&p.ovr>=50&&p.ovr<=59));}assert.equal(s.freePacks,0);assert.equal(s.freePackTypes.length,0);});
-test('upper promotion cannot be earned through Elo alone with a weak XI',()=>{const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=1199999;s.active=createFixture(account,s,catalogue,s.active.slot);settleDue(s,account,catalogue,start+ms,{simulate:win});assert.equal(s.eloMilli,1199999);assert.equal(divisionFor(s.eloMilli).name,'League Two');s.starters=s.starters.map(p=>({...p,ovr:68}));s.active=createFixture(account,s,catalogue,s.active.slot);settleDue(s,account,catalogue,start+2*ms,{simulate:win});assert.equal(divisionFor(s.eloMilli).name,'League One');assert(s.rewards.some(r=>r.id==='promotion:4'));});
+test('beginner pack offers scale by division and reward grants retain their pack tier',async()=>{const {packOffer,PACKS}=await import('../server/pack-balance.mjs');const s=newCareer(account,catalogue,start+1);for(let stage=0;stage<=6;stage++){const p=packOffer(s,stage);assert.equal(p.price,[900,1500,2400,2800,3200,3500,3800][stage]);assert.equal(p.key,stage===6?'standard':`recruit${stage}`);assert.equal(Object.values(p.hitOdds).reduce((a,b)=>a+b,0),100);}s.journey.stage=0;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},start+1);for(let i=0;i<10;i++){const r=applyCommand(s,account,catalogue,{action:'open-pack'},start+1,{rng:n=>Math.floor(n*.5)});assert.equal(r.packType,'welcome');assert.equal(r.spent,0);assert(r.players.every(p=>p.rarity==='Base'&&p.ovr>=50&&p.ovr<=59));}assert.equal(s.freePacks,0);assert.equal(s.freePackTypes.length,0);});
+test('upper membership stays separate from Elo and a weak XI cannot earn a season promotion',()=>{
+ const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=1199999;
+ s.active=createFixture(account,s,catalogue,s.active.slot);
+ const end=start+480*ms;let decision;
+ while(pendingMatches(s,end))for(const record of settleDue(s,account,catalogue,end,{simulate:win}))decision=record.seasonDecision??decision;
+ assert(s.eloMilli>1200000);
+ assert.equal(s.active.division,'League Two');
+ assert.equal(decision.chance,0);assert.equal(decision.played,480);
+ assert.equal(s.season.number,2);assert.equal(s.season.lastDecision.slot,s.lastSettledSlot);
+ assert(!s.rewards.some(r=>r.id==='promotion:4'));
+ assert.deepEqual(settleDue(s,account,catalogue,end,{simulate:win}),[]);
+});
 test('global best XI handles cross-group secondary positions without assigning a player twice',async()=>{const {bestLineup,fitsRole}=await import('../src/squad-tools.mjs');const p=[{id:'a',ovr:90,position:'CM',gamePositions:['CM','RB']},{id:'b',ovr:85,position:'CM'},{id:'c',ovr:60,position:'RB'}];assert.deepEqual(bestLineup(p,['CM','RB']),['b','a']);assert(fitsRole(p[0],'RB'));assert.equal(bestLineup([p[0]],['CM','RB']),null);});
 
 test('saved legacy bench positions can finish their fixtures but cannot be newly selected',()=>{
@@ -140,4 +145,75 @@ test('management changes actual shape and press reach, preserving legacy fixture
  assert.equal(attack.settings.mentalities.ManagerHome.pressers,attack.settings.mentalities.Attacking.pressers+3);
  assert.equal(attack.settings.mentalities.ManagerHome.depth,attack.settings.mentalities.Attacking.depth+3);
  advanceScheduledPlayback(attack,130000);assert.equal(attack.teams[0].mentality,'ManagerHome');
+});
+
+test('one locked season roll survives catch-up and concurrent sync without repeating promotion rewards',async()=>{
+ const h=harness();
+ await h.request({action:'sync'});
+ const saved=h.store.data.get(account.id).state;
+ saved.journey.stage=3;saved.eloMilli=1199000;
+ saved.starters=saved.starters.map(player=>({...player,ovr:80,attributes:Object.fromEntries(Object.keys(player.attributes).map(key=>[key,80]))}));
+ saved.active=createFixture(account,saved,catalogue,saved.active.slot);
+ await h.request({action:'sync'});
+ const initial=h.store.data.get(account.id).state;
+ initial.seasonKey='deterministic-test-season';
+ h.setNow(start+479*ms);
+ while((await h.request({action:'sync'})).data.pendingMatches){}
+ assert.equal(h.store.data.get(account.id).state.divisionIndex,3);
+ h.setNow(start+480*ms);
+ const results=await Promise.all([h.request({action:'sync'}),h.request({action:'sync'})]);
+ assert.equal(results.reduce((n,r)=>n+r.data.settled,0),1);
+ const data=h.store.data.get(account.id);
+ const decisions=data.fixtures.flatMap(r=>r.seasonDecision?[r.seasonDecision]:[]);
+ assert.equal(decisions.length,1);assert.equal(decisions[0].number,1);
+ assert(decisions[0].chance>=90);assert.equal(decisions[0].to,4);
+ assert.equal(data.state.rewards.filter(r=>r.id==='promotion:4').length,1);
+ assert.equal(results[0].data.division,'League One');
+ assert.equal(results[0].data.seasonKey,undefined);
+ assert.equal(results[0].data.journey.season.last.roll,undefined);
+});
+
+test('poor League One season relegates once and allows deterministic League Two recovery',()=>{
+ const s=newCareer(account,catalogue,start);
+ s.journey.stage=3;s.eloMilli=1201000;
+ s.seasonKey='test-recovery';
+ s.active=createFixture(account,s,catalogue,s.active.slot);
+ const settleTo=(matches,simulate)=>{
+  const now=start+matches*ms,decisions=[];
+  while(pendingMatches(s,now))for(const record of settleDue(s,account,catalogue,now,{simulate})){
+   if(record.seasonDecision)decisions.push(record.seasonDecision);
+  }
+  return decisions;
+ };
+ assert.equal(settleTo(480,()=>({score:[0,2]}))[0].to,3);
+ assert.equal(s.active.division,'League Two');
+ s.starters=s.starters.map(player=>({...player,ovr:86,attributes:Object.fromEntries(Object.keys(player.attributes).map(key=>[key,86]))}));
+ const decisions=settleTo(480*5,win);
+ assert(decisions.some(decision=>decision.from===3&&decision.to===4));
+ assert.equal(new Set(decisions.map(decision=>decision.number)).size,4);
+ assert.equal(s.rewards.filter(reward=>reward.id==='promotion:4').length,1);
+});
+
+test('a second device cannot overwrite a newer saved formation with a stale revision',()=>{
+ const s=newCareer(account,catalogue,start+1);
+ const ids=[s.starters[11].id,...s.lineup.slice(1)];
+ applyCommand(s,account,catalogue,{action:'set-lineup',lineup:ids,expectedRevision:0},start+1);
+ assert.equal(publicCareer(s,account,catalogue,start+1).lineupRevision,1);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'set-lineup',lineup:s.starters.slice(0,11).map(p=>p.id),expectedRevision:0},start+1),/another device/);
+ assert.deepEqual(s.lineup,ids);
+});
+
+
+test('saved player histories backfill from settled fixtures without changing career totals',()=>{
+ const slots=ROLES.map((role,i)=>({id:`p${i}`,role}));
+ const game=(slot,goals)=>({slot,opponent:'Away Club',score:[goals,0],roles:ROLES,
+  players:slots.map(p=>({id:p.id,goals,assists:0,tackles:1,saves:0}))});
+ const state={performance:{players:{p0:{appearances:26,goals:77}}}};
+ const matches=Array.from({length:7},(_,i)=>game(i,i));
+ restorePlayerHistory(state,[matches[6],...matches]);
+ assert.deepEqual(state.performance.players.p0.recent.map(r=>r.slot),[6,5,4,3,2]);
+ assert(state.performance.players.p0.recent.every(r=>r.role==='GK'));
+ assert.equal(state.performance.players.p0.appearances,26);
+ assert.equal(state.performance.players.p0.goals,77);
+ assert.equal(state.performance.historyVersion,1);
 });
