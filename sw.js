@@ -1,4 +1,4 @@
-const VERSION = '62';
+const VERSION = '63';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [

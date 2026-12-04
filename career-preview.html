@@ -8,37 +8,50 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
-    <link rel="stylesheet" href="./src/viewport.css?v=62" />
-    <link rel="stylesheet" href="./src/typography.css?v=62" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=62" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=62" />
+    <link rel="stylesheet" href="./src/viewport.css?v=63" />
+    <link rel="stylesheet" href="./src/typography.css?v=63" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=63" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=63" />
   </head>
-  <body class="career-app career-dashboard">
+  <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
-      <div class="club-top">
-        <span class="career-brand detail-brand">bitballerz</span>
-        <div class="club-identity">
-          <span id="club-crest" aria-hidden="true"></span>
-          <div>
-            <h1 id="club-name">Your club</h1>
-            <p id="club-division">Loading career</p>
-          </div>
+      <!-- 01 Header: logo left, currency cluster right. No menu button. -->
+      <header class="app-header">
+        <span class="career-brand wordmark">bitballerz.</span>
+        <div class="currency-cluster">
+          <span class="currency currency-gold">
+            <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" class="coin-face" />
+              <path class="coin-star" d="m12 7 1.5 3.1 3.4.5-2.45 2.4.58 3.4L12 14.8 8.97 16.4l.58-3.4L7.1 10.6l3.4-.5Z" />
+            </svg>
+            <strong id="gold-amount">...</strong>
+            <span class="visually-hidden">gold</span>
+          </span>
+          <span class="currency currency-diamond" id="diamond-cell" hidden>
+            <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="gem-face" d="M6 4h12l4 5-10 11L2 9Z" />
+            </svg>
+            <strong id="diamond-amount">0</strong>
+            <span class="visually-hidden">diamonds</span>
+          </span>
         </div>
-        <a id="club-settings" class="club-link" href="./?club=1">Club</a>
-      </div>
-      <header class="career-metrics" aria-label="Club balances">
-        <button id="shop" class="metric gold" aria-label="Open Daily Store">
-          <small>Gold</small><strong>...</strong>
-        </button>
-        <button id="elo" class="metric" aria-label="Manager Elo and recent matches">
-          <small>Elo</small><strong>...</strong>
-          <progress id="elo-progress" aria-label="Progress to next Elo milestone" hidden></progress>
-        </button>
-        <button id="claim-gold" type="button" class="metric claim-gold" aria-label="Claim match gold" disabled>
-          <small>Claim</small><strong id="pending-gold">0</strong>
-        </button>
       </header>
+
+      <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
+      <div class="progress-strip" id="progress-strip">
+        <span class="tier-badge" id="tier-badge" aria-hidden="true">-</span>
+        <span class="strip-bar">
+          <span class="strip-labels"><small id="tier-next">next tier</small><small id="tier-count"></small></span>
+          <progress id="elo-progress" aria-label="Progress to the next tier" value="0" max="1"></progress>
+        </span>
+        <span class="strip-rule" aria-hidden="true"></span>
+        <button id="elo" class="strip-elo" aria-label="Manager Elo and recent matches">
+          <strong>...</strong><small>elo</small>
+        </button>
+      </div>
+
       <section id="home">
+        <!-- 03 Live match: crests and score above, event banner and possession below. -->
         <div id="match-stage">
           <button
             id="fixture-view"
@@ -47,8 +60,15 @@
             aria-haspopup="dialog"
           >
             <div class="score">
-              <span id="home-code">---</span><b id="score">0 : 0</b
-              ><span id="away-code">---</span>
+              <span class="team team-home"
+                ><span class="team-crest" id="home-crest"></span
+                ><span class="team-name" id="home-code">---</span></span
+              ><span class="score-core"><b id="score">0 : 0</b
+                ><span class="clock"><span class="live-dot"></span
+                  ><span id="minute">loading</span></span></span
+              ><span class="team team-away"
+                ><span class="team-name" id="away-code">---</span
+                ><span class="team-crest" id="away-crest"></span></span>
             </div>
             <div class="pitch-wrap">
               <canvas
@@ -57,90 +77,115 @@
                 height="405"
                 aria-label="Live football pitch"
               ></canvas>
+              <span class="tactic-pill" id="tactic-pill">balanced</span>
+              <svg class="match-expand-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
               <div id="goal-flash" hidden>
                 <strong id="goal-label">GOAL!</strong
                 ><span id="goal-scorer"></span>
               </div>
             </div>
-            <div class="match-meta">
-              <div class="clock">
-                <span class="live-dot"></span><span id="minute">loading</span>
-              </div>
-              <div id="ball-carrier" class="ball-carrier">match loading</div>
-              <svg class="match-expand-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+            <div id="ball-carrier" class="ball-carrier">match loading</div>
+            <div class="live-row">
+              <span class="live-flag"><span class="live-dot"></span>live</span>
+              <span class="possession-wrap">
+                <small id="possession-home-value">50%</small>
+                <span class="possession" id="possession" role="img" aria-label="Possession">
+                  <span class="possession-home" id="possession-home"></span>
+                </span>
+                <small id="possession-away-value">50%</small>
+              </span>
             </div>
-            <span id="match-expand-label" class="match-expand-label"
-              >Full screen</span
-            >
           </button>
-          <section
-            id="manager-panel"
-            class="manager-panel"
-            aria-labelledby="manager-heading"
-          >
-            <div class="manager-title">
-              <h2 id="manager-heading">Tactics</h2>
-              <span id="tactic-saved">Balanced</span>
-            </div>
-            <div
-              class="tactic-options"
-              role="group"
-              aria-label="Team mentality"
-            >
-              <button
-                type="button"
-                data-tactic="Attacking"
-                aria-pressed="false"
-              >
-                Attack</button
-              ><button type="button" data-tactic="Balanced" aria-pressed="true">
-                Balanced</button
-              ><button
-                type="button"
-                data-tactic="Defensive"
-                aria-pressed="false"
-              >
-                Defend
-              </button>
-            </div>
-            <button id="press-toggle" type="button" aria-pressed="false">
-              <span>Pressing</span><strong id="press-status">Off</strong>
-            </button>
-            <p id="tactic-help" class="dim" role="status" hidden></p>
-            <div id="focus-result" class="last-match" hidden></div>
-          </section>
         </div>
-        <div class="home-progress">
-          <button id="career-next" class="career-next" hidden>
-            <span></span><small></small>
+
+        <!-- 04 Three actions, immediately beneath the live match. -->
+        <nav class="primary-actions" aria-label="Main actions">
+          <a id="club-action" class="action action-club" href="./?club=1">
+            <span class="action-icon" id="club-action-crest" aria-hidden="true"></span>
+            <span>your club</span><small id="club-sub"></small>
+          </a>
+          <button id="manage-action" class="action" data-page="squad">
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9.5 12 12l4-2.5M12 12v5" /><circle cx="8" cy="8.5" r="1.1" /><circle cx="16" cy="8.5" r="1.1" /></svg></span>
+            <span>manage game</span><small id="xi-rating">starting xi</small>
           </button>
-          <button id="last-result" class="home-result" type="button" hidden></button>
-        </div>
-        <nav class="wave-actions" aria-label="Manage your career">
-          <button id="squad-main" class="career-action" data-page="squad">
-            <span>Squad</span><small id="xi-rating">Starting XI</small>
-          </button>
-          <button id="reward-main" data-page="rewards">
-            <span>Rewards</span><small id="reward-count" hidden></small>
+          <button id="claim-gold" type="button" class="action claim" aria-label="Claim match gold" disabled>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="7.5" rx="7" ry="3.2" /><path d="M5 7.5v4c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2v-4" /><path d="M5 11.5v4c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2v-4" /></svg></span>
+            <strong id="pending-gold">0</strong><span>claim</span>
           </button>
         </nav>
-        <nav class="shortcuts career-shortcuts" aria-label="Club information">
-          <button data-page="league">League</button>
-          <button data-page="stats">Stats</button>
-          <button data-page="leaderboards" aria-label="Leaderboards">Rankings</button>
-        </nav>
-        <nav class="home-links" aria-label="Friends and exhibition">
-          <div id="friend-standings">
-            <button id="friend-board" type="button" hidden>Friends <small id="friend-preview" hidden></small></button>
-            <a id="add-friends" class="club-link" href="./?club=1&amp;view=friends">Add friends</a>
+
+        <!-- 05 League -->
+        <button class="section-head" data-page="league" aria-label="Open the league">
+          <h2>league</h2>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <div class="info-card" id="league-card">
+          <div class="league-head">
+            <span class="league-badge" id="league-badge" aria-hidden="true"></span>
+            <span class="league-title">
+              <strong id="league-name">loading</strong>
+              <small id="league-sub"></small>
+            </span>
+            <strong class="league-standing" id="league-standing"></strong>
           </div>
-          <a class="club-link" href="./match-preview.html">Exhibition</a>
-        </nav>
+          <div class="mini-table" id="league-table"></div>
+        </div>
+
+        <!-- 06 Friends -->
+        <button class="section-head" data-page="leaderboards" aria-label="Open the friends ranking">
+          <h2>friends</h2>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <div class="info-card" id="friends-card">
+          <span class="friend-rows" id="friend-rows"></span>
+        </div>
+        <a id="add-friends" class="club-link" href="./?club=1&amp;view=friends" hidden>add friends</a>
       </section>
+
+      <section id="tactics-page" hidden>
+        <button id="tactics-back" class="back">back</button>
+        <section
+          id="manager-panel"
+          class="manager-panel"
+          aria-labelledby="manager-heading"
+        >
+          <div class="manager-title">
+            <h2 id="manager-heading">Tactics</h2>
+            <span id="tactic-saved">Balanced</span>
+          </div>
+          <div
+            class="tactic-options"
+            role="group"
+            aria-label="Team mentality"
+          >
+            <button
+              type="button"
+              data-tactic="Attacking"
+              aria-pressed="false"
+            >
+              Attack</button
+            ><button type="button" data-tactic="Balanced" aria-pressed="true">
+              Balanced</button
+            ><button
+              type="button"
+              data-tactic="Defensive"
+              aria-pressed="false"
+            >
+              Defend
+            </button>
+          </div>
+          <button id="press-toggle" type="button" aria-pressed="false">
+            <span>Pressing</span><strong id="press-status">Off</strong>
+          </button>
+          <p id="tactic-help" class="dim" role="status" hidden></p>
+          <div id="focus-result" class="last-match" hidden></div>
+        </section>
+      </section>
+
       <section id="detail" hidden>
-        <button id="back" class="back">Back</button>
+        <button id="back" class="back">back</button>
         <div id="content"></div>
       </section>
       <div role="status" id="error" hidden></div>
@@ -189,6 +234,30 @@
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/career-preview.mjs?v=62"></script>
+
+    <!-- 07 Bottom dock: exactly three tabs. -->
+    <nav class="dock" aria-label="Main navigation">
+      <div class="dock-inner">
+        <button type="button" class="dock-tab" data-tab="account" aria-current="false">
+          <span class="dock-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6" /></svg>
+            <span>account</span>
+          </span>
+        </button>
+        <button type="button" class="dock-tab" data-tab="home" aria-current="true">
+          <span class="dock-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-6.5 8 6.5v8.2a.8.8 0 0 1-.8.8H4.8a.8.8 0 0 1-.8-.8Z" /></svg>
+            <span>home</span>
+          </span>
+        </button>
+        <button type="button" class="dock-tab" data-tab="shop" aria-current="false">
+          <span class="dock-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8Z" /><path d="M9 8V6.4A3 3 0 0 1 12 3.4a3 3 0 0 1 3 3V8" /></svg>
+            <span>shop</span>
+          </span><small id="reward-count" hidden></small>
+        </button>
+      </div>
+    </nav>
+    <script type="module" src="./src/career-preview.mjs?v=63"></script>
   </body>
 </html>
