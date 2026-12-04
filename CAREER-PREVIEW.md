@@ -301,3 +301,7 @@ Verified with `npm test` (76 passing), `npm run build`, `tests/browser-career.py
 ### First-run guidance
 
 New clubs see a one-time guide listing the real starter steps with the current one highlighted: claim the 10 welcome packs, open them, pick the best XI, let the 3-minute matches play, then reach the next division with live counts. The next step is ringed where it happens (the shop tab, the manage game tile, the claim tile, or the button on the page), and each page that holds a step explains it in one line. Every step is derived from career state, not stored separately. The guide opens once per club per browser and is always available from account as "how to play". Visitors without a club get a clear create-or-restore prompt instead of an error. During the starter journey the progress strip follows the same qualifying-match target as the guide and the league card.
+
+## 4 December 2026 club reset
+
+Every club was reset at the owner's request by moving account storage to fresh stores: `bitballerz-accounts-v2` (production) and `bitballerz-preview-accounts-v2` (previews). Nothing was deleted. The `-v1` stores and all career rows remain intact and can be restored by switching the names back. Career rows are only ever read for account IDs that exist in the current account store, so the old careers are inert rather than settled by the offline worker. Existing sessions return to club creation; the reserved owner name is reclaimed with the owner activation code.
