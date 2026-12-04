@@ -139,8 +139,10 @@ export function launchShot(match, player, kind = 'foot', chance = null) {
     : clamp(ability * settings.skillQuality + settings.distanceQuality * (1 - range / 37) +
       angleFactor * settings.angleQuality - pressure * settings.pressureQuality - (header ? settings.headerQualityPenalty : 0), 0.035, 0.96);
   const longAccuracy = mix(1, settings.longAccuracy, longShotBlend(range));
+  // Reward open close-range chances, not speculative shots.
+  const cleanFinish = match.gameplayRevision === 2 && !penalty && !header && (chance !== null || (range <= 13 && angle >= 0.40 && pressure < 0.35));
   const accuracy = penalty ? clamp(0.66 + ability * 0.32, 0.65, 0.985)
-    : clamp((settings.accuracyBase + quality * settings.accuracySkill) * longAccuracy, 0, 1);
+    : clamp((settings.accuracyBase + quality * settings.accuracySkill) * longAccuracy + (cleanFinish ? 0.12 + ability * 0.08 : 0), 0, cleanFinish ? 0.97 : 1);
   const onFrame = match.random() < accuracy;
   const spread = match.random() - 0.5;
   const centre = chance ? chance.aimY + spread * 0.85 : CENTRE.y + spread * (PITCH.goal - 0.35);

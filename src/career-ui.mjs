@@ -1,5 +1,13 @@
 import {fitsRole} from './squad-tools.mjs';
+import {FORMATIONS} from './vendor/match-sim/dist/engine/config.js';
+function shapeRows(positions){
+ const rows=[];
+ const ordered=positions.map(([role,x,y],i)=>({role,x,y,i})).sort((a,b)=>b.x-a.x);
+ for(const p of ordered){const row=rows.at(-1);if(row&&row[0].x-p.x<=6&&row.length<5)row.push(p);else rows.push([p]);}
+ return rows.map(row=>row.sort((a,b)=>a.y-b.y).map(p=>p.i));
+}
 export const FORMATIONS_ON_PITCH=Object.freeze({
+ ...Object.fromEntries(Object.entries(FORMATIONS).map(([name,positions])=>[name,shapeRows(positions)])),
  '4-3-3': [[9],[10,8],[7,5,6],[4,3,2,1],[0]],
  '4-2-3-1': [[9],[10,7,8],[6,5],[4,3,2,1],[0]],
  '4-4-2': [[7,9],[10,6,5,8],[4,3,2,1],[0]]

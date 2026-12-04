@@ -578,3 +578,6 @@
   .career-app .coach, .career-app .dock-tab.coach .dock-pill { animation: none; }
   .possession-home { transition: none; }
 }
+
+/* Fit a five-player line on mobile. */
+.formation-row:has(> :nth-child(5)) .formation-player { width: calc((100% - 20px) / 5); }

@@ -27,6 +27,7 @@ export function makeSetup(seed = 27, tuning = {}, clubs = CLUBS) {
 export class Match {
   constructor(setup = makeSetup(), commands = []) {
     this.setup = structuredClone(setup);
+    this.gameplayRevision = setup.gameplayRevision === 2 ? 2 : 1;
     this.setup.tuning = normaliseEngineProfile(setup.tuning);
     this.profile = this.setup.tuning;
     this.settings = engineSettings(this.profile);

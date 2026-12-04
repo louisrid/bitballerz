@@ -3,6 +3,7 @@ import {createCareerMatch,managerRecipe,saveTactics,DEFAULT_TACTICS} from '../sr
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
+import { GAMEPLAY_BALANCE_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
 import { drawPack, packOdds, packOffer, PACKS, validatePackSelection } from './pack-balance.mjs';
 import { fitsRole, packImprovement } from '../src/squad-tools.mjs';
@@ -83,17 +84,19 @@ export function validateLineup(state,ids,index,formation=state.formation??DEFAUL
  return ids.map(id=>owned.get(id));
 }
 function teamFromRoster(id,name,code,roster,formation=DEFAULT_FORMATION){return {id,name,code,formation,mentality:'Balanced',players:rolesFor(formation).map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,ovr:roster[i].ovr,attributes:{...roster[i].attributes}}))};}
-function npcTeam(division, index, assessment) {
+function npcTeam(division, index, assessment, relaxed = false) {
  const key=`npc:${division.min}:${index}`;
  const suffix=assessment||division.min===800000?' first team':division.min===650000?' reserves':'';
  const name=NPC_NAMES[index]+suffix;
- const rating=division.ovr+variant(`${key}:ovr`,-2,2);
+ // Ease regular early-division AI, preserving the assessment and real clubs.
+ const adjustment=relaxed&&!assessment?({500000:9,650000:7,800000:5}[division.min]??0):0;
+ const rating=division.ovr+variant(`${key}:ovr`,-2,2)-adjustment;
  const roster=fictionalRoster(key,rating);
  for(const player of roster){
   if(['RW','LW','ST','CAM'].includes(player.position)){
-   player.attributes.finishing=clamp(player.attributes.finishing+10);
-   player.attributes.attacking=clamp(player.attributes.attacking+6);
-   player.attributes.longShots=clamp(player.attributes.longShots+5);
+   player.attributes.finishing=clamp(player.attributes.finishing+(relaxed&&!assessment?2:10));
+   player.attributes.attacking=clamp(player.attributes.attacking+(relaxed&&!assessment?1:6));
+   player.attributes.longShots=clamp(player.attributes.longShots+(relaxed&&!assessment?0:5));
   }
   // The original squad starts in assessment fixtures against the NPC first team.
   // Starting a recruited player unlocks the regular divisional opponents.
@@ -124,7 +127,7 @@ export function createFixture(account,state,catalogue,slot){
  const home=teamFromRoster(`user:${account.id}`,account.club,account.abbreviation||codeFor(account.club),lineup,formation);
  const key=`${account.id}:${slot}:career-v1`,choice=hash32(`${key}:opponent`);
  let away,awayOvr,opponentEloMilli;
- if(tier.kind==='fictional'){const assessment=tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,choice%NPC_NAMES.length,assessment);away=npc.team;awayOvr=npc.rating;}
+ if(tier.kind==='fictional'){const assessment=tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,choice%NPC_NAMES.length,assessment,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS);away=npc.team;awayOvr=npc.rating;}
  else {
   // Clubs have stable strength-based Elo within their division. Choose one of the eight closest, not a forced result.
   const nearby=opponentLadder(catalogue,tier).slice()

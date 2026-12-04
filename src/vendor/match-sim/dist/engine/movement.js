@@ -142,10 +142,17 @@ function shapeTarget(match, player, active, stepWithPress, context) {
     }
   }
 
+  // Wide midfielders recover as wingbacks in three-back formations.
+  if (!own && match.gameplayRevision === 2 && team.formation.startsWith('3-') && ['RM','LM'].includes(player.role)) {
+    const recovery = clamp((57 - ball.x) / 36, 0, 1);
+    x = mix(x, Math.max(8, ball.x - 7), recovery * 0.85);
+    y = mix(y, CENTRE.y + flank * 25, recovery * 0.65);
+  }
   if (!own && player.role === 'CB' && ball.x < 40) {
     // One centre-back narrows towards the shooting lane while the other covers the inside channel.
     const danger = 1 - clamp((ball.x - 15) / 25, 0, 1);
-    const cover = settings.goalSideCover * (0.57 + 0.43 * danger);
+    const central = match.gameplayRevision === 2 && Math.abs(anchor.y - CENTRE.y) < 2;
+    const cover = settings.goalSideCover * (0.57 + 0.43 * danger) * (central ? 0.55 : 1);
     const screenX = clamp(ball.x - (ballSide ? 3.7 : 6.3), 3.7, 25);
     const screenY = mix(CENTRE.y, ball.y, ballSide ? 0.67 : 0.35) + flank * (ballSide ? 0.8 : 4.8);
     x = mix(x, screenX, cover);
@@ -200,7 +207,7 @@ function shapeTarget(match, player, active, stepWithPress, context) {
     }
   }
   const plannedRun = context.attackRuns?.get(player.id);
-  const priorityRun = plannedRun && (player.role === 'ST' || (context.crossing && winger(player)));
+  const priorityRun = plannedRun && (player.role === 'ST' || ((context.crossing || context.counter) && winger(player)));
   if (plannedRun) {
     const weight = priorityRun ? (context.crossing ? 0.94 : 0.84)
       : player.role === 'CM' || player.role === 'CAM' ? 0.56 : 0.48;
@@ -511,7 +518,8 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
   const progress = clamp((ball.x - 28) / 70, 0, 1);
   const mentality = match.settings.mentalities[team.mentality];
   const transitionAge = (match.tick - match.possessionChangedAt) * match.dt;
-  const transitionBoost = transitionAge <= TUNE.intelligence.transitionSeconds
+  const counter = match.gameplayRevision === 2 && transitionAge <= 6 && ball.x < 68;
+  const transitionBoost = counter ? 1.5 : transitionAge <= TUNE.intelligence.transitionSeconds
     ? TUNE.intelligence.transitionRunBoost : 1;
   const runFactor = clamp(match.settings.movement.midfieldRunDistance / 14 * mentality.runs * transitionBoost, 0, 2.2);
   const runDistance = Math.min(10, (2.2 + progress * 3.8) * runFactor);
@@ -569,7 +577,7 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
     if (spot) assigned.set(player.id, spot);
   });
 
-  if (ball.x >= 49) {
+  if (ball.x >= 49 || (counter && ball.x >= 25)) {
     const strikers = teammates.filter(player => player.role === 'ST' && player !== owner)
       .sort((a, b) => distance(a, owner) - distance(b, owner));
     strikers.forEach((player, index) => {
@@ -582,12 +590,12 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
   }
 
   // Keep the near player wide and send the opposite winger towards the far post.
-  if (ball.x >= 62) {
+  if (ball.x >= 62 || (counter && ball.x >= 27)) {
     const farWinger = teammates.find(player => winger(player) && player !== owner &&
       (player.anchor.y - CENTRE.y) * side < 0);
     if (farWinger) {
       const preferredY = CENTRE.y - side * (crossing ? 7 : 18);
-      const depth = crossing ? Math.max(1, 97 - ball.x) : Math.min(6, runDistance + 1);
+      const depth = crossing ? Math.max(1, 97 - ball.x) : counter ? 13 : Math.min(6, runDistance + 1);
       const spot = findRunSpot(farWinger, preferredY, depth, crossing);
       if (spot) assigned.set(farWinger.id, spot);
     }
@@ -630,7 +638,8 @@ export function updateObjectives(match) {
     const attackRuns = owns ? coordinatedAttackRuns(match, team, onsideLimit) : new Map();
     const markTargets = owns ? null : assignMarkingTargets(match, team);
     const crossing = owns && match.settings.passBias.cross > 0 && crossingPosition(localBall, match.settings.pass);
-    const context = { ball: localBall, threat, attackRuns, markTargets, crossing };
+    const counter = owns && match.gameplayRevision === 2 && (match.tick - match.possessionChangedAt) * match.dt <= 6 && localBall.x < 68;
+    const context = { ball: localBall, threat, attackRuns, markTargets, crossing, counter };
     const presser = press?.player.team === team.id ? press.player : null;
     const pressSupport = settings.pressSupport;
     const coverReach = pressSupport > 0 ? Math.min(26, 10 + settings.pressRadius * 0.45) : 0;
@@ -682,7 +691,7 @@ export function updateObjectives(match) {
       } else {
         target = shapeTarget(match, player, nearby.includes(player), stepWithPress, context);
         const supportTarget = lanes.get(player.id);
-        const priorityRun = attackRuns.has(player.id) && (player.role === 'ST' || (crossing && winger(player)));
+        const priorityRun = attackRuns.has(player.id) && (player.role === 'ST' || ((crossing || counter) && winger(player)));
         if (supportTarget && !priorityRun) {
           const start = supportingCarrier && distance(target, ball) > distance(player, ball) ? player : target;
           target = point(mix(start.x, supportTarget.x, support), mix(start.y, supportTarget.y, support));
@@ -713,7 +722,7 @@ export function updateObjectives(match) {
       const gap = distance(player, player.target);
       const advances = (player.target.x - player.x) * team.direction;
       const runner = attackRuns.has(player.id);
-      const priorityRun = runner && (player.role === 'ST' || (crossing && winger(player)));
+      const priorityRun = runner && (player.role === 'ST' || ((crossing || counter) && winger(player)));
       if (priorityRun) player.pace = Math.max(player.pace, crossing ? 1.06 : 0.92);
       else if (supportingCarrier && lanes.has(player.id)) player.pace *= settings.shortSupportPace;
 
