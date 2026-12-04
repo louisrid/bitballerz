@@ -85,7 +85,11 @@ export function validateLineup(state,ids,index,formation=state.formation??DEFAUL
  return ids.map(id=>owned.get(id));
 }
 function teamFromRoster(id,name,code,roster,formation=DEFAULT_FORMATION){return {id,name,code,formation,mentality:'Balanced',players:rolesFor(formation).map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,ovr:effectiveOvr(roster[i],role),attributes:roleAttributes(roster[i],role)}))};}
-function npcTeam(division, index, assessment, relaxed = false) {
+// Fictional rosters carry stronger individual attributes than catalogue players
+// of the same rating. From the revision-3 start, early divisions lose that edge
+// so they are easier to win and draw, and each division up is stronger.
+const NPC_EASE={500000:10,650000:8,800000:8};
+function npcTeam(division, index, assessment, relaxed = false, eased = false) {
  const key=`npc:${division.min}:${index}`;
  const suffix=assessment||division.min===800000?' first team':division.min===650000?' reserves':'';
  const name=NPC_NAMES[index]+suffix;
@@ -102,6 +106,7 @@ function npcTeam(division, index, assessment, relaxed = false) {
   // The original squad starts in assessment fixtures against the NPC first team.
   // Starting a recruited player unlocks the regular divisional opponents.
   if(assessment)for(const skill of Object.keys(player.attributes))player.attributes[skill]=clamp(player.attributes[skill]+25);
+  else if(eased)for(const skill of Object.keys(player.attributes))player.attributes[skill]=clamp(player.attributes[skill]-(NPC_EASE[division.min]??0));
  }
  return {team:teamFromRoster(key,name,codeFor(name),roster),rating:rating+(assessment?25:0)};
 }
@@ -153,7 +158,7 @@ export function createFixture(account,state,catalogue,slot){
  const home=teamFromRoster(`user:${account.id}`,account.club,account.abbreviation||codeFor(account.club),lineup,formation);
  const key=`${account.id}:${slot}:career-v1`,choice=hash32(`${key}:opponent`);
  let away,awayOvr,opponentEloMilli;
- if(tier.kind==='fictional'){const assessment=tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,choice%NPC_NAMES.length,assessment,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS);away=npc.team;awayOvr=npc.rating;}
+ if(tier.kind==='fictional'){const assessment=tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,choice%NPC_NAMES.length,assessment,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS,slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS);away=npc.team;awayOvr=npc.rating;}
  else {
   // Clubs have stable strength-based Elo within their division. Choose one of the eight closest, not a forced result.
   const nearby=opponentLadder(catalogue,tier).slice()

@@ -676,7 +676,7 @@ function renderSquad(disabled){
   :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'tap a player, then tap who to swap with')}</p>`;
  // Keep the formation strip's scroll position while re-rendering the team sheet.
  const formationScroll=$('formation')?.scrollLeft??0;
- root.innerHTML=`<div class="manage-top"><strong>${rating} ovr</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
+ root.innerHTML=`<div class="manage-top"><strong>${rating} ovr · ${e(draftFormation)}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
   <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button></div>
   <div class="formation-pitch team-sheet">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
