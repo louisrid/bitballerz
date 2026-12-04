@@ -18,7 +18,7 @@ function loadCatalogue(){
 }
 
 function accountStore(credentials={}){
- return getStore({name:'bitballerz-preview-accounts-v1',consistency:'strong',region:'eu-central-1',...credentials});
+ return getStore({name:'bitballerz-preview-accounts-v2',consistency:'strong',region:'eu-central-1',...credentials});
 }
 
 export function previewCareerResources(){
