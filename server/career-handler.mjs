@@ -1,5 +1,5 @@
 import { newCareer, settleDue, applyCommand, publicCareer, pendingMatches } from './career.mjs';
-const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward']);
+const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});

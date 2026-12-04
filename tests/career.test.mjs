@@ -112,3 +112,32 @@ test('fielding the first signing ends assessment matchmaking at the next kickoff
  assert(!state.active.fixture.teams[1].name.endsWith(' first team'));
  assert.equal(assessment.opponentOvr-state.active.opponentOvr,25);
 });
+
+test('live tactics are authenticated, slot-bound, persistent and deterministic',async()=>{
+ const {createCareerMatch,managerRecipe}=await import('../src/manager-tactics.mjs');
+ const h=harness();const initial=await h.request({action:'sync'});const slot=initial.data.active.slot;
+ h.setNow(start+60000);
+ const command={action:'set-tactics',commandId:randomUUID(),slot,mode:'Attacking',press:true};
+ const result=await h.request(command);assert.equal(result.status,200);assert.equal(result.data.receipt.tick,801);
+ assert.equal(result.data.active.fixture.management.commands[0].mode,'Attacking');
+ assert.deepEqual(result.data.tactics,{mode:'Attacking',press:true,manual:true});
+ const repeat=await h.request(command);assert.deepEqual(repeat.data.receipt,result.data.receipt);assert.equal(repeat.data.active.fixture.management.commands.length,1);
+ const denied=await h.request({...command,commandId:randomUUID(),slot:slot-1});assert.equal(denied.status,409);
+ const recipe=result.data.active;const replay=createCareerMatch(recipe.fixture);advanceScheduledPlayback(replay,ms);
+ assert.deepEqual(readState(replay).score,simulateFixture(recipe).score);
+ h.setNow(start+ms);const settled=await h.request({action:'sync'});assert.equal(settled.data.active.slot,slot+1);
+ assert.deepEqual(settled.data.active.fixture.management,managerRecipe(result.data.tactics));
+ assert.equal(settled.data.gold,100);
+});
+test('management changes actual shape and press reach, preserving legacy fixtures',async()=>{
+ const {createCareerMatch,managerRecipe}=await import('../src/manager-tactics.mjs');
+ const s=newCareer(account,catalogue,start),fixture=s.active.fixture;
+ const a=createCareerMatch(fixture),b=createScheduledMatch(fixture);
+ advanceScheduledPlayback(a,30000);advanceScheduledPlayback(b,30000);assert.deepEqual(readState(a),readState(b));
+ const make=(mode,press)=>{const m=createCareerMatch({...fixture,management:managerRecipe({mode,press,manual:true})});advanceScheduledPlayback(m,30000);return m;};
+ const attack=make('Attacking',true),defend=make('Defensive',false);
+ assert.notDeepEqual(readState(attack).players,readState(defend).players);
+ assert.equal(attack.settings.mentalities.ManagerHome.pressers,attack.settings.mentalities.Attacking.pressers+3);
+ assert.equal(attack.settings.mentalities.ManagerHome.depth,attack.settings.mentalities.Attacking.depth+3);
+ advanceScheduledPlayback(attack,130000);assert.equal(attack.teams[0].mentality,'ManagerHome');
+});

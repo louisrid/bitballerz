@@ -1,3 +1,4 @@
+import {createCareerMatch} from './manager-tactics.mjs';
 import {mountMatchFocus} from './match-focus.mjs?v=53';
 let matchFocus=null;
 import {createScheduledMatch,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
@@ -23,7 +24,7 @@ function clearCommand(){pendingCommand=null;try{if(state)sessionStorage.removeIt
 function restoreCommand(){if(pendingCommand||!state)return;try{const s=sessionStorage.getItem(pendingKey());if(s)pendingCommand=JSON.parse(s)}catch{}}
 function accept(next){const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
  $('elo').querySelector('strong').textContent=elo(state.elo);$('shop').querySelector('strong').textContent=number(state.gold);if(next.receipt)receipt=next.receipt;
- const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;match=createScheduledMatch(next.active.fixture);lastState=null;$('home-code').textContent=next.active.fixture.teams[0].code;$('away-code').textContent=next.active.fixture.teams[1].code;}
+ const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;match=createCareerMatch(next.active.fixture);lastState=null;$('home-code').textContent=next.active.fixture.teams[0].code;$('away-code').textContent=next.active.fixture.teams[1].code;}
  const ownedById=new Map(state.inventory.map(p=>[p.id,p]));$('xi-rating').textContent=`${Math.floor(state.lineup.reduce((a,id)=>a+(ownedById.get(id)?.ovr||0),0)/11)} ovr`;
  const rewards=state.rewards?.filter(r=>!r.claimed).length||0;$('reward-count').textContent=rewards;$('reward-count').hidden=!rewards;$('pack-count').textContent=state.freePacks||0;$('pack-count').hidden=!state.freePacks;
  ownedProfile=lineupProfile(state.inventory,state.roles);savedProfile=lineupProfile(state.inventory,state.roles,state.lineup);
