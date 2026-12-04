@@ -942,3 +942,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .friend-lineup select{min-height:40px;width:100%;}
 .friend-lineup-row{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;}
 .career-dashboard[data-page="friend-match"] .phone{overflow-y:auto;}
+
+/* Referee decisions use the existing off-pitch strip. */
+#defence-notice[data-tone="flag"] strong{color:#f5b928;}
+#defence-notice[data-tone="flag"] strong::before{content:'⚑';margin-right:4px;}
+.career-app .player-name,.career-app .player-position,.career-app .tile-role{color:#fff;}

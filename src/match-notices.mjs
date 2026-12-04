@@ -11,6 +11,8 @@ function previousAction(events,index,kind,team,player){
 export function classifyNotice(events,index){
  const event=events[index];if(!event)return null;
  const notice=(label,priority,tone='neutral')=>({event,label,priority,tone});
+ if(event.kind==='disallowedGoal')return notice('goal disallowed',8,'negative');
+ if(event.kind==='offside')return notice('offside',7,'flag');
  if(event.kind==='tackle'||event.kind==='interception')return notice(event.kind,1);
  if(event.kind==='passComplete'){
   const pass=previousAction(events,index,'pass',event.team,event.player);

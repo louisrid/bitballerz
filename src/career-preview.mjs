@@ -1,10 +1,10 @@
-import {mountFriendGames} from './friend-ui.mjs?v=83';
-import {selectMatchNotice} from './match-notices.mjs?v=83';
+import {mountFriendGames} from './friend-ui.mjs?v=84';
+import {selectMatchNotice} from './match-notices.mjs?v=84';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=83';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=84';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=83';
+import {mountMatchFocus} from './match-focus.mjs?v=84';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -649,12 +649,12 @@ let goalPriorityUntil=0,defenceFlashAt=-Infinity,defenceTimer=0;
 function flashGoal(event,qualityNotice=null){
  const goal=event.kind==='goal',now=performance.now(),node=$('goal-flash');
  if(!goal){
-  if(now<goalPriorityUntil||now-defenceFlashAt<2400||page!=='home')return;
+  if(page!=='home'||(qualityNotice?.priority??0)<7&&(now<goalPriorityUntil||now-defenceFlashAt<2400))return;
   defenceFlashAt=now;const notice=$('defence-notice'),player=lastState?.players.find(p=>p.id===event.player);
   $('defence-kind').textContent=qualityNotice?.label??event.kind;
   notice.dataset.tone=qualityNotice?.tone??'neutral';
   $('defence-name').textContent=String(event.playerName||player?.name||'').trim().split(/\s+/).at(-1)||'';
-  clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=3?1100:800);return;
+  clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=7?1600:qualityNotice?.priority>=3?1100:800);return;
  }
  goalPriorityUntil=now+1800;$('defence-notice').hidden=true;
  const scorer=lastState?.players.find(p=>p.id===event.player);
