@@ -21,6 +21,17 @@ export function roleAttributes(p,r){
  if(fitsRole(p,r))return attributes;
  return Object.fromEntries(Object.entries(attributes).map(([key,value])=>[key,Math.max(1,Math.round(value*(['speed','strength'].includes(key)?.82:.40)))]));
 }
+// Striker OVR must be meaningful for their main job. Keep their speed,
+// passing, strength, headers, long shots and dribbling individually distinct.
+export function calibratedStrikerAttributes(p,attributes=p.attributes){
+ const result={...attributes};
+ if(cardPosition(p)!=='ST'||!Number.isFinite(p.ovr)||/^(starter|fictional)-provisional$/.test(p.attributeStatus??''))return result;
+ const clamp=value=>Math.max(1,Math.min(100,Math.round(value)));
+ result.finishing=clamp(p.ovr+5);
+ result.attacking=clamp(p.ovr+3);
+ result.positioning=clamp(p.ovr+2);
+ return result;
+}
 export function bestLineup(players,roles){
  const buckets=new Map(),seen=new Set();
  for(const p of players){const role=cardPosition(p);if(!role||!Number.isFinite(p.ovr)||seen.has(p.id))continue;seen.add(p.id);if(!buckets.has(role))buckets.set(role,[]);buckets.get(role).push(p);}

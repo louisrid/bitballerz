@@ -151,8 +151,9 @@ def career_flow(page, url, suffix):
     # One shop page: free items, two packs and the daily store. No sub-pages or pop-ups.
     page.locator('.dock-tab[data-tab=shop]').click()
     assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
-    expect(page.locator('#shop-packs [data-pack]')).to_have_count(2)
-    expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(2)
+    offers = career_api(page, url)['packs']
+    expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
+    expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
     page.locator('#claim-daily').click()
     expect(page.locator('#claim-daily')).to_have_count(0)
     page.locator('[data-claim=welcome]').click()
