@@ -65,3 +65,13 @@ The public app name, wordmark, gallery and PWA installation metadata are now `10
 ## 4 December 2026 club reset
 
 Every club was reset at the owner's request by moving account storage to `bitballerz-accounts-v2` (production) and `bitballerz-preview-accounts-v2` (previews). Nothing was deleted: the `-v1` stores remain intact and can be restored by switching the names back. Existing sessions return to club creation, and the reserved owner name is reclaimed with the owner activation code.
+
+## v1.0.0 launch
+
+The owner authorised the production launch on 4 December 2026. bitballerz.netlify.app now runs the full game: the club screens and career mode, both in design system V3.0. Signed-in players go straight to the career page (`/career-preview.html`); the club screens remain at `/?club=1`.
+
+- **Accounts.** One rule in `netlify/lib/career-host.mjs` chooses the account store for a host, so the account and career APIs always agree. The live address uses `bitballerz-accounts-v2`; every other address of the site uses `bitballerz-preview-accounts-v2`. Career mode answers only on the live address and game preview addresses.
+- **Database.** The live deploy uses Netlify Database's production branch. The career migrations are additive (`CREATE TABLE IF NOT EXISTS`) and apply on publish; Netlify takes a snapshot before each publish.
+- **Matches while away.** The live site settles its own fixtures every three minutes with the scheduled `offline-careers` function on its published production deploy. Clubs are read from the production database, copied there when a signed-in club syncs. Production needs no separate worker project and no account credential. The separate `bitballerz-offline-worker` project still serves the game previews only.
+- **Settings.** `BB_RATE_SECRET` and `BB_OWNER_CLAIM_HASH` are unchanged. No new environment variables are required.
+- **Rollback.** Publishing the previous production deploy in Netlify restores v0.43 immediately. The new tables are additive, so no database change is needed to roll back, and the v2 account store is shared by both versions.
