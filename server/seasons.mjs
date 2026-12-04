@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import {effectiveOvr,roleAttributes} from '../src/squad-tools.mjs';
 
 export const SEASON_MATCHES = 480;
 export const FIRST_SEASON_DIVISION = 3;
@@ -23,8 +24,9 @@ const KEY_ATTRIBUTES = {
 export function playingQuality(lineup, roles, roleGroup) {
   const total = lineup.reduce((sum, player, i) => {
     const keys = KEY_ATTRIBUTES[roleGroup(roles[i])];
-    const skills = keys.reduce((value, key) => value + player.attributes[key], 0) / keys.length;
-    return sum + .8 * player.ovr + .2 * skills;
+    const attrs=roleAttributes(player,roles[i]);
+    const skills = keys.reduce((value, key) => value + (attrs[key]??1), 0) / keys.length;
+    return sum + .8 * effectiveOvr(player,roles[i]) + .2 * skills;
   }, 0);
   return Math.round(total / lineup.length * 100) / 100;
 }

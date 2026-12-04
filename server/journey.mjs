@@ -1,8 +1,9 @@
-import {roleGroup} from '../src/squad-tools.mjs';
+import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
-export const MATCHES_PER_STAGE=18;
+// Starter leagues: every match counts. Play 10 and win the number below to go up.
+export const MATCHES_PER_STAGE=10;
 export const STAGES=Object.freeze([
  {rating:52,signings:3,wins:3},
  {rating:58,signings:5,wins:3},
@@ -10,7 +11,7 @@ export const STAGES=Object.freeze([
 ]);
 export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
  const starterIds=new Set(state.starters.map(p=>p.id));
- return {ovr:Math.floor(lineup.reduce((n,p)=>n+p.ovr,0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
+ return {ovr:Math.floor(lineup.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
@@ -29,6 +30,14 @@ export function ensureExtras(state,divisions){
  state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{},historyVersion:1};
  state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill((state.journey.stage>=3?'standard':packKeyForStage(state.journey.stage)))];
  unlock(state,'welcome','welcome pack',0,10,'welcome');
+ // Older saves only counted matches with a qualifying XI, which looked stuck.
+ // Count every match played in the current starter league instead.
+ if(!state.journey.everyMatch){
+  const j=state.journey,league=divisions[j.stage]?.name;
+  j.qualified=Math.max(j.qualified,state.stats.played-(j.stageStart??state.stats.played));
+  if(league){const here=(state.recent||[]).filter(r=>r.divisionBefore===league);j.wins=Math.max(j.wins,here.filter(r=>r.outcome==='won').length);j.draws=here.filter(r=>r.outcome==='drawn').length;}
+  j.everyMatch=true;
+ }
 }
 export function claimReward(state,id,now,division){
  const reward=state.rewards.find(r=>r.id===id);
@@ -42,12 +51,10 @@ export function reviewLineup(state,lineup,roles){
 }
 export function afterResult(state,divisions,eloBefore,active,score){
  const j=state.journey;const previous=state.divisionIndex??tierIndex(divisions,eloBefore);
- // Results remain genuine. Only fixtures with a qualifying, frozen XI count for the starter milestones.
+ // Results remain genuine. Every match in the current starter league counts.
  if(j.stage<3){
   const req=STAGES[j.stage];
-  if(active.journeyStage===j.stage&&eligible(active.lineupStrength,j.stage)&&state.rewards.some(r=>r.id==='welcome'&&r.claimed)&&state.packsOpened>0){
-   j.qualified++;if(score[0]>score[1])j.wins++;
-  }
+  if(active.journeyStage===j.stage){j.qualified++;if(score[0]>score[1])j.wins++;else if(score[0]===score[1])j.draws=(j.draws||0)+1;}
   const floor=divisions[j.stage].min,ceiling=divisions[j.stage+1].min;
   state.eloMilli=Math.min(ceiling-1,Math.max(state.eloMilli,floor));
   if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins)state.eloMilli=ceiling+5000;
@@ -58,7 +65,7 @@ export function afterResult(state,divisions,eloBefore,active,score){
   for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
- if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;}
+ if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;}
  for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
  return decision;
 }
@@ -77,7 +84,7 @@ export function restorePlayerHistory(state, records) {
    const row=performance.players[player.id];
    if(!row)return;
    const games=byPlayer.get(player.id)??new Map((row.recent||[]).map(game=>[game.slot,game]));
-   if(!games.has(record.slot))games.set(record.slot,recentPerformance(record,player,record.roles?.[i]));
+   if(!games.has(record.slot))games.set(record.slot,recentPerformance(record,player,player.role??record.roles?.[i]));
    byPlayer.set(player.id,games);
   });
  }
@@ -90,17 +97,19 @@ export function recordPerformance(state,active,result){
  const perf=state.performance;perf.matches++;
  const sum=(target,source)=>{for(const k of METRICS){const v=Number(source[k]);if(Number.isFinite(v)&&v>=0)target[k]=Math.round(((target[k]||0)+v)*1000)/1000;}};
  sum(perf.team,stats.teams[0]);
- const players=active.fixture.teams[0].players.map((p,i)=>{
-  const source={...stats.players[i]};
-  // The V38 stats recorder credits own goals to the last-touch player. Exclude them from attacking totals.
-  if(Array.isArray(result.events))source.goals=result.events.filter(e=>e.kind==='goal'&&e.team===0&&e.player===i&&!e.ownGoal).length;
-  const delta={...blankStats(),appearances:1,cleanSheets:i===0&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&e.player===i&&e.ownGoal).length:0};sum(delta,source);
+ const live=Array.isArray(result.participantStats);
+ const participants=live?result.participantStats.filter(p=>p.team===0):active.fixture.teams[0].players;
+ const players=participants.map((p,i)=>{
+  const source={...(live?p.statistics:stats.players[i])};
+  const ownEvent=e=>live?e.playerId===p.id&&e.playerSide===0:e.player===i;
+  if(Array.isArray(result.events))source.goals=result.events.filter(e=>e.kind==='goal'&&e.team===0&&ownEvent(e)&&!e.ownGoal).length;
+  const delta={...blankStats(),appearances:1,cleanSheets:p.role==='GK'&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&ownEvent(e)&&e.ownGoal).length:0};sum(delta,source);
   const row=perf.players[p.id]??={...blankStats(),appearances:0,cleanSheets:0,ownGoals:0};
   sum(row,delta);row.appearances++;row.cleanSheets+=delta.cleanSheets;row.ownGoals+=delta.ownGoals;
   row.recent=[recentPerformance({
     slot:active.slot,opponent:active.fixture.teams[1].name,score:result.score
   },delta,p.role),...(row.recent||[])].slice(0,5);
-  return {id:p.id,...delta};
+  return {id:p.id,...(live?{role:p.role}:{}),...delta};
  });
  return {team:Object.fromEntries(METRICS.map(k=>[k,Number(stats.teams[0][k])||0])),players};
 }
@@ -108,5 +117,5 @@ export function journeyView(state,divisions,lineup,roles){
  const j=state.journey, strength=lineupStrength(state,lineup,roles), req=STAGES[j.stage]||null;
  const season=seasonView(state,divisions,strength);
  const upper=season?.next?{next:season.next,requiredOvr:season.requiredQuality,xiOvr:strength.ovr}:null;
- return {upper,season,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
+ return {upper,season,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,draws:j.draws||0,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
 }

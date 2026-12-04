@@ -1,39 +1,49 @@
 import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squad-tools.mjs';
 
-// Rarity thresholds below are cumulative out of 10,000. All cards keep their catalogue stats.
+// Rarity thresholds below are cumulative out of 10,000: [diamond, super, rare].
+// Everything else is a standard card, Base (OVR 50-69) or Uncommon (70-76),
+// drawn from the pack's OVR range. All cards keep their catalogue stats.
+// Prices are about two to three wins at that level, so packs stay reachable.
 export const PACKS = Object.freeze({
-  welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [5, 30, 200] },
-  recruit0: { name: 'National League 3 Pack', price: 900, min: 50, max: 57, high: 54, odds: [12, 110, 850] },
-  recruit1: { name: 'National League 2 Pack', price: 1500, min: 61, max: 66, high: 64, odds: [20, 190, 1200] },
-  recruit2: { name: 'National League 1 Pack', price: 2400, min: 65, max: 70, high: 68, odds: [35, 280, 1700] },
-  recruit3: { name: 'League Two Pack', price: 2800, min: 68, max: 73, high: 71, rareMax: 79, odds: [70, 450, 2700] },
-  recruit4: { name: 'League One Pack', price: 3200, min: 71, max: 76, high: 74, rareMax: 82, odds: [130, 680, 4800] },
-  recruit5: { name: 'Championship Pack', price: 3500, min: 73, max: 76, high: 75, rareMax: 82, odds: [200, 1000, 10000] },
-  standard: { name: 'Premier League Pack', price: 3800, min: 50, max: 76, high: 77, odds: [320, 1400, 10000] }
+  welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
+  recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
+  recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
+  recruit2: { name: 'National League 1 Pack', price: 450, min: 65, max: 70, high: 68, odds: [90, 600, 3200] },
+  recruit3: { name: 'League Two Pack', price: 600, min: 68, max: 73, high: 71, rareMax: 79, odds: [140, 900, 4500] },
+  recruit4: { name: 'League One Pack', price: 700, min: 71, max: 76, high: 74, rareMax: 82, odds: [220, 1300, 6500] },
+  recruit5: { name: 'Championship Pack', price: 750, min: 73, max: 76, high: 75, rareMax: 82, odds: [320, 1800, 10000] },
+  standard: { name: 'Premier League Pack', price: 1000, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] }
 });
 
 export function packKeyForStage(stage) {
   return stage >= 6 ? 'standard' : `recruit${Math.max(0, stage || 0)}`;
 }
 
-export function packOffer(state, division = state.journey?.stage) {
-  const free = state.freePacks > 0;
+// Two packs are on sale at any time: your league's pack and the Premier League
+// pack. A plain open uses a free pack first; buying one is always allowed.
+export function shopPackKeys(division) {
+  return [...new Set([packKeyForStage(division), 'standard'])];
+}
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false) {
+  const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : current;
+  const bought = !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
   const pack = PACKS[safeKey];
-  const [diamond, legendary, rare] = pack.odds;
+  const [diamond, superTier, rare] = pack.odds;
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
     baseRange: [pack.min, pack.max], guaranteedBaseMin: safeKey === 'standard' ? null : pack.high,
-    secondaryRarePct: safeKey === 'standard' ? 15 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
-    hitOdds: { diamond: diamond / 100, legendary: (legendary - diamond) / 100, rare: (rare - legendary) / 100, base: (10000 - rare) / 100 }
+    secondaryRarePct: safeKey === 'standard' ? 25 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
+    hitOdds: { diamond: diamond / 100, super: (superTier - diamond) / 100, rare: (rare - superTier) / 100, base: (10000 - rare) / 100 }
   };
 }
 
-const TIERS = ['base', 'rare', 'legendary', 'diamond'];
-const SECONDARY_RARE = 1500;
-const rarity = player => player.rarity.toLowerCase();
+const TIERS = ['base', 'rare', 'super', 'diamond'];
+const SECONDARY_RARE = 2500;
+// Pack pools: Uncommon cards are standard cards, drawn with Base by OVR range.
+const rarity = player => { const tier = player.rarity.toLowerCase(); return tier === 'uncommon' ? 'base' : tier === 'legendary' ? 'super' : tier; };
 const lowerTiers = tier => TIERS.slice(0, TIERS.indexOf(tier) + 1).reverse();
 const emptyOdds = () => Object.fromEntries(TIERS.map(tier => [tier, 0]));
 
@@ -115,10 +125,10 @@ export function drawPack(offer, all, owned, roles, rng) {
   };
   const base = (above = pack.min) => available('base').filter(player => player.ovr >= above && player.ovr <= pack.max);
   const rarePool = () => available('rare').filter(player => player.ovr <= offer.rareMax);
-  const tiers = { base: () => base(pack.high), rare: rarePool, legendary: () => available('legendary'), diamond: () => available('diamond') };
-  const [diamond, legendary, rare] = pack.odds;
+  const tiers = { base: () => base(pack.high), rare: rarePool, super: () => available('super'), diamond: () => available('diamond') };
+  const [diamond, superTier, rare] = pack.odds;
   const roll = rng(10000);
-  const hit = roll < diamond ? 'diamond' : roll < legendary ? 'legendary' : roll < rare ? 'rare' : 'base';
+  const hit = roll < diamond ? 'diamond' : roll < superTier ? 'super' : roll < rare ? 'rare' : 'base';
   // A depleted rarity falls back only to a lower tier. It cannot increase the pack's elite odds.
   const hitPool = () => {
     for (const tier of lowerTiers(hit)) {

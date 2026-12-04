@@ -2,7 +2,7 @@
   "id": "./",
   "name": "bitballerz",
   "short_name": "bitballerz",
-  "start_url": "./",
+  "start_url": "./career-preview.html",
   "scope": "./",
   "display": "standalone",
   "theme_color": "#000000",

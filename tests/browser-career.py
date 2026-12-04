@@ -1,6 +1,6 @@
 from time import monotonic
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, assert_type, launch, open_page, preview, screen
+from browser_support import OUT, assert_phone_frame, assert_type, launch, open_page, preview, screen
 
 
 def create_club(page, url, suffix):
@@ -13,6 +13,7 @@ def create_club(page, url, suffix):
     page.locator('#continue').click()
     screen(page, 'username', '#username-input')
     page.locator('#username-input').fill(f'career_{suffix}')
+    page.locator('#password-input').fill('career-pass')
     page.locator('#continue').click()
     screen(page, 'friends', '#friend-query')
     page.locator('#continue').click()
@@ -36,21 +37,47 @@ def career_api(page, url):
 
 
 def assert_home_fits(page):
+    page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     phone = page.locator('.phone')
     dimensions = phone.evaluate('el => [el.scrollHeight, el.clientHeight, el.scrollWidth, el.clientWidth]')
-    assert dimensions[0] <= dimensions[1] + 1 and dimensions[2] <= dimensions[3] + 1, dimensions
-    selectors = ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
-                 '#league-card', '#friends-card', '.dock-tab')
+    assert dimensions[2] <= dimensions[3] + 1, dimensions
+    # The home pitch is always full width at its true 124:81 shape; the page
+    # scrolls on shorter screens instead of shrinking or squashing it.
+    pitch, room = page.evaluate("""(() => { const c = document.getElementById('pitch');
+      return [[c.clientWidth, c.clientHeight], c.closest('.fixture').clientWidth]; })()""")
+    assert abs(pitch[0] / pitch[1] - 124 / 81) < 0.02, pitch
+    assert abs(pitch[0] - room) <= 1, (pitch, room)
     frame = phone.bounding_box()
-    for selector in selectors:
+    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
+                     '#league-card', '#friends-card', '.dock-tab'):
         for control in page.locator(selector).all():
             if not control.is_visible():
                 continue
             bounds = control.bounding_box()
             assert bounds['height'] >= 44, (selector, bounds)
-            assert bounds['y'] >= frame['y'] - 1, (selector, bounds)
-            assert bounds['y'] + bounds['height'] <= frame['y'] + frame['height'] + 1, (selector, bounds)
+            assert bounds['x'] >= frame['x'] - 1, (selector, bounds)
             assert bounds['x'] + bounds['width'] <= frame['x'] + frame['width'] + 1, (selector, bounds)
+
+
+def assert_landscape_focus(page):
+    """The full view is landscape: turned sideways on an upright phone, native otherwise."""
+    page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+    info = page.evaluate("""(() => { const d = document.getElementById('match-focus'), c = document.getElementById('pitch');
+      const r = c.getBoundingClientRect();
+      return {cls: d.className, size: [c.clientWidth, c.clientHeight], box: [r.left, r.top, r.right, r.bottom],
+              view: [innerWidth, innerHeight], coarse: matchMedia('(pointer: coarse)').matches,
+              full: document.fullscreenElement === document.getElementById('match-focus-surface')}; })()""")
+    upright = info['view'][1] > info['view'][0]
+    # Real full screen cannot be turned with CSS; there the phone itself is turned.
+    rotated = upright and info['coarse'] and not info['full']
+    assert ('is-rotated' in info['cls']) == rotated, info
+    assert ('is-landscape' in info['cls']) == (rotated or not upright), info
+    width, height = info['size']
+    assert abs(width / height - 124 / 81) < 0.02, info
+    left, top, right, bottom = info['box']
+    assert left >= -1 and top >= -1 and right <= info['view'][0] + 1 and bottom <= info['view'][1] + 1, info
+    # Bigger than the home pitch: most of the screen's short side.
+    assert height >= min(info['view']) * 0.55, info
 
 
 def dismiss_guide(page, verify=False):
@@ -87,75 +114,120 @@ def career_flow(page, url, suffix):
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
     page.screenshot(path=str(OUT / f'career-{suffix}.png'))
-    page.locator('#fixture-view').click()
+    # Taps on the pitch only pick or clear a player; full screen opens only from its button.
+    box = page.locator('#pitch').bounding_box()
+    page.mouse.click(box['x'] + 6, box['y'] + box['height'] - 8)
+    page.wait_for_timeout(200)
+    assert not page.locator('#match-focus').is_visible()
+    page.locator('#match-fullscreen').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
-    assert_match_focus_frame(page)
+    assert_landscape_focus(page)
     page.locator('#match-focus-stats').click()
-    expect(page.locator('.match-stats')).to_be_visible()
-    page.locator('.match-players summary').click()
-    page.locator('[data-profile]').last.click()
+    # Live match page: score, possession and your XI with ovr, apps, goals, assists.
+    expect(page.locator('#live-score')).to_be_visible()
+    expect(page.locator('.live-table [data-live]')).to_have_count(11)
+    page.locator('.live-table [data-live]').last.click()
     expect(page.locator('.player-hero')).to_be_visible()
     page.locator('#back').click()
     page.locator('#back').click()
 
-    # V3.0 moves tactics off the home screen; they open from account or manage game.
-    page.locator('.dock-tab[data-tab=account]').click()
-    page.locator('[data-page=tactics]').click()
-    page.locator('[data-tactic=Attacking]').click()
-    expect(page.locator('[data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
-    page.locator('#press-toggle').click()
-    expect(page.locator('#press-toggle')).to_have_attribute('aria-pressed', 'true')
-    page.locator('#tactics-back').click()
+    # Tapping the style pill on the pitch changes it in place; it does not open the full view.
+    page.locator('#tactic-pill').click()
+    expect(page.locator('#tactic-menu')).to_be_visible()
+    assert not page.locator('#match-focus').is_visible()
+    page.locator('#tactic-menu [data-tactic=Defensive]').click()
+    expect(page.locator('#tactic-pill')).to_have_text('Defensive')
+    expect(page.locator('#tactic-menu')).to_be_hidden()
 
+    # Style and pressing live in manage game with formation and players. Every change saves at once.
+    page.locator('#manage-action').click()
+    page.locator('#content [data-tactic=Attacking]').click()
+    expect(page.locator('#content [data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
+    assert page.locator('#press-toggle').count() == 0
+    assert page.locator('#tactics-page, #save-lineup').count() == 0
+    page.locator('#back').click()
+    expect(page.locator('#tactic-pill')).to_have_text('Attacking')
+
+    # One shop page: free items, two packs and the daily store. No sub-pages or pop-ups.
     page.locator('.dock-tab[data-tab=shop]').click()
-    page.locator('#shop-rewards').click()
+    assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
+    expect(page.locator('#shop-packs [data-pack]')).to_have_count(2)
+    expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(2)
     page.locator('#claim-daily').click()
-    expect(page.locator('#claim-daily')).to_be_disabled()
-    expect(page.get_by_text('Claimed today', exact=False)).to_be_visible()
+    expect(page.locator('#claim-daily')).to_have_count(0)
     page.locator('[data-claim=welcome]').click()
-    expect(page.locator('.reward-balance strong')).to_have_text('10')
-    expect(page.locator('#reward-packs.coach')).to_have_count(1)
-    page.locator('#reward-packs').click()
+    expect(page.locator('#open-free-pack.coach')).to_have_count(1)
+    # Each pack opens in the middle of the screen; ok returns to the shop.
     for i in range(10, 0, -1):
-        expect(page.locator('#open-pack')).to_have_text(f'Open free pack · {i} left')
-        page.locator('#open-pack').click()
-    expect(page.locator('#open-pack')).not_to_contain_text('free pack')
+        expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
+        page.locator('#open-free-pack').click()
+        expect(page.locator('#pack-moment')).to_be_visible()
+        if i > 1:
+            page.locator('#pack-moment-ok').click()
+            expect(page.locator('#pack-moment')).to_be_hidden()
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
     pack = page.locator('.pack-reveal [data-profile]').first
-    picked = pack.locator('.player-name').text_content()
+    surname = pack.locator('.player-name').text_content()
+    full_name = pack.get_attribute('aria-label').removeprefix('View ').split(',')[0]
+    assert full_name.split()[-1] == surname, (full_name, surname)
     expect(pack.locator('.kit-number')).to_have_count(1)
+    assert pack.evaluate("el => { const n = el.querySelector('.player-name'); return getComputedStyle(n).whiteSpace === 'nowrap' && n.getClientRects().length === 1 }")
     pack.click()
-    expect(page.locator('.player-hero .player-name')).to_have_text(picked)
+    expect(page.locator('.player-hero .player-name')).to_have_text(full_name)
     expect(page.locator('.player-hero .player-avatar')).to_be_visible()
-    expect(page.locator('.attribute meter').first).to_be_visible()
+    expect(page.locator('.player-numbers div')).to_have_count(3)
+    assert page.locator('.attribute meter').count() == 0
+    expect(page.locator('#pack-moment')).to_be_hidden()
     page.locator('#back').click()
+    expect(page.locator('#open-free-pack')).to_have_count(0)
+    assert page.locator('#content .pack-reveal').count() == 0
     page.locator('#pack-odds summary').click()
-    expect(page.locator('.pack-odds table')).to_be_visible()
-    page.locator('#pack-squad').click()
-    expect(page.locator('.formation-player')).to_have_count(11)
-    page.locator('.formation-player').first.click()
-    page.locator('#replace-player').click()
-    expect(page.locator('#bench-slot')).to_be_visible()
-    page.locator('#formation').select_option('4-2-3-1')
+    expect(page.locator('.pack-odds table')).to_have_count(2)
+    expect(page.locator('.pack-odds table').first).to_be_visible()
+    page.locator('.dock-tab[data-tab=home]').click()
+    page.locator('#manage-action').click()
     page.locator('#auto-lineup').click()
-    page.locator('#save-lineup').click()
-    expect(page.locator('#save-lineup')).to_be_disabled()
-    page.locator('#collection-link').click()
-    expect(page.locator('#collection-count')).to_have_text('48 players')
-    page.locator('#collection-rarity').select_option('diamond')
-    expect(page.locator('#collection-rarity')).to_have_value('diamond')
-    page.locator('#collection-search').fill('unmatched-name')
-    expect(page.locator('#collection-count')).to_have_text('0 players')
-    page.locator('#back').click()
+    assert page.locator('#collection-link, .squad-tools, .last-match').count() == 0
+    # Manage game is one screen: no vertical scrolling on phone-sized and larger screens.
+    if page.viewport_size['height'] >= 700:
+        assert page.evaluate("(() => { const p = document.querySelector('.phone'); return p.scrollHeight <= p.clientHeight + 1 })()")
+    # One team sheet: tap a starter, then tap a substitute to bring them on.
+    starters = page.locator('.team-sheet .formation-player')
+    expect(starters).to_have_count(11)
+    starters.first.click()
+    expect(starters.first).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#sheet-bar')).to_contain_text('tap who to swap with')
+    before_xi = career_api(page, url)['lineup']
+    page.locator('.bench-strip .formation-player:not(.sheet-dim)').first.click()
+    expect(page.locator('#manage-status')).to_have_text('saved')
+    assert career_api(page, url)['lineup'] != before_xi
+    assert page.locator('select#bench-slot, #bench-search').count() == 0
+    starters.first.click()
+    page.locator('#sheet-view').click()
+    expect(page.locator('.player-hero')).to_be_visible()
+    page.locator('#replace-player').click()
+    expect(page.locator('.team-sheet .formation-player').first).to_have_attribute('aria-pressed', 'true')
+    page.locator('#sheet-cancel').click()
+    assert page.locator('#formation [data-formation]').count() == 32
+    page.locator('[data-formation="4-2-3-1"]').click()
+    expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#manage-status')).to_have_text('saved')
+    assert career_api(page, url)['formation'] == '4-2-3-1'
+    page.locator('#auto-lineup').click()
+    expect(page.locator('#manage-status')).to_have_text('saved')
+    expect(page.locator('#sheet-bar')).to_contain_text('best xi')
+    best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    expect(page.locator('[data-profile]')).to_have_count(11)
-    page.locator('[data-profile]').first.click()
+    expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
+    page.locator('#shop-store [data-profile]').first.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
         page.screenshot(path=str(OUT / 'career-profile-mobile.png'))
     page.locator('#back').click()
-    page.locator('#back').click()
+    # Shop is a dock tab, so it has no back button: the dock goes home.
+    expect(page.locator('#back')).to_be_hidden()
+    page.locator('.dock-tab[data-tab=home]').click()
     page.locator('[data-page=league]').click()
     expect(page.locator('.journey-panel progress')).to_be_visible()
     page.locator('#back').click()
@@ -171,15 +243,15 @@ def career_flow(page, url, suffix):
     assert_home_fits(page)
     after = career_api(page, url)
     assert after['gold'] == before['gold'] + before['claimableGold']
-    page.locator('.dock-tab[data-tab=account]').click()
-    page.locator('[data-page=stats]').click()
-    expect(page.locator('.stat-top').first).to_be_visible()
-    page.locator('[data-profile]').first.click()
-    expect(page.get_by_text('Career totals', exact=False)).to_be_visible()
+    # Player career totals stay on each player card.
+    page.locator('#manage-action').click()
+    page.locator('.team-sheet .formation-player').first.click()
+    page.locator('#sheet-view').click()
+    expect(page.locator('.player-numbers')).to_contain_text('matches')
     expect(page.locator('.player-hero')).to_be_visible()
     state = career_api(page, url)
-    assert state['formation'] == '4-2-3-1'
-    assert state['tactics']['press'] and state['tactics']['mode'] == 'Attacking'
+    assert state['formation'] == best_shape
+    assert not state['tactics']['press'] and state['tactics']['mode'] == 'Attacking'
     assert state['stats']['played'] >= 1 and len(state['inventory']) == 48
     assert page.evaluate('document.querySelector(".phone").scrollWidth <= innerWidth + 1')
     assert not errors, errors
@@ -193,31 +265,27 @@ def purchase_flow(page, url):
     opening = career_api(page, url)
     diamond = opening['shop']['players'][0]
     page.locator('.dock-tab[data-tab=shop]').click()
+    # Two taps on the price buy: the first only arms it.
     buy = page.locator('[data-buy]').first
+    expect(buy).to_contain_text(f"{diamond['price']:,}")
     buy.click()
-    dialog = page.locator('#career-confirm')
-    expect(dialog).to_be_visible()
-    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
-    expect(dialog.locator('#confirm-title')).to_have_text(diamond['name'])
-    expect(dialog.locator('#confirm-price')).to_have_text(f"{diamond['price']:,} gold")
-    dialog.get_by_role('button', name='Cancel').click()
-    expect(dialog).not_to_be_visible()
+    expect(buy).to_have_text(f"buy · {diamond['price']:,}")
     assert career_api(page, url)['gold'] == 100000
     buy.click()
-    dialog.get_by_role('button', name='Buy player').click()
     expect(buy).to_have_text('Owned')
     bought = career_api(page, url)
     assert bought['gold'] == 100000 - diamond['price']
     assert any(player['id'] == diamond['id'] for player in bought['inventory'])
-    page.locator('#shop-rewards').click()
-    page.locator('#reward-packs').click()
-    page.locator('#open-pack').click()
-    expect(dialog).to_be_visible()
+    league_pack = page.locator('#shop-packs [data-pack]').first
+    league_pack.click()
+    expect(league_pack).to_contain_text('buy ·')
     page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
-    dialog.get_by_role('button', name='Open pack').click()
-    expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
+    league_pack.click()
+    expect(page.locator('#pack-moment .pack-reveal [data-profile]')).to_have_count(3)
+    page.locator('#pack-moment-ok').click()
+    expect(page.locator('#pack-moment')).to_be_hidden()
     after = career_api(page, url)
-    assert after['gold'] == bought['gold'] - bought['pack']['price']
+    assert after['gold'] == bought['gold'] - bought['packs'][0]['price']
     assert len(after['inventory']) == len(bought['inventory']) + 3
 
 
@@ -226,24 +294,45 @@ with preview() as url, sync_playwright() as p:
     for suffix, width, height in [('small',320,568), ('mobile',390,844), ('desktop',1440,900)]:
         context, page = open_page(browser, width, height, suffix != 'desktop')
         state = career_flow(page, url, suffix)
-        page.goto(url+'?club=1')
-        screen(page,'home','#home-profile')
-        page.locator('#home-profile').click()
-        page.locator('#club-account').click()
-        page.locator('#generate-code').click()
-        expect(page.locator('#recovery-value')).to_be_visible()
-        code = page.locator('#recovery-value').text_content()
+        # Profile tab: your club and the settings that matter. No menu page.
+        page.locator('.dock-tab[data-tab=account]').click()
+        expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('profile')
+        expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
+        assert page.locator('.settings-cog, #open-guide, [data-page=stats], #content [data-page=leaderboards]').count() == 0
+        expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
+        assert page.locator('#content .account-links a').count() == 1
+        assert page.locator('[data-colour]').count() == 20
+        page.locator('#settings-club').fill(f'Career Renamed {suffix}')
+        page.locator('#settings-save-club').click()
+        expect(page.locator('#settings-message')).to_have_text('Saved.')
+        assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
+        page.locator('#settings-password').fill('new-career-pass')
+        page.locator('#settings-save-password').click()
+        expect(page.locator('#settings-message')).to_contain_text('Password saved')
+        # The same club opens on a second device with username and password.
         second, recovery = open_page(browser, width, height, suffix != 'desktop')
         recovery.goto(url)
         screen(recovery, 'name', '#restore-link')
         recovery.locator('#restore-link').click()
-        recovery.locator('#recovery-input').fill(code)
+        recovery.locator('#login-username').fill(f'career_{suffix}')
+        recovery.locator('#login-password').fill('new-career-pass')
         recovery.locator('#continue').click()
         screen(recovery,'home','#home-profile')
         restored = career_api(recovery,url)
         assert restored['account']['id'] == state['account']['id']
         assert restored['lineup'] == state['lineup'] and restored['tactics'] == state['tactics']
         assert restored['gold'] >= state['gold'] and len(restored['inventory']) == 48
+        # Log out from settings ends that device's session only.
+        recovery.goto(url + 'career-preview.html')
+        recovery.wait_for_timeout(1500)
+        if recovery.locator('#guide').is_visible():
+            recovery.locator('#guide-close').click()
+        recovery.locator('.dock-tab[data-tab=account]').click()
+        recovery.locator('#settings-logout').click()
+        expect(recovery.locator('#settings-logout')).to_have_text('tap again to log out')
+        recovery.locator('#settings-logout').click()
+        screen(recovery, 'access', '#existing')
+        assert career_api(page, url)['account']['id'] == state['account']['id']
         second.close()
         context.close()
         print(f'{suffix}: career and second-device restore passed')

@@ -1,17 +1,18 @@
 import {readActiveClubs} from '../../server/account.mjs';
 import {settleOfflineCareers} from '../../server/career-settlement.mjs';
-import {isGamePreview,isPublishedWorker,offlineWorkerConfigurationIssue} from '../lib/career-host.mjs';
-import {markOfflineTarget,offlineWorkerResources,previewCareerResources} from '../lib/career-preview.mjs';
+import {isGamePreview,isLiveSettlement,isPublishedWorker,offlineWorkerConfigurationIssue} from '../lib/career-host.mjs';
+import {liveSettlementResources,markOfflineTarget,offlineWorkerResources,previewCareerResources} from '../lib/career-preview.mjs';
 
-function unavailable(reason){
- console.error('Offline career worker unavailable:',reason);
+function unavailable(reason,error){
+ console.error('Offline career worker unavailable:',reason,error?.name??'');
  return Response.json({error:'Offline worker unavailable.'},{status:503});
 }
 
 export default async (_request,context)=>{
  const gamePreview=isGamePreview(context);
  const worker=isPublishedWorker(context,process.env.BITBALLERZ_OFFLINE_WORKER_SITE);
- if(!gamePreview&&!worker&&context.deploy?.context!=='dev'){
+ const live=isLiveSettlement(context);
+ if(!gamePreview&&!worker&&!live&&context.deploy?.context!=='dev'){
   return new Response(null,{status:204});
  }
  const databaseUrl=process.env.BITBALLERZ_OFFLINE_DATABASE_URL;
@@ -19,10 +20,11 @@ export default async (_request,context)=>{
   const issue=offlineWorkerConfigurationIssue(databaseUrl);
   if(issue)return unavailable(issue);
  }
- let stage=worker?'worker-resources':'preview-resources';
+ let stage=worker?'worker-resources':live?'live-resources':'preview-resources';
  try{
   const resources=worker
    ?await offlineWorkerResources(databaseUrl)
+   :live?await liveSettlementResources()
    :previewCareerResources();
   // No signed-in club has used the game preview yet, so there is nothing to
   // settle. That is a waiting state, not a failure.
@@ -38,8 +40,8 @@ export default async (_request,context)=>{
   const result=await settleOfflineCareers({store,catalogue,accounts:activeAccounts});
   console.info('Offline career settlement',result);
   return Response.json(result,{status:result.failures?503:200});
- }catch{
-  return unavailable(stage);
+ }catch(error){
+  return unavailable(stage,error);
  }
 };
 export const config={schedule:'*/3 * * * *'};
