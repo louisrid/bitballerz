@@ -49,6 +49,15 @@ export function postgresCareerStore(pool){
         (record->>'eloAfterMilli')::bigint)) AS rating FROM bb_career_fixture WHERE account_id=$1`,[accountId]);
      return Number(result.rows[0]?.rating??0);
     },
+    async divisionFixtures(division,seasonStart){
+     const result=await client.query(`SELECT slot::integer, record->>'opponent' AS opponent, record->'score' AS score,
+        record #>> '{recipe,fixture,teams,1,id}' AS "opponentId"
+        FROM bb_career_fixture WHERE account_id=$1 AND record->>'divisionBefore'=$2
+        AND slot >= GREATEST(COALESCE($3::bigint,0),COALESCE((SELECT max(slot)+1 FROM bb_career_fixture
+          WHERE account_id=$1 AND record->>'divisionBefore' IS DISTINCT FROM record->>'divisionAfter'),0))
+        ORDER BY slot`,[accountId,division,seasonStart]);
+     return result.rows;
+    },
     async recentPlayerFixtures(){
      const result=await client.query(`SELECT slot::integer, record->>'opponent' AS opponent, record->'score' AS score,
         record #> '{performance,players}' AS players,

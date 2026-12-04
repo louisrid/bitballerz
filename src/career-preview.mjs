@@ -42,7 +42,8 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  ownedProfile=lineupProfile(state.inventory,state.roles);savedProfile=lineupProfile(state.inventory,state.roles,state.lineup);
  renderTactics();renderClub();renderLastResult();renderLeagueCard();renderGuide();
  if(page==='home'&&!state.journey.complete&&!guideSeen())openGuide(true);
- if(state.lastPromotion)showPromotion(state.lastPromotion);
+ const transition=state.lastDivisionChange||state.lastPromotion;
+ if(transition?.to===state.division)showPromotion(transition);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
  else if(next.receipt?.type==='lineup')inform('Lineup saved');
@@ -78,8 +79,8 @@ function confirmPurchase(title, price, action){
   dialog.showModal();
  });
 }
-function showPromotion(p){const dialog=$('promotion-splash'),key=`bb.promotion.${state.account.id}`;try{if(localStorage.getItem(key)===p.id)return;}catch{}if(dialog.open)return;matchFocus?.close();const reward=state.rewards.find(r=>r.id===p.rewardId&&!r.claimed);$('promotion-league').textContent=p.to;$('promotion-bonus').textContent=reward?`${number(reward.gold)} gold + ${reward.packs} ${reward.packs===1?'pack':'packs'} ready to claim`:'';$('promotion-rewards').hidden=!reward;dialog.dataset.promotion=p.id;dialog.showModal();}
-function dismissPromotion(go){const dialog=$('promotion-splash');try{localStorage.setItem(`bb.promotion.${state.account.id}`,dialog.dataset.promotion);}catch{}if(dialog.open)dialog.close();if(go)changePage('rewards');}
+function showPromotion(p){const dialog=$('promotion-splash'),key=`bb.promotion.${state.account.id}`;try{if(localStorage.getItem(key)===p.id)return;}catch{}if(dialog.open)return;matchFocus?.close();const reward=state.rewards.find(r=>r.id===p.rewardId&&!r.claimed);$('promotion-heading').textContent=p.promoted===false?'relegated':'promoted!';dialog.classList.toggle('relegated',p.promoted===false);$('promotion-league').textContent=p.to;$('promotion-from').textContent=`from ${p.from}`;$('promotion-reset').textContent='new opponents · new table · 0 starting points';$('promotion-record').textContent=p.finished?`previous division: ${p.finished.won} wins · ${p.finished.drawn} draws · ${p.finished.points} pts`:'';$('promotion-bonus').textContent=reward?`${number(reward.gold)} gold + ${reward.packs} ${reward.packs===1?'pack':'packs'} ready to claim`:'';$('promotion-rewards').hidden=!reward;dialog.dataset.promotion=p.id;dialog.showModal();}
+function dismissPromotion(go){const dialog=$('promotion-splash');try{localStorage.setItem(`bb.promotion.${state.account.id}`,dialog.dataset.promotion);}catch{}if(dialog.open)dialog.close();changePage(go?'rewards':'league');}
 $('promotion-rewards').onclick=()=>dismissPromotion(true);$('promotion-close').onclick=()=>dismissPromotion(false);$('promotion-splash').addEventListener('cancel',event=>{event.preventDefault();dismissPromotion(false);});
 /* ---------- first-run guidance ----------
    One next step at a time, worked out from the real career state: claim the
@@ -218,7 +219,7 @@ function renderLeague(){
  let progress='';
  if(!j.complete)progress=`<div class="journey-panel"><h2>Next · ${e(j.next)}</h2><progress value="${j.played}" max="${j.required}"></progress><p>${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins</p><p>Squad ${j.xiOvr} / ${j.requiredOvr} OVR · ${j.signings} / ${j.requiredSignings} signings</p></div>`;
  if(s)progress=`<div class="journey-panel"><h2>Season ${s.number}</h2><progress value="${s.played}" max="${s.total}"></progress><p>${s.played} / ${s.total} matches · ${s.points} points</p>${s.next?`<h2>Next · ${e(s.next)}</h2><p>${s.chance===null?'Season just started':`${s.chance}% estimated promotion chance`}</p><p>Squad strength ${s.quality} / ${s.requiredQuality} minimum</p>`:''}${s.last?`<p>Last season · ${s.last.to===s.last.from?'Stayed up':e(s.last.to)}</p>`:''}</div>`;
- root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${elo(state.manager?.points??state.elo)} Elo</p>${progress}<h2 class="career-heading">Form</h2>${formMarkup()}<h2 class="career-heading">Divisions</h2><div class="list">${[...state.divisions].reverse().map(d=>`<div class="career-item ${state.division===d.name?'career-current':''}"><span>${e(d.name)}</span></div>`).join('')}</div>`;
+ root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${elo(state.manager?.points??state.elo)} Elo</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div><h2 class="career-heading">Divisions</h2><div class="list">${[...state.divisions].reverse().map(d=>`<div class="career-item ${state.division===d.name?'career-current':''}"><span>${e(d.name)}</span></div>`).join('')}</div>`;
 }
 function renderPage(){if(page==='home'||page==='tactics')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create or restore your club to start your career.</p><a class="club-link career-action" href="./?club=1">create or restore your club</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
@@ -406,25 +407,22 @@ function leagueBadge(index){
  const tone=['#4a4d54','#6b7280','#9ca3af','#c8cdd2','#e5e7eb','#f5b928','#67e8f9'][Math.min(Math.max(index,0),6)];
  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 28 6.5v10c0 7-5 11.5-12 14-7-2.5-12-7-12-14v-10Z" fill="none" stroke="${tone}" stroke-width="2" stroke-linejoin="round"/><path d="M16 11.5 17.9 16h4.7l-3.8 2.8 1.4 4.5L16 20.5l-4.2 2.8 1.4-4.5L9.4 16h4.7Z" fill="${tone}"/></svg>`;
 }
-/* The brief does not verify a shared league table, so this is a real season
-   progress summary rather than fabricated clubs, results or rank. */
+/* Per-career simulated standings. Career totals remain in account stats. */
+function leagueTableMarkup(table,compact=false){
+ if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
+ const self=table.rows.findIndex(r=>r.you),first=Math.max(0,Math.min(self-1,table.rows.length-3));
+ const rows=compact?table.rows.slice(first,first+3):table.rows;
+ const header='<span class="table-row table-head"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
+ return header+rows.map(r=>`<span class="table-row${r.you?' is-you':''}"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
+}
 function renderLeagueCard(){
- const j=state.journey,season=j?.season,stats=state.stats;
+ const j=state.journey,season=j?.season,table=state.leagueTable;
  const index=state.divisions.findIndex(d=>d.name===state.division);
  $('league-badge').innerHTML=leagueBadge(index);
  $('league-name').textContent=state.division;
- let sub;
- if(season)sub=`season ${season.number} · ${season.played} / ${season.total} matches`;
- else if(j&&!j.complete)sub=`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins`;
- else sub=`${number(stats.played)} matches played`;
- $('league-sub').textContent=sub;
- const points=stats.won*3+stats.drawn;
- $('league-standing').textContent=`${number(points)} pts`;
- // Opponents are NPCs and there is no shared table, so the only honest row is
- // this club's own record. No rival clubs, results or rank are invented.
- $('league-table').innerHTML=
-  `<span class="table-row table-head"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>`+
-  `<span class="table-row is-you"><span>&ndash;</span><span class="table-club"><span class="table-crest">${clubCrest(17)}</span>${e(state.account.club)}</span><span>${stats.played}</span><span>${stats.won}</span><span>${points}</span></span>`;
+ $('league-sub').textContent=season?`season ${season.number} · ${season.played} / ${season.total} matches`:j&&!j.complete?`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins`:'division standings';
+ $('league-standing').textContent=table?.rank?`#${table.rank} · ${table.self.points} pts`:'0 pts';
+ $('league-table').innerHTML=leagueTableMarkup(table,true);
 }
 function renderBoard(){
  const rows=boardResult?.rows;

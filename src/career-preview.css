@@ -581,3 +581,12 @@
 
 /* Fit a five-player line on mobile. */
 .formation-row:has(> :nth-child(5)) .formation-player { width: calc((100% - 20px) / 5); }
+
+/* Promotion and a fresh league are unmistakable, without changing the main layout. */
+#promotion-splash .promotion-panel h1{font-size:clamp(32px,9vw,48px);font-weight:900;letter-spacing:-.04em;}
+#promotion-league{font-size:clamp(22px,6vw,30px);font-weight:850;color:var(--ink);}
+#promotion-reset{padding:10px;border:2px solid var(--gold);border-radius:var(--radius-s);font-weight:800;color:var(--ink);}
+#promotion-splash.relegated{border-color:#ef4444;}
+#promotion-splash.relegated h1,#promotion-splash.relegated .promotion-cup svg{color:#ef4444;stroke:#ef4444;}
+.league-full .table-row{min-height:34px;}
+.table-club>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

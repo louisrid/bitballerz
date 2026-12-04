@@ -24,7 +24,7 @@ export const SCHEDULED_BALANCE_START_MS = Date.UTC(2026, 11, 3, 17, 21);
 export const GAMEPLAY_BALANCE_START_MS = Date.UTC(2026, 11, 4, 19, 0);
 export const GAMEPLAY_BALANCE = Object.freeze({
   "core.shotRate": 77,
-  "core.conversion": 60,
+  "core.conversion": 62,
   "core.releaseSpeed": 69,
   "core.attributeImpact": 43,
   "core.goalkeeping": 49,
@@ -66,9 +66,9 @@ export function scheduledFixture(now) {
 
 export const fixtureSeed = slot => slot >>> 0;
 
-export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot) } = {}) {
+export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot), gameplayRevision } = {}) {
   const revised = slot * SCHEDULE.slotMs >= SCHEDULED_BALANCE_START_MS;
-  const gameplay = slot * SCHEDULE.slotMs >= GAMEPLAY_BALANCE_START_MS;
+  const gameplay = gameplayRevision === undefined ? slot * SCHEDULE.slotMs >= GAMEPLAY_BALANCE_START_MS : gameplayRevision === 2;
   const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(gameplay ? GAMEPLAY_BALANCE : {}) } : BROWSER_DEFAULTS;
   const setup = makeSetup(seed, { ...profile, 'clock.halfSeconds': SCHEDULE.matchMinutes * 30 }, clubs);
   if (gameplay) { setup.gameplayRevision = 2; setup.scheduledGameplay = true; }

@@ -83,10 +83,10 @@ export function createManualMatch({ teams, seed = 27, tuning = {}, commands = []
   return new Match(setup, commands);
 }
 
-export function createScheduledMatch({ slot, teams, seed } = {}) {
+export function createScheduledMatch({ slot, teams, seed, gameplayRevision } = {}) {
   if (!Number.isSafeInteger(slot) || slot < 0) throw new RangeError('slot must be a non-negative integer');
   if (seed !== undefined) checkSeed(seed);
-  return makeScheduledMatch(slot, { clubs: orderedClubs(teams), seed });
+  return makeScheduledMatch(slot, { clubs: orderedClubs(teams), seed, gameplayRevision });
 }
 
 export function advanceToTick(match, tick) {

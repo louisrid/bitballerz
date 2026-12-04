@@ -19,7 +19,7 @@ test('selected tactics grant a stable seeded 8–17% situational bonus, balanced
   const a=m.tacticalBoost(0,'Attacking');assert(a>=1.08&&a<=1.17);assert.equal(m.tacticalBoost(0,'Defensive'),1);
   m.addCommand({kind:'mentality',team:0,value:'Defensive'});const d=m.tacticalBoost(0,'Defensive');assert(d>=1.08&&d<=1.17);
   m.addCommand({kind:'mentality',team:0,value:'Attacking'});assert.equal(m.tacticalBoost(0,'Attacking'),a);
-  const fixture={slot,seed,teams,management:{version:1,initial:{mode:'Defensive',press:false,manual:true},commands:[]}};
+  const fixture={slot,seed,teams,gameplayRevision:2,management:{version:1,initial:{mode:'Defensive',press:false,manual:true},commands:[]}};
   const career=createCareerMatch(fixture);assert.equal(career.tacticalBoost(0,'Defensive'),d);assert.equal(career.tacticalBoost(1,'Defensive'),1);
   const result=simulateToResult(career);assert.deepEqual(result.score,simulateToResult(createCareerMatch(fixture)).score);
  }
