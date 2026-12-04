@@ -171,8 +171,11 @@ export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,si
  }
  return ledger;
 }
-export const FIRST_DIAMOND_PRICE=80000;
-export function priceFor(player){const rarity=player.rarity.toLowerCase();if(rarity==='rare')return 9000+Math.max(0,player.ovr-77)*2800;if(rarity==='legendary')return 28000+Math.max(0,player.ovr-83)*5000;if(rarity==='diamond')return FIRST_DIAMOND_PRICE+Math.max(0,player.ovr-88)*10000;throw err(400,'Not offered in the shop.');}
+// Store prices by rarity and OVR. Every tier is reachable: a Base player costs
+// about two wins in the lowest league, a first Diamond a long-term goal.
+export const FIRST_DIAMOND_PRICE=12000;
+export const SHOP_PRICES=Object.freeze({base:[100,10,50],uncommon:[400,50,70],rare:[1200,200,77],super:[4000,500,83],diamond:[FIRST_DIAMOND_PRICE,2000,88]});
+export function priceFor(player){const tier=SHOP_PRICES[player.rarity.toLowerCase()];if(!tier)throw err(400,'Not offered in the shop.');const [from,step,floor]=tier;return from+Math.max(0,player.ovr-floor)*step;}
 function playerSummary(p){return {id:p.id,name:p.name,number:p.number,nationalityCode:p.nationalityCode,position:p.position,primaryPosition:p.primaryPosition||p.position,secondaryPositions:p.secondaryPositions||[],gamePositions:p.gamePositions||[p.position],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:{...p.attributes},attributeStatus:p.attributeStatus};}
 function offerSummary(p){return {...playerSummary(p),price:priceFor(p)};}
 export function shopFor(catalogue,now){const slot=Math.floor(now/UTC_DAY_MS);

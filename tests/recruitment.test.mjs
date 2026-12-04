@@ -14,7 +14,7 @@ test('focused recruitment preserves tier, price and rarity odds',()=>{
  for(let stage=0;stage<=6;stage++){
   const offer=packOffer({freePacks:0},stage);
   assert.equal(offer.focusAllowed,stage<6);
-  assert.equal(offer.price,[900,1500,2400,2800,3200,3500,3800][stage]);
+  assert.equal(offer.price,[250,325,450,600,700,750,800][stage]);
   assert.equal(Object.values(offer.hitOdds).reduce((a,b)=>a+b,0),100);
  }
  const s=newCareer(account,catalogue,now),offer=packOffer(s,0);
@@ -50,10 +50,10 @@ test('focus prioritises selected group before another equally eligible group',()
  }
 });
 test('pack feedback measures best legal XI without changing the saved lineup',()=>{
- const s=newCareer(account,catalogue,now);s.gold=900;
+ const s=newCareer(account,catalogue,now);s.gold=250;
  const lineup=[...s.lineup];
  const before=lineupProfile(s.starters,ROLES);
- const receipt=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit0',expectedPrice:900,focus:'DEF'},now,{rng:rngFor(13)});
+ const receipt=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit0',expectedPrice:250,focus:'DEF'},now,{rng:rngFor(13)});
  const v=publicCareer(s,account,catalogue,now),after=lineupProfile(v.inventory,ROLES);
  assert.equal(receipt.focus,'DEF');assert.equal(receipt.upgrade.before,before.ovr);assert.equal(receipt.upgrade.after,after.ovr);
  assert(receipt.upgrade.delta>0);assert(receipt.upgrade.newStarters>0);assert.deepEqual(s.lineup,lineup);assert.equal(s.gold,0);
@@ -88,13 +88,13 @@ test('effective slot and pack odds match reserved rarity and depleted fallback',
  const players=catalogue.clubs.flatMap(club=>club.players);
  const offer=packOffer({freePacks:0},6);
  const full=packOdds(offer,players,[]);
- assert.deepEqual(full.slots[0],{base:85,rare:15,legendary:0,diamond:0});
- assert.deepEqual(full.slots[2],{base:0,rare:86,legendary:10.8,diamond:3.2});
+ assert.deepEqual(full.slots[0],{base:85,rare:15,super:0,diamond:0});
+ assert.deepEqual(full.slots[2],{base:0,rare:86,super:10.8,diamond:3.2});
  assert.equal(full.atLeastOne.rare,89.885);
- const noElite=packOdds(offer,players,players.filter(p=>['Diamond','Legendary'].includes(p.rarity)));
+ const noElite=packOdds(offer,players,players.filter(p=>['Diamond','Super'].includes(p.rarity)));
  assert.equal(noElite.atLeastOne.rare,100);
  assert.equal(noElite.atLeastOne.diamond,0);
- const tiny=players.filter(p=>p.rarity==='Base').slice(0,3);
+ const tiny=players.filter(p=>['Base','Uncommon'].includes(p.rarity)).slice(0,3);
  const truncated=packOdds(offer,tiny,[]);
  assert.deepEqual(truncated.slots.map(o=>o.base),[100,100,100]);
  assert.equal(packOdds(offer,tiny,tiny.slice(0,1)).available,false);

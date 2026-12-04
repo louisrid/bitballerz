@@ -79,7 +79,8 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .selected { border-color: var(--ink) !important; color: var(--ink); }
 .rarity { --r: var(--tier-base); border-color: var(--r); }
 .rarity-rare { --r: var(--tier-rare); }
-.rarity-legendary { --r: var(--tier-super); }
+.rarity-legendary, .rarity-super { --r: var(--tier-super); }
+.rarity-uncommon { --r: var(--tier-uncommon); }
 .rarity-diamond { --r: var(--tier-diamond); }
 .rarity .ovr { color: var(--r); }
 @media (max-width: 359px) {

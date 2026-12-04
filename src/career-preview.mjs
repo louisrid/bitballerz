@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=68';
+import {renderBadge,validBadge} from './badges.mjs?v=69';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=68';
+import {mountMatchFocus} from './match-focus.mjs?v=69';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -193,7 +193,7 @@ function changePage(next){
  }
  if(next==='match'&&previous!==next)matchRecipe='';
  if(next==='packs'&&previous!==next)packSignature='';
- if(next==='squad'&&previous!==next){squadSignature='';manageMessage='';}
+ if(next==='squad'&&previous!==next){squadSignature='';if(previous!=='player-card'){manageMessage='';sheetPick=null;}}
  if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next!=='home')renderPage();
 }
@@ -222,7 +222,7 @@ function renderProfile(){
   <h2 class="career-heading">Career totals</h2>${metricGrid([['Appearances',stats.appearances],['Goals',stats.goals],['Assists',stats.assists],...metrics].map(([label,value])=>[label,number(value??0)]))}
   <h2 class="career-heading">Recent matches</h2><div class="list">${history||'<p class="dim">No recent matches</p>'}</div>`;
  if(profileSlot!==null) $('replace-player').onclick=()=>{
-  squadSlot=profileSlot;benchQuery='';benchLimit=12;changePage('squad');$('bench-heading').scrollIntoView({block:'start'});
+  sheetPick={slot:profileSlot};manageMessage='';changePage('squad');
  };
 }
 function renderLeague(){
@@ -273,9 +273,13 @@ function renderPacks(){
  if(signature===packSignature&&root.querySelector('#pack-odds'))return;
  packSignature=signature;
  const ownedOdds=pack.odds, last=lastPack?.players;
- const tiers=['base','rare','legendary','diamond'];
+ const tiers=['diamond','super','rare','base'];
+ // Standard cards are Base (OVR 50-69) or Uncommon (70-76) by the pack's range.
+ const [low,high]=pack.baseRange||[50,76];
+ const standard=high<70?['base','base']:low>=70?['uncommon','uncommon']:['uncommon','base or uncommon'];
+ const tierName=tier=>tier==='base'?standard[1]:tier,tierClass=tier=>tier==='base'?standard[0]:tier;
  const pct=value=>Number(value.toFixed(3))+'%';
- const odds=ownedOdds?.available?`<div class="pack-odds"><table><thead><tr><th>Rarity</th><th>1</th><th>2</th><th>3</th><th>Pack</th></tr></thead><tbody>${tiers.map(tier=>`<tr><th class="rarity rarity-${tier}" scope="row"><span class="player-name">${tier}</span></th>${ownedOdds.slots.map(slot=>`<td>${pct(slot[tier])}</td>`).join('')}<td>${pct(ownedOdds.atLeastOne[tier])}</td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">Pool exhausted</p>';
+ const odds=ownedOdds?.available?`<div class="pack-odds"><table><thead><tr><th>Rarity</th><th>1</th><th>2</th><th>3</th><th>Pack</th></tr></thead><tbody>${tiers.map(tier=>`<tr><th class="rarity rarity-${tierClass(tier)}" scope="row"><span class="player-name">${tierName(tier)}</span></th>${ownedOdds.slots.map(slot=>`<td>${pct(slot[tier])}</td>`).join('')}<td>${pct(ownedOdds.atLeastOne[tier])}</td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">Pool exhausted</p>';
  const focus=pack.focusAllowed?`<label for="pack-focus">Position focus</label><select id="pack-focus" class="select">${RECRUITMENT_FOCUSES.map(x=>`<option value="${x.id}"${packFocus===x.id?' selected':''}>${e(x.label)}</option>`).join('')}</select>`:'';
  const gain=lastPack?.upgrade?.delta>0?`<p class="dim">Best XI +${lastPack.upgrade.delta} OVR</p>`:'';
  root.innerHTML=`<h2>${e(pack.name)}</h2>${guideHint('packs')}
@@ -556,11 +560,9 @@ function tacticMenu(open){
 function renderTactics(){
  const t=state?.tactics||{mode:'Balanced',press:false,manual:false};
  document.querySelectorAll('[data-tactic]').forEach(b=>{b.disabled=!canChange();b.setAttribute('aria-pressed',String(b.dataset.tactic===t.mode));});
- const press=$('press-toggle');
- if(press){press.disabled=!canChange();press.setAttribute('aria-pressed',String(t.press));$('press-status').textContent=t.press?'On':'Off';}
 }
-function chooseTactic(mode){if(canChange()&&mode!==(state.tactics?.mode||'Balanced'))command('set-tactics',{slot:state.active.slot,mode,press:state.tactics?.press||false});}
-function togglePress(){if(canChange())command('set-tactics',{slot:state.active.slot,mode:state.tactics?.mode||'Balanced',press:!state.tactics?.press});}
+// Pressing is no longer a player control: the team style is the one choice.
+function chooseTactic(mode){if(canChange()&&mode!==(state.tactics?.mode||'Balanced'))command('set-tactics',{slot:state.active.slot,mode,press:false});}
 function formMarkup(){
  const values=recentForm(state.recent);
  return values.length?`<div class="form-track" aria-label="Last ${values.length} results, oldest to newest">${values.map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')}</div>`:'<p class="dim">No completed matches yet.</p>';
@@ -578,74 +580,103 @@ function flashGoal(event){
  void node.offsetWidth;node.classList.add('goal-active');goalTimer=setTimeout(()=>{node.hidden=true;node.classList.remove('goal-active')},1800);
 }
 function draftRoles(){return FORMATIONS[draftFormation].map(([role])=>role);}
-// Manage game: formation, players, style and pressing on one page. Every
-// change saves at once. Style and pressing reach the live match straight
-// away; formation and players apply from the next kick-off.
-const squadKey=()=>JSON.stringify([state.lineupRevision,state.formation,state.lineup,state.inventory.length,state.tactics,canChange(),pendingCommand?.action??null,lineupWanted,state.recent?.[0]?.slot??null,state.active.kickoffMs>serverTime(),draftFormation,draftLineup,squadSlot,benchQuery,benchLimit,guideStep()?.id??null,manageMessage]);
+// Manage game: one team sheet. Formation, players and team style on one page,
+// and every change saves at once. Tap a player to pick them, then tap who to
+// swap with: a substitute comes on, or two starters trade places. Team style
+// reaches the live match straight away; formation and players apply from the
+// next kick-off.
+let sheetPick=null;
+const squadKey=()=>JSON.stringify([state.lineupRevision,state.formation,state.lineup,state.inventory.length,state.tactics,canChange(),pendingCommand?.action??null,lineupWanted,state.recent?.[0]?.slot??null,state.active.kickoffMs>serverTime(),draftFormation,draftLineup,sheetPick,benchLimit,guideStep()?.id??null,manageMessage]);
 function flushLineup(){
  if(!lineupWanted||!state||busy||pendingCommand||state.pendingMatches)return;
  lineupWanted=false;
  if(draftFormation===state.formation&&draftLineup.every((id,i)=>id===state.lineup[i]))return;
  command('set-lineup',{lineup:[...draftLineup],formation:draftFormation,expectedRevision:draftRevision});
 }
-function changeLineup(next,formation=draftFormation){draftFormation=formation;draftLineup=next;manageMessage='';lineupWanted=true;renderSquad(canChange()?'':' disabled');flushLineup();}
+function changeLineup(next,formation=draftFormation){draftFormation=formation;draftLineup=next;manageMessage='';sheetPick=null;lineupWanted=true;renderSquad(canChange()?'':' disabled');flushLineup();}
+function sheetSay(text){manageMessage=text;sheetPick=null;renderSquad(canChange()?'':' disabled');}
+function tapStarter(slot){
+ const roles=draftRoles(),byId=new Map(state.inventory.map(p=>[p.id,p])),here=byId.get(draftLineup[slot]);
+ if(!sheetPick){sheetPick={slot};manageMessage='';return renderSquad(canChange()?'':' disabled');}
+ if(sheetPick.slot===slot){sheetPick=null;return renderSquad(canChange()?'':' disabled');}
+ if(sheetPick.bench){
+  const incoming=byId.get(sheetPick.bench),next=replaceSlot(state.inventory,roles,draftLineup,slot,sheetPick.bench);
+  return next?changeLineup(next):sheetSay(`${incoming.name} can't play ${roles[slot]}.`);
+ }
+ const other=sheetPick.slot,there=byId.get(draftLineup[other]);
+ if(!fitsRole(here,roles[other]))return sheetSay(`${here.name} can't play ${roles[other]}.`);
+ if(!fitsRole(there,roles[slot]))return sheetSay(`${there.name} can't play ${roles[slot]}.`);
+ const next=[...draftLineup];[next[slot],next[other]]=[next[other],next[slot]];changeLineup(next);
+}
+function tapBench(id){
+ const roles=draftRoles(),incoming=state.inventory.find(p=>p.id===id);
+ if(sheetPick?.slot!==undefined){
+  const slot=sheetPick.slot,next=replaceSlot(state.inventory,roles,draftLineup,slot,id);
+  return next?changeLineup(next):sheetSay(`${incoming.name} can't play ${roles[slot]}.`);
+ }
+ sheetPick=sheetPick?.bench===id?null:{bench:id};manageMessage='';renderSquad(canChange()?'':' disabled');
+}
 function renderSquad(disabled){
  draftLineup??=[...state.lineup];draftFormation??=state.formation;
  const roles=draftRoles(), kit=state.active.fixture.teams[0];
  const byId=new Map(state.inventory.map(p=>[p.id,p])),rating=Math.floor(draftLineup.reduce((sum,id)=>sum+(byId.get(id)?.ovr||0),0)/11);
- const t=state.tactics||{mode:'Balanced',press:false};
+ const t=state.tactics||{mode:'Balanced'};
  const saving=lineupWanted||pendingCommand?.action==='set-lineup'||pendingCommand?.action==='set-tactics';
  const beforeKickoff=state.active.kickoffMs>serverTime();
+ if(sheetPick?.bench&&(!byId.has(sheetPick.bench)||draftLineup.includes(sheetPick.bench)))sheetPick=null;
+ const picked=sheetPick?.bench?byId.get(sheetPick.bench):sheetPick?byId.get(draftLineup[sheetPick.slot]):null;
+ const pickedRole=sheetPick?.slot!==undefined?roles[sheetPick.slot]:null;
+ // While a player is picked, anyone who cannot make that swap is dimmed.
+ const starterOpen=i=>!sheetPick||sheetPick.slot===i||(sheetPick.bench?fitsRole(picked,roles[i]):fitsRole(byId.get(draftLineup[i]),pickedRole)&&fitsRole(picked,roles[i]));
  const tile=i=>{
-  const p=byId.get(draftLineup[i]);
-  return `<button type="button" class="formation-player ${colour(p)}" data-from-slot="${i}" data-profile="${e(p.id)}" aria-label="${e(roles[i])}, ${e(p.name)}, ${p.ovr} OVR">${playerTile(p,kit.colour,kit.ink,roles[i])}</button>`;
+  const p=byId.get(draftLineup[i]),chosen=sheetPick?.slot===i;
+  return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(p.name)}, ${p.ovr} OVR"${disabled}>${playerTile(p,kit.colour,kit.ink,roles[i])}</button>`;
  };
- const selected=byId.get(draftLineup[squadSlot]);
+ const bench=state.inventory.filter(p=>!draftLineup.includes(p.id)).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));
+ if(pickedRole)bench.sort((a,b)=>Number(fitsRole(b,pickedRole))-Number(fitsRole(a,pickedRole)));
+ const shown=bench.slice(0,benchLimit);
+ const benchTile=p=>`<button type="button" class="formation-player bench-player ${colour(p)}${pickedRole&&!fitsRole(p,pickedRole)?' sheet-dim':''}" data-bench="${e(p.id)}" aria-pressed="${sheetPick?.bench===p.id}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
+ const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} · ${picked.ovr} OVR</span><span>${sheetPick.bench?'tap a starter to bring them on':'tap a substitute or another starter to swap'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
+  :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||(saving?'Saving…':'Tap a player, then tap who to swap with. Changes save automatically.'))}</p>`;
  root.innerHTML=`${guideHint('squad')}<div class="section-title"><h2>Manage game</h2><strong>${rating} OVR</strong></div>
-  <p class="manage-status" id="manage-status" role="status">${e(manageMessage||(saving?'Saving…':'Changes save automatically'))}</p>
+  <p class="manage-status" id="manage-status" role="status">${e(saving?'Saving…':'Changes save automatically')}</p>
   ${lastResultMarkup()}
   <div class="manage-block">
    <h3 class="manage-label">Formation</h3>
    <div class="segmented" role="group" aria-label="Formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled}>${e(name)}</button>`).join('')}</div>
   </div>
-  <div class="formation-pitch">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
-  <div class="squad-tools"><button id="auto-lineup"${disabled}>Best XI</button><button id="collection-link">Collection</button></div>
-  <p class="manage-note">${beforeKickoff?'Changes play in the coming match.':'Formation and players play from the next kick-off. Style and pressing change the live match now.'}</p>
+  <div class="formation-pitch team-sheet">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
+  ${bar}
   <div class="manage-block">
-   <h3 class="manage-label">Tactics</h3>
-   <div class="segmented" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
-   <button type="button" id="press-toggle" class="press-toggle" aria-pressed="${t.press}"${disabled}><span>Pressing</span><strong id="press-status">${t.press?'On':'Off'}</strong></button>
+   <h3 class="manage-label">Substitutes</h3>
+   <div class="bench-grid">${shown.map(benchTile).join('')||'<p class="dim">Open packs to add substitutes.</p>'}</div>
+   ${bench.length>benchLimit?'<button type="button" id="bench-more" class="wide">show more</button>':''}
   </div>
-  <div class="bench-heading" id="bench-heading"><h2>Bench</h2><label for="bench-slot">Replace ${e(selected?.name)}</label><select id="bench-slot" class="select">${roles.map((role,i)=>`<option value="${i}"${squadSlot===i?' selected':''}>${e(role)} · ${e(byId.get(draftLineup[i]).name)}</option>`).join('')}</select></div>
-  <input id="bench-search" class="career-input" type="search" placeholder="Search replacements" aria-label="Search replacements" value="${e(benchQuery)}"><div id="bench-options" class="list"></div>`;
+  <div class="squad-tools"><button id="auto-lineup"${disabled}>Best XI</button><button id="collection-link">Collection</button></div>
+  <div class="manage-block">
+   <h3 class="manage-label">Team style</h3>
+   <div class="segmented" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
+  </div>
+  <p class="manage-note">${beforeKickoff?'Changes play in the coming match.':'Formation and players play from the next kick-off. Team style changes the live match now.'}</p>`;
  root.querySelectorAll('[data-formation]').forEach(b=>b.onclick=()=>{
   const formation=b.dataset.formation;if(formation===draftFormation||!canChange())return;
   const xi=bestLineup(state.inventory,FORMATIONS[formation].map(([role])=>role));
-  if(!xi){manageMessage=`Not enough players for ${formation} yet. Open packs to add more.`;renderSquad(disabled);return;}
+  if(!xi)return sheetSay(`Not enough players for ${formation} yet. Open packs to add more.`);
   changeLineup(xi,formation);
  });
- root.querySelectorAll('[data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
- $('press-toggle').onclick=togglePress;
- $('bench-slot').onchange=event=>{squadSlot=Number(event.target.value);benchQuery='';benchLimit=12;renderSquad(disabled);};
+ root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(canChange())tapStarter(Number(b.dataset.slot));});
+ root.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>{if(canChange())tapBench(b.dataset.bench);});
+ root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
+ if($('sheet-view'))$('sheet-view').onclick=()=>openProfile(picked.id,sheetPick?.slot??null);
+ if($('sheet-cancel'))$('sheet-cancel').onclick=()=>{sheetPick=null;renderSquad(disabled);};
+ if($('bench-more'))$('bench-more').onclick=()=>{benchLimit+=12;renderSquad(disabled);};
  $('auto-lineup').onclick=()=>{if(!canChange())return;const xi=bestLineup(state.inventory,roles);if(xi)changeLineup(xi);};
  $('collection-link').onclick=()=>changePage('collection');
- $('bench-search').oninput=event=>{benchQuery=event.target.value;benchLimit=12;renderBench();};
  if(guideStep()?.id==='xi')coach('#auto-lineup');
- renderBench();
  squadSignature=squadKey();
 }
-function renderBench(){
- const roles=draftRoles(),list=availableForSlot(state.inventory,roles,draftLineup,squadSlot,benchQuery);
- $('bench-options').innerHTML=list.slice(0,benchLimit).map(p=>item(p,`<button data-select-player="${e(p.id)}"${canChange()?'':' disabled'}>Select</button>`)).join('')
-  +(list.length>benchLimit?'<button id="bench-more">Show more</button>':'')+(!list.length?'<p class="dim">No available players for this position</p>':'');
- root.querySelectorAll('[data-select-player]').forEach(b=>b.onclick=()=>{
-  const next=replaceSlot(state.inventory,roles,draftLineup,squadSlot,b.dataset.selectPlayer);
-  if(next&&canChange())changeLineup(next);
- });
- if($('bench-more'))$('bench-more').onclick=()=>{benchLimit+=12;renderBench();};
-}
 function renderCollection(){
- root.innerHTML=`<button class="back" id="collection-back">Back to squad</button><h2>Player collection</h2><input id="collection-search" class="career-input" type="search" placeholder="Search players" aria-label="Search players" value="${e(collectionFilter.query)}"><div class="filter-row"><select class="select" id="collection-role" aria-label="Filter position">${['all',...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].map(r=>`<option value="${e(r)}"${r===collectionFilter.role?' selected':''}>${r==='all'?'All positions':e(r)}</option>`).join('')}</select><select class="select" id="collection-rarity" aria-label="Filter rarity">${['all','base','rare','legendary','diamond'].map(r=>`<option value="${r}"${r===collectionFilter.rarity?' selected':''}>${r==='all'?'All rarities':r}</option>`).join('')}</select></div><p class="dim" id="collection-count"></p><div id="collection-list" class="list"></div>`;
+ root.innerHTML=`<button class="back" id="collection-back">Back to squad</button><h2>Player collection</h2><input id="collection-search" class="career-input" type="search" placeholder="Search players" aria-label="Search players" value="${e(collectionFilter.query)}"><div class="filter-row"><select class="select" id="collection-role" aria-label="Filter position">${['all',...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].map(r=>`<option value="${e(r)}"${r===collectionFilter.role?' selected':''}>${r==='all'?'All positions':e(r)}</option>`).join('')}</select><select class="select" id="collection-rarity" aria-label="Filter rarity">${['all','diamond','super','rare','uncommon','base'].map(r=>`<option value="${r}"${r===collectionFilter.rarity?' selected':''}>${r==='all'?'All rarities':r}</option>`).join('')}</select></div><p class="dim" id="collection-count"></p><div id="collection-list" class="list"></div>`;
  $('collection-back').onclick=()=>changePage('squad');
  const filter=()=>{collectionFilter={query:$('collection-search').value,role:$('collection-role').value,rarity:$('collection-rarity').value};collectionLimit=30;updateCollection();};
  $('collection-search').oninput=filter;$('collection-role').onchange=filter;$('collection-rarity').onchange=filter;updateCollection();

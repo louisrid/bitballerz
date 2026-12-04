@@ -135,8 +135,7 @@ def career_flow(page, url, suffix):
     page.locator('#manage-action').click()
     page.locator('#content [data-tactic=Attacking]').click()
     expect(page.locator('#content [data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
-    page.locator('#press-toggle').click()
-    expect(page.locator('#press-toggle')).to_have_attribute('aria-pressed', 'true')
+    assert page.locator('#press-toggle').count() == 0
     assert page.locator('#tactics-page, #save-lineup').count() == 0
     page.locator('#back').click()
     expect(page.locator('#tactic-pill')).to_have_text('Attacking')
@@ -169,10 +168,23 @@ def career_flow(page, url, suffix):
     page.locator('#pack-odds summary').click()
     expect(page.locator('.pack-odds table')).to_be_visible()
     page.locator('#pack-squad').click()
-    expect(page.locator('.formation-player')).to_have_count(11)
-    page.locator('.formation-player').first.click()
+    # One team sheet: tap a starter, then tap a substitute to bring them on.
+    starters = page.locator('.team-sheet .formation-player')
+    expect(starters).to_have_count(11)
+    starters.first.click()
+    expect(starters.first).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#sheet-bar')).to_contain_text('tap a substitute')
+    before_xi = career_api(page, url)['lineup']
+    page.locator('.bench-grid .formation-player:not(.sheet-dim)').first.click()
+    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
+    assert career_api(page, url)['lineup'] != before_xi
+    assert page.locator('select#bench-slot, #bench-search').count() == 0
+    starters.first.click()
+    page.locator('#sheet-view').click()
+    expect(page.locator('.player-hero')).to_be_visible()
     page.locator('#replace-player').click()
-    expect(page.locator('#bench-slot')).to_be_visible()
+    expect(page.locator('.team-sheet .formation-player').first).to_have_attribute('aria-pressed', 'true')
+    page.locator('#sheet-cancel').click()
     page.locator('[data-formation="4-2-3-1"]').click()
     expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
@@ -218,7 +230,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('.player-hero')).to_be_visible()
     state = career_api(page, url)
     assert state['formation'] == '4-2-3-1'
-    assert state['tactics']['press'] and state['tactics']['mode'] == 'Attacking'
+    assert not state['tactics']['press'] and state['tactics']['mode'] == 'Attacking'
     assert state['stats']['played'] >= 1 and len(state['inventory']) == 48
     assert page.evaluate('document.querySelector(".phone").scrollWidth <= innerWidth + 1')
     assert not errors, errors

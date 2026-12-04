@@ -303,7 +303,8 @@
 }
 .rarity-base { --r: var(--tier-base); }
 .career-app .rarity-rare { --r: var(--tier-rare); }
-.career-app .rarity-legendary { --r: var(--tier-super); }
+.career-app .rarity-legendary, .career-app .rarity-super { --r: var(--tier-super); }
+.career-app .rarity-uncommon { --r: var(--tier-uncommon); }
 .career-app .rarity-diamond { --r: var(--tier-diamond); }
 .player-tier { color: var(--r); font-size: var(--type-small); font-weight: var(--weight-heavy); }
 
@@ -340,7 +341,20 @@
   background: var(--surface); border: 1px solid var(--edge);
   padding: 5px 2px; border-radius: var(--radius-s);
 }
-.career-app .formation-player[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.career-app .formation-player[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+/* team sheet: tap a player, then tap who to swap with */
+.career-app .formation-player.sheet-dim { opacity: .35; }
+.bench-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.career-app .bench-grid .formation-player { width: auto; }
+.sheet-hint { font-size: var(--type-small); line-height: 1.4; margin: 0 0 4px; }
+.sheet-bar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 0 0 4px;
+  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius-m);
+}
+.sheet-picked { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.sheet-picked strong { font-size: var(--type-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-picked span { font-size: var(--type-tiny); }
+.career-app .sheet-bar button { flex: none; min-height: 44px; padding: 0 12px; font-size: var(--type-small); font-weight: var(--weight-text); }
 .tile-role, .formation-role { font-size: var(--type-tiny); font-weight: var(--weight-tiny); opacity: .8; }
 .formation-player .player-name { font-size: var(--type-tiny); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .formation-player .player-rating { font-size: var(--type-medium); }
