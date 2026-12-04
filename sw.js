@@ -1,11 +1,11 @@
-const VERSION = '59';
+const VERSION = '60';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
   './', './index.html', './gallery.html',
   ...versioned([
     'manifest.webmanifest',
-    ...['typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs'].map(name => 'src/' + name),
+    ...['viewport.css', 'typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs'].map(name => 'src/' + name),
     'assets/images/guide.webp', 'assets/images/speech-bubble.webp',
     ...['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'search', 'dice', 'check', 'settings',
       'users', 'menu', 'close', 'refresh'].map(name => 'assets/ui/' + name + '-icon.svg'),

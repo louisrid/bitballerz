@@ -273,3 +273,7 @@ In a local PostgreSQL test, the worker settled 480 genuine fixtures with an acce
 2. The first authenticated preview career sync or a manual run of the preview function registers the preview database in `bb_offline_preview`. The worker refuses a database without the marker for the source project. Store the connection string for that preview branch as `BITBALLERZ_OFFLINE_DATABASE_URL` in the private worker's Functions secrets. The worker role needs to read the marker and career tables, update career state, and insert fixture records.
 3. Configure `BITBALLERZ_OFFLINE_BLOBS_TOKEN` as a Functions secret on the private worker using authorised access to the source project's preview Blobs. The worker uses that store to resolve club names and kit settings. Credentials belong in the project's secret settings.
 4. Deploy the private worker. Confirm successive scheduled runs in the worker's function logs while both player sessions are closed. Confirm that ledger slots are consecutive and that reconnecting only collects already settled results. Native preview protection stays in place. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
+
+## v0.60 desktop portrait preview
+
+Club setup, Career, Exhibition and the badge gallery share a centred 430-pixel maximum width. Wider screens show black gutters. Expanding a match on desktop keeps its pitch and controls inside the portrait layout, including in device fullscreen. Touch devices still have the wide match layout when held in landscape.

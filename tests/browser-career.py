@@ -1,6 +1,6 @@
 from time import monotonic
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, launch, open_page, preview, screen
+from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, launch, open_page, preview, screen
 
 
 def create_club(page, url, suffix):
@@ -41,12 +41,14 @@ def career_flow(page, url, suffix):
     onset = create_club(page, url, suffix)
     page.goto(url + 'career-preview.html')
     expect(page.locator('#club-name')).to_have_text(f'Career Test {suffix}')
+    assert_phone_frame(page)
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
-    if suffix == 'mobile':
-        page.screenshot(path=str(OUT / 'wave2-home-mobile.png'))
+    if suffix in ('mobile', 'desktop'):
+        page.screenshot(path=str(OUT / f'career-{suffix}.png'))
     page.locator('#fixture-view').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
+    assert_match_focus_frame(page)
     page.locator('[data-tactic=Attacking]').click()
     expect(page.locator('[data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
     page.locator('#press-toggle').click()

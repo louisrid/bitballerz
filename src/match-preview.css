@@ -27,7 +27,8 @@ strong, b, h1, h2 { font-weight: 800; letter-spacing: -.025em; }
 h1, h2, p { margin: 0; }
 h2 { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 .phone {
-  height: 100vh; height: 100dvh; width: 100%; max-width: 460px;
+  height: 100vh; height: 100dvh;
+  container-type: inline-size;
   display: flex; flex-direction: column; gap: 12px;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -41,7 +42,7 @@ h2 { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 header { display: flex; align-items: stretch; gap: 10px; flex-shrink: 0; }
 .metric { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 12px; line-height: 1.2; }
 .metric small { font-size: 16px; }
-.metric strong { font-size: clamp(24px, 6vw, 32px); max-width: 100%; overflow-wrap: anywhere; white-space: normal; font-variant-numeric: tabular-nums; }
+.metric strong { max-width: 100%; overflow-wrap: anywhere; white-space: normal; font-variant-numeric: tabular-nums; }
 .metric.gold { color: #ffd43b; border-color: #ffd43b; align-items: flex-end; text-align: right; }
 #home { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .fixture { width: 100%; padding: 8px; flex-shrink: 0; }
@@ -90,7 +91,6 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .rarity-legendary { --r: #c17aff; }
 .rarity-diamond { --r: #6be5ff; }
 .rarity .ovr { color: var(--r); }
-@media (min-width: 768px) { .phone { border-inline: 1px solid #333; } }
 @media (max-width: 359px) {
   .shortcuts:not(.career-shortcuts) button { flex-direction: column; }
   .cards { grid-template-columns: 1fr; }
@@ -105,21 +105,27 @@ button { font-weight: 750; }
 select { font-weight: 600; }
 small, .dim, .preview-sub { font-weight: 550; letter-spacing: 0; }
 .metric strong, .score b { font-weight: 800; letter-spacing: -.04em; }
-.metric strong { overflow-wrap: normal; font-size: clamp(22px, 5.9vw, 30px); }
+.metric strong { overflow-wrap: normal; font-size: clamp(22px, 5.9cqw, 30px); }
 .cards div { font-weight: 700; }
 @media (max-width: 399px) { .shortcuts:not(.career-shortcuts) button { flex-direction: column; } }
 
 .match-expand-label { display:block; font-size:16px; color:#ddd; padding:5px 0; font-weight:650; }
 #match-focus { position:fixed; inset:0; margin:0; border:0; padding:0; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; color:#fff; background:#000; font:inherit; overflow:auto; }
 #match-focus::backdrop { background:#000; }
-#match-focus-surface { min-height:100%; width:100%; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); color:#fff; background:#000; }
+#match-focus-surface {
+ --focus-gutter: calc((100% - var(--phone-width)) / 2 + 12px);
+ min-height:100%; width:100%; display:flex; flex-direction:column; justify-content:center; gap:14px;
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right),var(--focus-gutter))
+   max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left),var(--focus-gutter));
+ color:#fff; background:#000;
+}
 #match-focus-surface:fullscreen { height:100%; overflow:auto; }
 .focus-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
 .focus-toolbar h2 { font-size:24px; }
 #match-focus .fixture { border:0; padding:0; }
 #match-focus #pitch { width:min(100%,calc((100dvh - 190px) * 1.53)); max-height:none; margin-inline:auto; }
-@media (orientation:landscape) and (max-height:650px) {
- #match-focus-surface { justify-content:flex-start; gap:6px; padding-block:6px; }
+@media (orientation:landscape) and (max-height:650px) and (max-width:950px) and (pointer:coarse) and (hover:none) {
+ #match-focus-surface { --focus-gutter: 12px; justify-content:flex-start; gap:6px; padding-block:6px; }
  #match-focus .fixture { display:grid; grid-template-columns:minmax(130px,1fr) minmax(0,3fr); grid-template-rows:repeat(4,auto); gap:6px; align-items:center; }
  #match-focus #pitch { grid-column:2; grid-row:1 / 5; width:min(100%,calc((100dvh - 125px) * 1.53)); }
  #match-focus .score { grid-template-columns:1fr 1fr; gap:5px; }

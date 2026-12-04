@@ -1,9 +1,10 @@
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, assert_type, launch, open_page, preview, screen
+from browser_support import OUT, assert_phone_frame, assert_type, launch, open_page, preview, screen
 
 
 def capture(page, size, name, control=None):
     screen(page, name, control)
+    assert_phone_frame(page)
     assert page.evaluate("getComputedStyle(document.body).fontFamily.includes('system-ui')")
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     if name == 'home':
@@ -99,6 +100,7 @@ def club_pages(page, url, size):
     page.locator('summary').click()
     page.get_by_role('link', name='Open badge gallery').click()
     expect(page).to_have_title('bitballerz badge gallery')
+    assert_phone_frame(page)
     assert page.locator('article').count() == 87
     assert page.locator('.size-row svg').count() == 120
     expect(page.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')

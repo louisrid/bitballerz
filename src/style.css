@@ -50,8 +50,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 
 #game {
   position: fixed;
-  inset: 0 auto auto 0;
-  width: 100%;
+  inset: 0 0 auto;
   height: var(--surface-height);
   overflow: hidden;
   isolation: isolate;
@@ -67,20 +66,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
   --title-size: clamp(24px, 7.6cqw, 36px);
   --button-height: 54px;
   --gap: 12px;
-}
-
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  :root { background: #000; }
-  #game {
-    left: 50%;
-    width: min(100%, calc(var(--app-height) * 9 / 19.5));
-    height: var(--app-height);
-    transform: translateX(-50%);
-    --safe-top: 0px;
-    --safe-bottom: 0px;
-    --safe-left: 0px;
-    --safe-right: 0px;
-  }
 }
 
 .game-header {

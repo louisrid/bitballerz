@@ -56,6 +56,23 @@ def screen(page, name, control=None):
     page.evaluate('document.fonts.ready')
 
 
+def assert_phone_frame(page):
+    width = page.evaluate('document.documentElement.clientWidth')
+    frame = page.locator('main.phone-frame').bounding_box()
+    assert frame is not None
+    assert abs(frame['width'] - min(width, 430)) <= 1, frame
+    assert abs(frame['x'] + frame['width'] / 2 - width / 2) <= 1, frame
+    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(0, 0, 0)'
+
+
+def assert_match_focus_frame(page):
+    width = page.evaluate('document.documentElement.clientWidth')
+    toolbar = page.locator('#match-focus .focus-toolbar').first.bounding_box()
+    assert toolbar is not None
+    assert abs(toolbar['width'] - (min(width, 430) - 24)) <= 1, toolbar
+    assert abs(toolbar['x'] + toolbar['width'] / 2 - width / 2) <= 1, toolbar
+
+
 def assert_type(locator):
     family, stroke, ink = locator.evaluate("""element => {
       const style = getComputedStyle(element);

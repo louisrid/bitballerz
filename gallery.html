@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/typography.css?v=59">
+<link rel="stylesheet" href="./src/viewport.css?v=60">
+<link rel="stylesheet" href="./src/typography.css?v=60">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html { background: #000; color-scheme: dark; }
   body { margin: 0; background: #000; }
   .gallery {
-    max-width: 940px;
+    container-type: inline-size;
     min-height: 100dvh;
-    margin: auto;
     padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
       max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .gallery-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .gallery-nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 10px; background: #fff; text-decoration: none; }
   .gallery-nav a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  .gallery-brand { font-size: clamp(23px, 6vw, 32px); font-weight: 850; letter-spacing: -.025em; }
-  h1 { text-transform: none; font-size: clamp(32px, 8vw, 53px); line-height: 1.1; margin: 26px 0; }
+  .gallery-brand { font-size: clamp(23px, 6cqw, 32px); font-weight: 850; letter-spacing: -.025em; }
+  h1 { text-transform: none; font-size: clamp(32px, 8cqw, 53px); line-height: 1.1; margin: 26px 0; }
   h2 { font-size: 21px; text-transform: none; margin: 20px 0 8px; }
   section { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
   article, .size-row { border: 1px solid #757575; border-radius: 10px; padding: 9px; }
@@ -31,13 +31,13 @@
 </style>
 </head>
 <body>
-<main class="gallery">
+<main class="gallery phone-frame">
   <nav class="gallery-nav" aria-label="Game navigation"><a class="paper" href="./">Back to game</a><span class="gallery-brand">bitballerz</span></nav>
   <h1>Badge gallery</h1>
   <div id="gallery"></div>
 </main>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=59';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=60';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];

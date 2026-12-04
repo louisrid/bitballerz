@@ -1,0 +1,14 @@
+:root {
+  --phone-width: 430px;
+  background: #000;
+}
+
+.phone-frame {
+  width: 100%;
+  max-width: var(--phone-width);
+  margin-inline: auto;
+}
+
+@media (min-width: 480px) {
+  .phone-frame { outline: 1px solid #242424; }
+}
