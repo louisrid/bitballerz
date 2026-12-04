@@ -16,6 +16,17 @@ export function postgresCareerStore(pool){
  async markOfflinePreview(sourceSite){
   await pool.query('INSERT INTO bb_offline_preview(source_site) VALUES ($1) ON CONFLICT DO NOTHING',[sourceSite]);
  },
+ async mirrorOfflineAccount(accountStore,account){
+  await pool.query(`INSERT INTO bb_offline_account(account_id,account_store,account) VALUES ($1,$2,$3::jsonb)
+   ON CONFLICT (account_id) DO UPDATE SET account_store=excluded.account_store,account=excluded.account,updated_at=now()
+   WHERE bb_offline_account.account IS DISTINCT FROM excluded.account
+    OR bb_offline_account.account_store IS DISTINCT FROM excluded.account_store`,
+   [account.id,accountStore,JSON.stringify(account)]);
+ },
+ async offlineAccounts(accountStore){
+  const result=await pool.query('SELECT account FROM bb_offline_account WHERE account_store=$1',[accountStore]);
+  return new Map(result.rows.map(({account})=>[account.id,account]));
+ },
  async isOfflinePreview(sourceSite){
   const result=await pool.query('SELECT 1 FROM bb_offline_preview WHERE source_site=$1',[sourceSite]);
   return result.rows.length>0;

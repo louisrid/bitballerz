@@ -344,10 +344,10 @@ test('offline deployment accepts only the original preview or a distinct publish
 });
 
 test('offline worker reports which configuration is missing without exposing any supplied value',()=>{
- assert.equal(offlineWorkerConfigurationIssue(undefined,' '),'missing-preview-database-and-account-store');
- assert.equal(offlineWorkerConfigurationIssue(undefined,'store-token'),'missing-preview-database');
- assert.equal(offlineWorkerConfigurationIssue('database-url',undefined),'missing-preview-account-store');
- assert.equal(offlineWorkerConfigurationIssue('database-url','store-token'),null);
+ assert.equal(offlineWorkerConfigurationIssue(undefined),'missing-preview-database');
+ assert.equal(offlineWorkerConfigurationIssue(' '),'missing-preview-database');
+ assert.equal(offlineWorkerConfigurationIssue('database-url'),null);
+ assert.equal(offlineWorkerConfigurationIssue('database-url',undefined),null,'no account-store token is required');
 });
 
 test('automatic preview database registration only runs on the game preview build',()=>{
