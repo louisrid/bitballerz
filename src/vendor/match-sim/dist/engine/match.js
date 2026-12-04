@@ -86,7 +86,7 @@ export class Match {
   tacticalBoost(teamId, mode) {
     if (this.gameplayRevision < 2 || !['Attacking','Defensive'].includes(mode)) return 1;
     const team = this.teams[teamId];
-    const chosen = team.mentality === 'ManagerHome' ? this.managerTactics?.() : null;
+    const chosen = this.friendTactics?.(teamId) ?? (team.mentality === 'ManagerHome' ? this.managerTactics?.() : null);
     const active = chosen?.manual ? chosen.mode : this.setup.scheduledGameplay ? 'Balanced' : team.mentality;
     if (active !== mode) return 1;
     let h = (this.setup.seed ^ Math.imul(teamId + 1, 0x9e3779b9) ^ (mode === 'Attacking' ? 0xa341316c : 0xc8013ea4)) >>> 0;

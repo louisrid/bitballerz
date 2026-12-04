@@ -98,6 +98,15 @@ export function validateLineup(state,ids,index,formation=state.formation??DEFAUL
  return ids.map(id=>owned.get(id));
 }
 function teamFromRoster(id,name,code,roster,formation=DEFAULT_FORMATION,calibrate=false){return {id,name,code,formation,mentality:'Balanced',players:rolesFor(formation).map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,ovr:effectiveOvr(roster[i],role),attributes:calibrate&&role==='ST'?calibratedStrikerAttributes(roster[i],roleAttributes(roster[i],role)):roleAttributes(roster[i],role)}))};}
+// Frozen, server-validated squads for shared friend matches.
+export function friendlySquad(saved,account,catalogue){
+ const state=structuredClone(saved);repairLineup(state,catalogue);
+ const formation=state.formation??DEFAULT_FORMATION;
+ const roster=inventory(state,catalogueIndex(catalogue));
+ const starters=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
+ const team={...teamFromRoster('user:'+account.id,account.club,account.abbreviation||codeFor(account.club),starters,formation,true),...careerPaint(account.badge)[0]};
+ return {team,roster:roster.map(p=>({id:p.id,name:p.name,position:cardPosition(p),ovr:p.ovr,attributes:cardPosition(p)==='ST'?calibratedStrikerAttributes(p):{...p.attributes}})),mode:state.tactics?.manual?state.tactics.mode:'Balanced'};
+}
 // Fictional rosters carry stronger individual attributes than catalogue players
 // of the same rating. From the revision-3 start, early divisions lose that edge
 // so they are easier to win and draw, and each division up is stronger.

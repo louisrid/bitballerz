@@ -14,7 +14,7 @@ export function saveLiveLineup(state,home,now){
  return {type:'lineup',effectiveSlot:active.slot,tick};
 }
 const playerKey=(side,id)=>side+':'+id;
-export function attachLiveLineup(match,fixture){
+export function attachLiveLineup(match,fixture,side=0){
  const commands=fixture.lineupChanges??[];
  if(!commands.length)return match;
  const participants=new Map(),rested=new Map();
@@ -44,32 +44,32 @@ export function attachLiveLineup(match,fixture){
   if(match.ball.state==='dead')return true;
   if(match.ball.state!=='controlled')return false;
   const owner=match.players[match.ball.owner];
-  return !owner||owner.team!==0||command.players.some(p=>p.id===owner.source.id);
+  return !owner||owner.team!==side||command.players.some(p=>p.id===owner.source.id);
  }
  function apply(command){
-  const team=match.teams[0],desired=new Map(command.players.map((p,i)=>[p.id,{p,i}]));
+  const team=match.teams[side],desired=new Map(command.players.map((p,i)=>[p.id,{p,i}]));
   const unused=command.players.filter(p=>!team.players.some(current=>current.source.id===p.id));
   if(match.lastPass?.from!=null){
    const prior=match.players[match.lastPass.from];
-   if(prior?.team===0&&!desired.has(prior.source.id))match.lastPass.fromPlayerId??=prior.source.id;
+   if(prior?.team===side&&!desired.has(prior.source.id))match.lastPass.fromPlayerId??=prior.source.id;
   }
   if(match.lastPass?.to!=null){
    const receiver=match.players[match.lastPass.to];
-   if(receiver?.team===0&&!desired.has(receiver.source.id))match.lastPass=null;
+   if(receiver?.team===side&&!desired.has(receiver.source.id))match.lastPass=null;
   }
   team.formation=command.formation;
   for(const player of team.players){
    let entry=desired.get(player.source.id);
    if(!entry){
     rested.set(player.source.id,{stamina:player.stamina,sprintWait:player.sprintWait,currentConfidence:player.currentConfidence});
-    const index=unused.findIndex(p=>(p.role==='GK')===(player.id===0));
+    const index=unused.findIndex(p=>(p.role==='GK')===(player.id===side*11));
     if(index<0)throw Error('Invalid live lineup');
     const incoming=unused.splice(index,1)[0];entry=desired.get(incoming.id);
     const old=rested.get(incoming.id);
     Object.assign(player,{vx:0,vy:0,pace:0,sprintRemaining:0,sprintWait:old?.sprintWait??0,stamina:old?.stamina??1});
     match.bypassedUntil[player.id]=0;
     for(let i=0;i<22;i++){match.encounters[i*22+player.id]=0;match.encounters[player.id*22+i]=0;}
-    if(player.id===0)player.currentConfidence=old?.currentConfidence??incoming.attributes.baseConfidence;
+    if(player.id===side*11)player.currentConfidence=old?.currentConfidence??incoming.attributes.baseConfidence;
    }
    const {p,i}=entry,[role,x,y]=FORMATIONS[command.formation][i],keys=role==='GK'?KEEPER_ATTRIBUTES:OUTFIELD_ATTRIBUTES;
    player.source={id:p.id,name:p.name,number:p.number,role,ratings:keys.map(([k])=>p.attributes[k])};
@@ -79,7 +79,7 @@ export function attachLiveLineup(match,fixture){
   }
   if(match.ball.state==='dead'&&match.restart)setupRestart(match,false);
   else match.reactAt=match.tick+1;
-  match.record('lineup',0,null,{formation:command.formation});
+  match.record('lineup',side,null,{formation:command.formation});
  }
  let cursor=0,pending=null;
  const step=match.step.bind(match);
