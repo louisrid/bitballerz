@@ -1,11 +1,11 @@
 // The same canvas and match object remain active in the dashboard and focus view.
 export function mountMatchFocus(onStats,doc=document){
  const $=id=>doc.getElementById(id),fixture=$('fixture-view'),dialog=$('match-focus'),mount=$('match-focus-mount'),surface=$('match-focus-surface'),label=$('match-expand-label'),native=$('match-device-fullscreen');
- const marker=doc.createComment('live match position');fixture.before(marker);
+ const stage=$('match-stage')||fixture;const marker=doc.createComment('live match position');stage.before(marker);
  const update=()=>{native.hidden=!(doc.fullscreenEnabled&&typeof surface.requestFullscreen==='function');native.textContent=doc.fullscreenElement===surface?'Exit device full screen':'Device full screen';};
- function restore(){if(dialog.open)return;marker.after(fixture);label.textContent='Tap to expand';fixture.setAttribute('aria-label','Expand live match');update();}
+ function restore(){if(dialog.open)return;marker.after(stage);label.textContent='Tap to expand';fixture.setAttribute('aria-label','Expand live match');update();}
  function close(){if(doc.fullscreenElement===surface&&typeof doc.exitFullscreen==='function')doc.exitFullscreen().catch(()=>{});if(dialog.open)dialog.close();restore();}
- function open(){if(dialog.open)return;mount.append(fixture);try{dialog.showModal();}catch(e){restore();throw e;}label.textContent='Tap to return';fixture.setAttribute('aria-label','Return to dashboard');update();}
+ function open(){if(dialog.open)return;mount.append(stage);try{dialog.showModal();}catch(e){restore();throw e;}label.textContent='Tap to return';fixture.setAttribute('aria-label','Return to dashboard');update();}
  fixture.onclick=()=>dialog.open?close():open();
  $('match-focus-close').onclick=close;
  $('match-focus-stats').onclick=()=>{close();onStats();};

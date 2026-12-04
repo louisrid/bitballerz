@@ -1,3 +1,4 @@
+import {kitColours,validBadge} from '../src/badges.mjs';
 import {createCareerMatch,managerRecipe,saveTactics,DEFAULT_TACTICS} from '../src/manager-tactics.mjs';
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
@@ -114,7 +115,10 @@ export function createFixture(account,state,catalogue,slot){
   away={...opponent.team};awayOvr=opponent.rating;opponentEloMilli=opponent.elo;
  }
  if(home.code===away.code)away.code=away.code.slice(0,2)+(away.code.endsWith('A')?'B':'A');
- const teams=[{...home,...PAINT[0]},{...away,...PAINT[1]}];
+ const kit=validBadge(account.badge)?kitColours(account.badge):null;
+ const paint=kit?{colour:kit.home.shirt,ink:kit.home.trim,outline:'#181818'}:PAINT[0];
+ const awayPaint=kit?{colour:kit.away.shirt,ink:kit.away.trim,outline:'#181818'}:PAINT[1];
+ const teams=[{...home,...paint},{...away,...awayPaint}];
  const management=managerRecipe(state.tactics);
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  opponentEloMilli??=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
@@ -195,5 +199,5 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
 export function publicCareer(state,account,catalogue,now){
  ensureExtras(state,DIVISIONS);const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=divisionFor(state.eloMilli);
  const offer=packOffer(state,DIVISIONS.indexOf(division));
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:offer.price,pack:offer,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index)),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],roles:[...ROLES],inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:offer.price,pack:offer,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index)),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
 }

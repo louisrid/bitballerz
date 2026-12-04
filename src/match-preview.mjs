@@ -1,4 +1,4 @@
-import {mountMatchFocus} from './match-focus.mjs?v=53';
+import {mountMatchFocus} from './match-focus.mjs?v=55';
 let matchFocus=null;
 import { createScheduledMatch, advanceScheduledPlayback, readState, Pitch, snapshot, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
 import { makePreview, shopPreview, divisionClubs } from './preview-fixtures.mjs';

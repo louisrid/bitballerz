@@ -1,5 +1,5 @@
-const CACHE = 'bitballerz-v53';
-const VERSION = '53';
+const CACHE = 'bitballerz-v55';
+const VERSION = '55';
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
   './', './index.html', './gallery.html',
