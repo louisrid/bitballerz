@@ -300,7 +300,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   if(state.gold<offer.price)throw err(409,'Not enough gold.');
   const owned=inventory(state,index);
   const roles=offer.key==='welcome'?ROLES:rolesFor(state.formation??DEFAULT_FORMATION);
-  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining)},[...index.values()],owned,roles,rng);
+  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},[...index.values()],owned,roles,rng);
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
   if(offer.free){
    state.freePacks--;state.freePackTypes.shift();

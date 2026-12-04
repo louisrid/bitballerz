@@ -112,13 +112,19 @@ export function drawPack(offer, all, owned, roles, rng) {
   const selected = [];
   const reserved = [];
   const standard = offer.key === 'standard';
+  let preferredPicks=0;
   const eligibleSecondaries = all.filter(p => !seen.has(p.id) && (rarity(p) === 'base' || (standard && rarity(p) === 'rare')));
   if (eligibleSecondaries.length < 3) return [];
   const focus = offer.focusAllowed ? (offer.focus || 'auto') : 'auto';
   const available = tier => all.filter(player => rarity(player) === tier && !seen.has(player.id));
   const pick = pool => {
     if (!pool.length) return null;
-    const player = pool[rng(pool.length)];
+    // Prefer Premier League cards for the featured card and first secondary.
+    // Rarity is still selected by the original odds; exhausted pools fall back.
+    const preferred=standard&&preferredPicks<2&&offer.preferredClubIds?pool.filter(p=>offer.preferredClubIds.has(p.clubId)):[];
+    const selection=preferred.length?preferred:pool;
+    const player = selection[rng(selection.length)];
+    preferredPicks++;
     if (!player) throw Error('Invalid pack random index');
     seen.add(player.id);
     selected.push(player);
