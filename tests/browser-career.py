@@ -206,8 +206,9 @@ def career_flow(page, url, suffix):
     page.locator('#replace-player').click()
     expect(page.locator('.team-sheet .formation-player').first).to_have_attribute('aria-pressed', 'true')
     page.locator('#sheet-cancel').click()
-    page.locator('[data-formation="4-2-3-1"]').click()
-    expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
+    assert page.locator('#formation option').count() == 32
+    page.locator('#formation').select_option('4-2-3-1')
+    expect(page.locator('#formation')).to_have_value('4-2-3-1')
     expect(page.locator('#manage-status')).to_have_text('saved')
     assert career_api(page, url)['formation'] == '4-2-3-1'
     page.locator('#auto-lineup').click()
