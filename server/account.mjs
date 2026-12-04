@@ -43,7 +43,7 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
     if(action==='session'){if(token&&!a)return {write:false,clear:true,body:{account:null,friends:[],expired:true}};return {write:false,body:a?snapshot(w,a):{account:null,friends:[]}}}
     if(action==='create'){
       if(a)return {write:false,body:snapshot(w,a)};
-      if(token)fail(401,'Your session expired. Use your recovery code.');
+      if(token)fail(401,'Your session expired. Log in with your login code.');
       if(typeof body.nonce!=='string'||!/^[\w-]{32,100}$/.test(body.nonce))fail(400,'Invalid account request.');
       for(const [key,v] of Object.entries(w.bootstraps))if(v.until<=now)delete w.bootstraps[key];
       const key=hash(body.nonce);const previous=w.bootstraps[key];
@@ -54,8 +54,8 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
     }
     if(action==='recover'){
       if(context.ip&&rateSecret)rate(w,'recover:'+createHmac('sha256',rateSecret).update(context.ip).digest('hex'),20,3600000,now);
-      if(typeof body.code!=='string'||!/^BB-[\w-]{43}$/.test(body.code.trim()))return {write:!!(context.ip&&rateSecret),status:400,body:{error:'Invalid recovery code.'}};
-      const digest=hash(body.code.trim());const owner=Object.values(w.accounts).find(p=>equal(p.recoveryHash,digest));if(!owner)return {write:!!(context.ip&&rateSecret),status:403,body:{error:'Recovery code not recognised.'}};
+      if(typeof body.code!=='string'||!/^BB-[\w-]{43}$/.test(body.code.trim()))return {write:!!(context.ip&&rateSecret),status:400,body:{error:'Invalid login code.'}};
+      const digest=hash(body.code.trim());const owner=Object.values(w.accounts).find(p=>equal(p.recoveryHash,digest));if(!owner)return {write:!!(context.ip&&rateSecret),status:403,body:{error:'Login code not recognised.'}};
       return {write:true,body:snapshot(w,owner),token:issueSession(w,owner.id,now)};
     }
     if(!a)fail(401,'Session required.');
@@ -95,7 +95,7 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
       w.ownerId=a.id;a.username='Louis';a.step=Math.max(a.step,3);revise(a);return {write:true,body:snapshot(w,a)};
     }
     if(action==='recovery-create'){
-      if(a.step<3)fail(403,'Choose a username before creating a recovery code.');const code='BB-'+secret();a.recoveryHash=hash(code);revise(a);return {write:true,body:{...snapshot(w,a),code}};
+      if(a.step<3)fail(403,'Choose a username before getting a login code.');const code='BB-'+secret();a.recoveryHash=hash(code);revise(a);return {write:true,body:{...snapshot(w,a),code}};
     }
     if(action==='friend'){
       if(!a.username||a.step<3)fail(403,'Finish choosing your username first.');
