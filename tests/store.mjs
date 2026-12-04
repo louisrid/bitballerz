@@ -8,6 +8,7 @@ export class MemoryStore {
 // Test-only serialized repository mirrors the production transaction contract.
 export class MemoryCareerStore{
  constructor(){this.data=new Map();this.chain=Promise.resolve()}
+ async readCareer(id){return structuredClone(this.data.get(id)?.state??null);}
  async ratings(ids){return new Map(ids.filter(id=>this.data.has(id)).map(id=>[id,this.data.get(id).state.eloMilli]));}
  async dueAccounts(cutoff,limit,accountIds){
   const eligible=new Set(accountIds);

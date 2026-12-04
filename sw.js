@@ -1,4 +1,4 @@
-const VERSION = '76';
+const VERSION = '81';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
@@ -40,7 +40,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const navigation = request.mode === 'navigate';
-    if (!navigation && url.searchParams.has('v') && !['reload', 'no-store'].includes(request.cache)) {
+    if (!navigation && url.searchParams.has('v') && !['reload', 'no-store'].includes(request.cache) && !/\.(?:mjs|js|css)$/.test(url.pathname)) {
       const cached = await cache.match(request);
       if (cached) return cached;
     }

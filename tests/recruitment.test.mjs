@@ -8,7 +8,8 @@ import {bestLineup,roleGroup,fitsRole,lineupProfile,packImprovement} from '../sr
 const catalogue=JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url))).toString('utf8'));
 const players=catalogue.clubs.flatMap(c=>c.players);
 const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Recruitment Test',abbreviation:'RCT'};
-const now=Date.UTC(2026,11,6)+1000;
+// Legacy recruitment offers are tested before the Premier-only shop change.
+const now=Date.UTC(2026,11,4,19,0)+1000;
 const rngFor=seed=>n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296);};
 test('focused recruitment preserves tier, price and rarity odds',()=>{
  for(let stage=0;stage<=6;stage++){

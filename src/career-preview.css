@@ -873,8 +873,40 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .manage-controls .auto-xi{padding:4px 10px;}
 .career-app .formation-player.out-of-position{border-color:#ef4444;}
 .out-of-position .player-rating{color:#ef4444!important;}
-#goal-flash.defence-event{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:82%;padding:8px 14px;gap:2px;background:#f5d537;color:#101010;border:2px solid #101010;border-radius:var(--radius-s);}
-#goal-flash.defence-event strong{font-size:var(--type-medium);}
-#goal-flash.defence-event span{font-size:var(--type-tiny);}
-#goal-flash.defence-event.goal-active{animation:defence-in .15s ease-out both;}
+#goal-flash.defence-event{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;min-width:140px;min-height:0;padding:3px 9px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;background:#e7cf72;color:#101010;border:1px solid #101010;border-radius:4px;box-shadow:none;pointer-events:none;}
+#goal-flash.defence-event strong{font-size:var(--type-tiny);line-height:1.1;white-space:nowrap;}
+#goal-flash.defence-event span{font-size:var(--type-tiny);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#goal-flash.defence-event.goal-active{animation:defence-in .12s ease-out both;}
+#goal-flash.defence-event[hidden]{display:none;}
+.store-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#store-countdown{margin:2px 0 8px;font-size:var(--type-tiny);}
 @keyframes defence-in{from{opacity:0;}to{opacity:1;}}
+
+/* Keep each surname visible, even in dense formations. */
+.career-app .team-sheet{grid-auto-rows:minmax(76px,1fr);min-height:calc(var(--formation-rows,4)*81px + 12px);height:auto;}
+.career-app .team-sheet .formation-player{height:100%;min-height:76px;justify-content:center;gap:1px;}
+.career-app .team-sheet .formation-player .player-name,.career-app .bench-strip .formation-player .player-name{display:block;flex:0 0 auto;width:100%;min-width:0;color:#fff;font-size:var(--type-tiny);font-weight:800;line-height:1.12;text-align:center;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
+.career-app .team-sheet .player-kit-tile{width:clamp(18px,27%,25px);}
+.career-app .team-sheet .tile-role,.career-app .team-sheet .player-rating{flex:0 0 auto;line-height:1;}
+.career-app .team-sheet .formation-player.sheet-dim{opacity:1;background:#0a0a0a;border-color:#242424;}
+.career-app .team-sheet .formation-player.sheet-dim .player-kit,.career-app .team-sheet .formation-player.sheet-dim .player-rating,.career-app .team-sheet .formation-player.sheet-dim .tile-role{opacity:.35;}
+.career-app .bench-strip .formation-player{min-height:82px;}
+.career-dashboard[data-page="squad"] .phone{overflow-y:auto;}
+/* Defensive notices sit outside the canvas, at the top right. */
+.defence-strip{height:16px;min-width:0;display:flex;justify-content:flex-end;align-items:center;overflow:hidden;}
+#defence-notice{display:flex;align-items:center;gap:4px;max-width:100%;color:#fff;font-size:var(--type-tiny);font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;}
+#defence-notice[hidden]{display:none;}
+#defence-notice strong{font-size:var(--type-tiny);color:#e7cf72;}
+#defence-name{overflow:hidden;text-overflow:ellipsis;}
+.career-app button.ranking-row,.career-app button.friend-row{width:100%;text-align:left;background:transparent;color:var(--ink);cursor:pointer;}
+.career-app button.ranking-row{display:grid;grid-template-columns:2.2em auto minmax(0,1fr) auto;border-radius:var(--radius-s);}
+.career-app button.friend-row{display:grid;grid-template-columns:1.8em auto minmax(0,1fr) auto;border:0;min-height:36px;padding:3px 0;}
+.club-profile-title{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.club-profile-title svg{width:48px;height:48px;}
+.club-profile-title h2{margin:0;}
+.club-profile-squad{display:grid;gap:4px;}
+.club-profile-player{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-s);}
+.club-profile-player strong{color:#fff;overflow-wrap:anywhere;}
+
+#defence-notice[data-tone="positive"] strong{color:#7be6a0;}
+#defence-notice[data-tone="negative"] strong{color:#ff7777;}

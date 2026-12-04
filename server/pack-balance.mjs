@@ -21,13 +21,14 @@ export function packKeyForStage(stage) {
 
 // Two packs are on sale at any time: your league's pack and the Premier League
 // pack. A plain open uses a free pack first; buying one is always allowed.
-export function shopPackKeys(division) {
+export function shopPackKeys(division,premierOnly=false) {
+  if(premierOnly)return ['standard'];
   return [...new Set([packKeyForStage(division), 'standard'])];
 }
-export function packOffer(state, division = state.journey?.stage, requested = null, paid = false) {
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false) {
   const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const bought = !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const bought = premierOnly ? 'standard' : !free && shopPackKeys(division).includes(requested) ? requested : current;
   const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
   const pack = PACKS[safeKey];
@@ -189,7 +190,7 @@ export function drawPack(offer, all, owned, roles, rng) {
     const candidates = base().filter(player => fitsRole(player, role));
     const fallback = candidates.length ? candidates : available('base').filter(player =>
       player.ovr >= pack.min && player.ovr <= pack.max + 2 && fitsRole(player, role));
-    if (!pick(fallback) && !pick(base()) && !pick(available('base'))) return [];
+    if (!pick(fallback) && !pick(available('base').filter(player=>fitsRole(player,role))) && !pick(base()) && !pick(available('base'))) return [];
   }
   return (pick(hitPool()) || pick(available('base'))) ? selected : [];
 }
