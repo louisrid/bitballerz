@@ -1,4 +1,5 @@
 import http from 'node:http';
+import https from 'node:https';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -28,9 +29,14 @@ const mime = {
   '.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json',
   '.woff2':'font/woff2','.txt':'text/plain','.json':'application/json'
 };
-http.createServer(async (req, res) => {
+const certPath = process.env.BITBALLERZ_TEST_TLS_CERT;
+const keyPath = process.env.BITBALLERZ_TEST_TLS_KEY;
+const tls = certPath && keyPath ? {cert:await readFile(certPath),key:await readFile(keyPath)} : null;
+const origin = tls ? 'https://' : 'http://';
+
+async function respond(req, res) {
   try {
-    const url = new URL(req.url, 'http://'+req.headers.host);
+    const url = new URL(req.url, origin+req.headers.host);
     const handler = url.pathname==='/api/club' ? account : url.pathname==='/api/career' ? career : null;
     if (handler) {
       const chunks = [];
@@ -59,6 +65,9 @@ http.createServer(async (req, res) => {
     console.error(error.message);
     res.writeHead(404).end('Missing page');
   }
-}).listen(Number(process.env.BITBALLERZ_TEST_PORT??18773), ip, function () {
+}
+
+const server = tls ? https.createServer(tls, respond) : http.createServer(respond);
+server.listen(Number(process.env.BITBALLERZ_TEST_PORT??18773), ip, function () {
   console.log('Preview ready on '+this.address().port);
 });
