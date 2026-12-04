@@ -907,3 +907,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .club-profile-squad{display:grid;gap:4px;}
 .club-profile-player{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-s);}
 .club-profile-player strong{color:#fff;overflow-wrap:anywhere;}
+
+#defence-notice[data-tone="positive"] strong{color:#7be6a0;}
+#defence-notice[data-tone="negative"] strong{color:#ff7777;}

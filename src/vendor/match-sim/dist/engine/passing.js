@@ -182,6 +182,8 @@ export function launchPass(match, passer, option, restart = null) {
   };
   match.record('pass', passer.team, passer.id, {
     action: type, target: teammate.id, restart,
+    distanceMetres, advanceMetres: (destination.x - start.x) * match.teams[passer.team].direction,
+    completionProbability: accuracy,
     forward: (destination.x - start.x) * match.teams[passer.team].direction > FORWARD_PASS_METRES,
     crossField: Math.abs(destination.y - start.y) >= CROSS_FIELD_METRES,
   });
