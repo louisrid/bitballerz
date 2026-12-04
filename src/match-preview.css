@@ -1,19 +1,13 @@
-@font-face {
-  font-family: Anton;
-  src: url('../assets/fonts/Anton-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
 :root {
   color-scheme: dark;
-  font-family: Anton, 'Arial Narrow', Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   font-size: 18px;
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.4;
-  letter-spacing: .02em;
+  letter-spacing: 0;
   color: #fff;
   background: #000;
-  text-transform: lowercase;
+  text-transform: none;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: #000; }
@@ -24,12 +18,12 @@ button, select {
   border: 2px solid #fff; border-radius: 10px; cursor: pointer;
   min-height: 48px; max-width: 100%;
 }
-button { padding: 10px 12px; text-transform: lowercase; }
+button { padding: 10px 12px; text-transform: none; }
 button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
 button:disabled { opacity: .65; cursor: default; }
 a { color: #fff; }
 small { font-size: 16px; letter-spacing: .02em; line-height: 1.4; }
-strong, b, h1, h2 { font-weight: 400; }
+strong, b, h1, h2 { font-weight: 800; letter-spacing: -.025em; }
 h1, h2, p { margin: 0; }
 h2 { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 .phone {
@@ -42,7 +36,7 @@ h2 { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 }
 .phone button, .phone label, .phone h1, .phone h2, .phone strong, .phone b,
 .phone small, .phone span, .phone p, .phone footer, .phone select, .phone a {
-  -webkit-text-stroke: .25px #000; paint-order: stroke fill;
+  -webkit-text-stroke: 0;
 }
 header { display: flex; align-items: stretch; gap: 10px; flex-shrink: 0; }
 .metric { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 12px; line-height: 1.2; }
@@ -105,3 +99,12 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-height: 580px) {
   #pitch { max-height: 36dvh; }
 }
+
+/* Keep larger typography without squeezing normal-width lettering. */
+button { font-weight: 750; }
+select { font-weight: 600; }
+small, .dim, .preview-sub { font-weight: 550; letter-spacing: 0; }
+.metric strong, .score b { font-weight: 800; letter-spacing: -.04em; }
+.metric strong { overflow-wrap: normal; font-size: clamp(22px, 5.9vw, 30px); }
+.cards div { font-weight: 700; }
+@media (max-width: 399px) { .shortcuts:not(.career-shortcuts) button { flex-direction: column; } }

@@ -1,44 +1,20 @@
-@font-face {
-  font-family: Anton;
-  src: url('../assets/fonts/Anton-Regular.woff2?v=43') format('woff2');
-  font-weight: 400;
-  font-display: block;
-}
-
 :root {
-  --face: Anton, sans-serif;
+  --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   --ink: #fff;
   --outline: #000;
-  --stroke: .078em;
   font-family: var(--face);
-  font-synthesis: none;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--ink);
-  line-height: 1.28;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-
 button, input, textarea, select, dialog { font: inherit; }
-strong, b, h1, h2, h3 { font-weight: inherit; }
-
-/* Padding and line-height leave room for the outside half of the stroke. */
-body, :where(body *) {
-  color: var(--ink);
-  -webkit-text-stroke: var(--stroke) var(--outline);
-  paint-order: stroke fill;
-}
-
-:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) {
-  --ink: #000;
-  --outline: #fff;
-}
-
-input::placeholder {
-  color: #555;
-  -webkit-text-stroke: .055em #fff;
-  opacity: 1;
-}
-
+button { font-weight: 700; }
+strong, b, h1, h2, h3 { font-weight: 800; }
+body, :where(body *) { color: var(--ink); -webkit-text-stroke: 0; }
+:where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #000; --outline: #fff; }
+.wordmark, .gallery-brand { font-weight: 850; letter-spacing: -.045em; }
+input::placeholder { color: #555; opacity: 1; }
 input::selection { color: #000; background: #bce7bc; }
-
-@media (forced-colors: active) {
-  body, :where(body *) { -webkit-text-stroke: 0; }
-}

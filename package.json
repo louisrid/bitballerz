@@ -1,7 +1,7 @@
 {
   "name": "bitballerz",
   "private": true,
-  "version": "0.51.0-preview.1",
+  "version": "0.52.0-preview.1",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
