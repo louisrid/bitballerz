@@ -181,9 +181,8 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     expect(page.locator('#open-free-pack')).to_have_count(0)
     assert page.locator('#content .pack-reveal').count() == 0
-    page.locator('#pack-odds summary').click()
-    expect(page.locator('.pack-odds table')).to_have_count(2)
-    expect(page.locator('.pack-odds table').first).to_be_visible()
+    expect(page.locator('#pack-odds, .pack-odds')).to_have_count(0)
+    assert 'rare or better' not in page.locator('#shop-packs').inner_text().lower()
     page.locator('.dock-tab[data-tab=home]').click()
     page.locator('#manage-action').click()
     page.locator('#auto-lineup').click()

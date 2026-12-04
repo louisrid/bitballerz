@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=77';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=78';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=77';
+import {mountMatchFocus} from './match-focus.mjs?v=78';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -16,7 +16,7 @@ const elo=n=>number(Math.round(n));
 const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" class="coin-face"/><path class="coin-star" d="m12 7 1.5 3.1 3.4.5-2.45 2.4.58 3.4L12 14.8 8.97 16.4l.58-3.4L7.1 10.6l3.4-.5Z"/></svg>';
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gold</span></span>`;
 const eloTag=n=>`<span class="elo-amount"><span>${n}</span> <small>elo</small></span>`;
-let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto', oddsOpen=false;
+let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
 let draftFormation=null, draftRevision=0;
 let ownedProfile=null,savedProfile=null;
 let squadSlot=9,benchQuery='',benchLimit=12,collectionFilter={query:'',role:'all',rarity:'all'},collectionLimit=30;
@@ -283,15 +283,6 @@ function twoTap(button,run){
  button.dataset.label=button.innerHTML;button.dataset.armed='1';button.innerHTML=button.dataset.confirm||'tap to confirm';
  button._disarm=setTimeout(()=>{if(button.isConnected&&button.dataset.armed){delete button.dataset.armed;button.innerHTML=button.dataset.label;}},4000);
 }
-const packChance=o=>{const h=o.hitOdds||{};const best=(h.rare||0)+(h.super||0)+(h.diamond||0);return `${Number(best.toFixed(1))}% rare or better`;};
-function packOddsTable(o){
- const odds=o.odds;if(!odds?.available)return '<p class="dim">Pool exhausted</p>';
- const [low,high]=o.baseRange||[50,76];
- const standard=high<70?['base','base']:low>=70?['uncommon','uncommon']:['uncommon','base or uncommon'];
- const name=tier=>tier==='base'?standard[1]:tier,cls=tier=>tier==='base'?standard[0]:tier;
- const pct=value=>Number(value.toFixed(3))+'%';
- return `<div class="pack-odds"><table><thead><tr><th>Rarity</th><th>1</th><th>2</th><th>3</th><th>Pack</th></tr></thead><tbody>${['diamond','super','rare','base'].map(tier=>`<tr><th class="rarity rarity-${cls(tier)}" scope="row"><span class="player-name">${name(tier)}</span></th>${odds.slots.map(slot=>`<td>${pct(slot[tier])}</td>`).join('')}<td>${pct(odds.atLeastOne[tier])}</td></tr>`).join('')}</tbody></table></div>`;
-}
 function showPackMoment(receipt){
  const layer=$('pack-moment');
  $('pack-moment-kicker').textContent=receipt.free?'free pack':'new players';
@@ -305,7 +296,7 @@ function hidePackMoment(){const layer=$('pack-moment');layer.classList.remove('i
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=`free refresh in ${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
- const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.inventory.length,ready,guideStep()?.id??null,oddsOpen]);
+ const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.inventory.length,ready,guideStep()?.id??null]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
  const login=state.dailyLogin,rewards=state.rewards.filter(r=>!r.claimed),free=state.pack?.free&&state.freePacks>0;
@@ -315,15 +306,15 @@ function renderShop(){
   ...rewards.map(r=>`<div class="career-item shop-row"><span class="shop-icon">${r.packs?PACK_ICON:COIN}</span><div class="career-player"><strong>${e(r.title)}</strong><small>${summary(r)}</small></div><button class="career-action" data-claim="${e(r.id)}"${off}>claim</button></div>`),
   free?`<div class="career-item shop-row"><span class="shop-icon">${PACK_ICON}</span><div class="career-player"><strong>Free pack</strong><small>${e(state.pack.name)} · ${state.freePacks} left</small></div><button class="career-action" id="open-free-pack"${off||(state.pack.odds?.available===false?'':'')}>${state.pack.odds?.available===false?'swap for gold':'open'}</button></div>`:''
  ].filter(Boolean).join('');
- const packRows=(state.packs||[]).map(o=>`<div class="career-item shop-row shop-pack"><span class="shop-icon">${PACK_ICON}</span><div class="career-player"><strong>${e(o.name)}</strong><small>3 players · ${packChance(o)}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></div>`).join('');
+ const packRows=(state.packs||[]).map(o=>`<div class="career-item shop-row shop-pack"><span class="shop-icon">${PACK_ICON}</span><div class="career-player"><strong>${e(o.name)}</strong><small>3 players</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></div>`).join('');
  root.innerHTML=`<h2>Shop</h2>${guideHint('shop')}
   ${freeRows?`<h3 class="manage-label settings-label">Free</h3><div class="list">${freeRows}</div>`:''}
   <h3 class="manage-label settings-label">Packs</h3><div class="list" id="shop-packs">${packRows}</div>
-  <details id="pack-odds"${oddsOpen?' open':''}><summary>pack odds</summary>${(state.packs||[]).map(o=>`<h4 class="odds-title">${e(o.name)}</h4>${packOddsTable(o)}`).join('')}</details>
+
   <div class="store-heading"><h3 class="manage-label settings-label">Daily store</h3><button id="refresh-store" class="career-action" data-confirm="refresh · 1,500"${!ready||state.gold<(state.shop.refreshPrice??1500)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??1500)}</button></div><p class="dim" id="store-countdown"></p><div class="list" id="shop-store">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${owned.has(p.id)?'Owned':gold(p.price)}</button>`)).join('')}</div>`;
  updateStoreCountdown();
  $('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??1500}));};
- $('pack-odds').ontoggle=event=>{if(event.target.isConnected)oddsOpen=event.target.open;};
+
  if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
  if($('open-free-pack'))$('open-free-pack').onclick=()=>{if(canChange())command('open-pack',{packKey:state.pack.key,expectedPrice:0,focus:'auto'});};
