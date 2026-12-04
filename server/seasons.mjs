@@ -8,6 +8,11 @@ export const PROMOTION_BANDS = Object.freeze({
   5: [83, 85, 87, 88]
 });
 const CHANCES = [25, 45, 70, 90];
+const PACED_PROMOTION_RULES = 2;
+const PROMOTION_PACING = {
+  4: { startSeason: 7, fullSeason: 17, startingFactor: .03, fullFactor: .36 },
+  5: { startSeason: 29, fullSeason: 57, startingFactor: .015, fullFactor: .25 }
+};
 const KEY_ATTRIBUTES = {
   GK: ['saving', 'baseConfidence', 'passing'],
   DEF: ['defensive', 'positioning', 'tackling', 'interceptions', 'strength'],
@@ -27,6 +32,7 @@ export function playingQuality(lineup, roles, roleGroup) {
 function beginSeason(state, startSlot, number) {
   state.season = {
     number, startSlot, endSlot: startSlot + SEASON_MATCHES - 1,
+    promotionRules: PACED_PROMOTION_RULES,
     played: 0, won: 0, drawn: 0, eloDelta: 0,
     openingQuality: null, closingQuality: [], lastDecision: state.season?.lastDecision ?? null
   };
@@ -51,7 +57,15 @@ function assessment(tier, season, quality, eloMilli, divisions) {
   const form = Math.max(-12, Math.min(10, Math.round((pointsRate - .52) * 50)));
   const relativeElo = Math.max(-6, Math.min(5, Math.round((eloMilli - divisions[tier].min - 80000) / 22000)));
   const trend = Math.max(-3, Math.min(3, Math.round(season.eloDelta / 45000)));
-  const chance = Math.min(95, Math.max(10, CHANCES[band] + form + relativeElo + trend + Math.min(5, Math.floor(improvement * 2))));
+  const merit = Math.min(95, Math.max(10, CHANCES[band] + form + relativeElo + trend + Math.min(5, Math.floor(improvement * 2))));
+  // Existing in-flight seasons finish on their original rules. The season number
+  // carries forward across divisions, so relegation preserves time already played.
+  const pacing = season.promotionRules === PACED_PROMOTION_RULES ? PROMOTION_PACING[tier] : null;
+  if (!pacing) return { chance: merit, pointsRate };
+  const {startSeason, fullSeason, startingFactor, fullFactor} = pacing;
+  const progress = Math.min(1, Math.max(0, (season.number - startSeason) / (fullSeason - startSeason)));
+  const factor = startingFactor + progress * (fullFactor - startingFactor);
+  const chance = Math.round(merit * factor * 10) / 10;
   return { chance, pointsRate };
 }
 
@@ -79,6 +93,7 @@ export function settleSeason(state, divisions, active, score, eloDelta) {
   const to = roll < chance / 100 ? tier + 1 : relegated ? tier - 1 : tier;
   const decision = {
     number: season.number, slot: active.slot, from: tier, to, chance, roll,
+    promotionRules: season.promotionRules ?? 1,
     played: season.played, won: season.won, drawn: season.drawn, pointsRate,
     openingQuality: season.openingQuality, closingQuality, eloMilli: state.eloMilli
   };

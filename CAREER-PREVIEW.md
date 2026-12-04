@@ -228,3 +228,31 @@ The 90-day model uses the server's actual settlement, rewards, promotion and pac
 | 14 | 238.5 | 84 | 19 / 32 |
 | 30 | 321.5 | 86 | 29 / 32 |
 | 90 | 349 | 87 | 32 / 32 |
+
+## v0.58 promotion pacing
+
+For seasons starting under these rules, League One and Championship promotion checks apply a pacing factor to the existing squad and results assessment. Minimum squad strength and results still determine eligibility. The factor rises with the club's season number, which starts at League Two and carries forward across promotions and relegations. Ongoing v0.57 seasons finish using their saved rules. Neither the fixture clock nor the match engine participates in the pacing adjustment.
+
+| Promotion from | Minimum squad strength | Early factor | Factor rises between seasons | Maximum factor |
+| --- | ---: | ---: | ---: | ---: |
+| League Two | 70 | 1.00 | | 1.00 |
+| League One | 76 | 0.03 | 7 to 17 | 0.36 |
+| Championship | 83 | 0.015 | 29 to 57 | 0.25 |
+
+For an eligible squad, the server multiplies the existing promotion assessment by the factor and records one roll against the resulting percentage. A stronger eligible squad can go up early. The fixture ledger retains the rules version and final decision. Existing accounts, progress, paid and free packs, kits and earlier ledger entries require no migration.
+
+Local verification passed 71 automated tests, including legacy season odds, replay, relegation recovery and one-time rewards. Chromium passed the career and account recovery flows at 320, 390 and 1,440 pixels and verified the standings with two test accounts. A hosted account playthrough still requires Netlify team access.
+
+A local PostgreSQL replay settled a genuine final fixture for a saved club under its legacy rules, then started the paced season. It preserved the previously settled fixture, gold, ownership, lineup and an already claimed promotion reward. A second sync recorded zero additional results.
+
+The 90-day forecast uses measured V38 match cohorts and the actual server's season, recruitment and economy rules. Regular managers play four sessions per day after reaching League Two. Dates are measured from club creation except for the League One row.
+
+| Promotion | 10th percentile | Median | 90th percentile | Regular careers in target window |
+| --- | ---: | ---: | ---: | ---: |
+| League One, after League Two | 1 day | 1 day | 2 days | 63 / 64 in 1 to 4 days |
+| Championship | 8.1 days | 12.1 days | 18.1 days | 56 / 64 in 7 to 21 days |
+| Premier League | 34.1 days | 42.1 days | 53.8 days | 58 / 64 in 30 to 60 days |
+
+Among regular managers, 60 reached the Championship by day 21, 62 reached the Premier League by day 60 and all 64 reached it by day 90. Savers who skipped paid recruitment after League Two reached the Championship in a median of 16.6 days. All 24 remained there through day 90. The first 80,000 gold took a median of 24.15 hours for regular players and 21.60 hours for savers, including earnings available to claim. The regular cohort's median collection grew from 69 signings on day 1 to 476.5 on day 90. The median unspent balance reached 7.62 million gold on day 90 under the modelled spending policy. None of the regular managers reached God Tier.
+
+A separate 960-fixture genuine V38 benchmark produced 241 Mersey wins, 118 draws and 601 Madrid wins (25.1% / 12.3% / 62.6%). Draws remain above the 8% benchmark target. The engine used the established reference teams, automatic tactics and scheduled build settings.

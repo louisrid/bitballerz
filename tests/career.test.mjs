@@ -7,6 +7,7 @@ import {managerElo} from '../src/manager-elo.mjs';
 import {restoreCareerHistory,settleOfflineCareers} from '../server/career-settlement.mjs';
 import {UTC_DAY_MS} from '../server/wave-rewards.mjs';
 import {restorePlayerHistory} from '../server/journey.mjs';
+import {SEASON_MATCHES,seasonView,settleSeason} from '../server/seasons.mjs';
 import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
@@ -195,6 +196,35 @@ test('poor League One season relegates once and allows deterministic League Two 
  assert(decisions.some(decision=>decision.from===3&&decision.to===4));
  assert.equal(new Set(decisions.map(decision=>decision.number)).size,4);
  assert.equal(s.rewards.filter(reward=>reward.id==='promotion:4').length,1);
+});
+
+test('upper promotion odds open gradually while a saved season retains its original rules',()=>{
+ function assess(tier,number,quality,legacy=false){
+  const season={number,startSlot:1,endSlot:SEASON_MATCHES,played:479,won:290,drawn:43,
+   eloDelta:91000,openingQuality:quality,closingQuality:Array(39).fill(quality)};
+  if(!legacy)season.promotionRules=2;
+  const state={accountId:account.id,divisionIndex:tier,seasonKey:'existing-season-key',
+   season,eloMilli:DIVISIONS[tier].min+160000};
+  const active={slot:SEASON_MATCHES,lineupStrength:{quality}};
+  const expected=seasonView(state,DIVISIONS,{quality}).chance;
+  const original=copy(state);
+  const decision=settleSeason(state,DIVISIONS,active,[3,0],0);
+  assert.deepEqual(settleSeason(original,DIVISIONS,active,[3,0],0),decision);
+  assert.equal(decision.chance,expected);
+  assert.equal(decision.played,SEASON_MATCHES);
+  assert.equal(state.season.promotionRules,2);
+  assert.equal(state.season.number,number+1);
+  assert.deepEqual(state.season.lastDecision,decision);
+  return decision;
+ }
+ const old=assess(4,2,85,true), early=assess(4,2,85), later=assess(4,18,85);
+ assert.equal(old.promotionRules,1);
+ assert.equal(early.roll,old.roll);
+ assert(early.chance>0&&early.chance<later.chance&&later.chance<old.chance);
+ assert.equal(assess(3,2,85).chance,assess(3,2,85,true).chance);
+ assert.equal(assess(5,55,82.99).chance,0);
+ assert(assess(5,55,89).chance>assess(5,30,89).chance);
+ assert(assess(5,30,89).chance>assess(5,30,85).chance);
 });
 
 test('a second device cannot overwrite a newer saved formation with a stale revision',()=>{
