@@ -189,7 +189,7 @@ export function drawPack(offer, all, owned, roles, rng) {
     const candidates = base().filter(player => fitsRole(player, role));
     const fallback = candidates.length ? candidates : available('base').filter(player =>
       player.ovr >= pack.min && player.ovr <= pack.max + 2 && fitsRole(player, role));
-    if (!pick(fallback) && !pick(base()) && !pick(available('base'))) return [];
+    if (!pick(fallback) && !pick(available('base').filter(player=>fitsRole(player,role))) && !pick(base()) && !pick(available('base'))) return [];
   }
   return (pick(hitPool()) || pick(available('base'))) ? selected : [];
 }

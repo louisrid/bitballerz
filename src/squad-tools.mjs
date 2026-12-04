@@ -1,35 +1,32 @@
 export const roleGroup=r=>['RB','CB','LB','DEF'].includes(r)?'DEF':['CM','CDM','CAM','RM','LM','MID'].includes(r)?'MID':['RW','ST','LW','FWD'].includes(r)?'FWD':r;
-const adjacent={RM:'RW',LM:'LW',RW:'RM',LW:'LM'};
-const aliases={RWB:'RB',LWB:'LB',CF:'ST'};
-export function naturalPositions(p){
- if(!p)return [];
- const raw=p.primaryPosition?[p.primaryPosition,...(p.secondaryPositions??[])]:p.gamePositions?.length?p.gamePositions:[p.position,...(p.secondaryPositions??[])];
- return [...new Set(raw.filter(x=>typeof x==='string').map(x=>aliases[x.toUpperCase()]??x.toUpperCase()))];
+// Exactly one canonical position per card, never an alternate role.
+const exact=new Set(['GK','RB','CB','LB','CM','CDM','CAM','RM','LM','RW','ST','LW']);
+const aliases={RWB:'RB',LWB:'LB',CF:'ST',DEF:'CB',MID:'CM',FWD:'ST'};
+export function cardPosition(p){
+ if(!p)return null;
+ for(const v of [p.primaryPosition,p.position]){
+  const role=String(v??'').toUpperCase();
+  if(exact.has(role))return role;
+  if(aliases[role])return aliases[role];
+ }
+ return null;
 }
-export const fitsRole=(p,r)=>naturalPositions(p).some(pos=>pos===r||adjacent[pos]===r||(['DEF','MID','FWD'].includes(pos)&&pos===roleGroup(r)));
-export const canField=(p,r)=>!!p&&(fitsRole(p,'GK')===(r==='GK'));
-export const effectiveOvr=(p,r)=>!p?0:fitsRole(p,r)?p.ovr:canField(p,r)?Math.max(1,Math.round(p.ovr*.43)):0;
+export const naturalPositions=p=>cardPosition(p)?[cardPosition(p)]:[];
+export const fitsRole=(p,r)=>cardPosition(p)===r;
+export const canField=fitsRole;
+// Legacy performance calculation only; new invalid selections are prohibited.
+export const effectiveOvr=(p,r)=>!p?0:fitsRole(p,r)?p.ovr:Math.max(1,Math.round(p.ovr*.43));
 export function roleAttributes(p,r){
  const attributes={...p.attributes};
  if(fitsRole(p,r))return attributes;
  return Object.fromEntries(Object.entries(attributes).map(([key,value])=>[key,Math.max(1,Math.round(value*(['speed','strength'].includes(key)?.82:.40)))]));
 }
-// Rectangular Hungarian assignment. Globally maximize OVR while assigning each owned
-// player once, even when their documented alternate roles cross positional groups.
-export function bestLineup(players,roles,{allowOutOfPosition=false}={}){
- const n=roles.length,m=players.length;if(m<n)return null;
- const u=new Float64Array(n+1),v=new Float64Array(m+1),p=new Int32Array(m+1),way=new Int32Array(m+1);
- const legal=roles.map(r=>players.map(x=>fitsRole(x,r)||(allowOutOfPosition&&canField(x,r))));
- const cost=(i,j)=>legal[i-1][j-1]?100-effectiveOvr(players[j-1],roles[i-1]):1000000;
- for(let i=1;i<=n;i++){
-  p[0]=i;let j0=0;const minv=new Float64Array(m+1).fill(Infinity),used=new Uint8Array(m+1);
-  do{used[j0]=1;const i0=p[j0];let delta=Infinity,j1=0;for(let j=1;j<=m;j++){if(used[j])continue;const cur=cost(i0,j)-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<delta){delta=minv[j];j1=j;}}
-   for(let j=0;j<=m;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}j0=j1;
-  }while(p[j0]!==0);
-  do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0!==0);
- }
- const result=Array(n).fill(null);for(let j=1;j<=m;j++)if(p[j]){if(!legal[p[j]-1][j-1])return null;result[p[j]-1]=players[j-1].id;}
- return result.every(Boolean)?result:null;
+export function bestLineup(players,roles){
+ const buckets=new Map(),seen=new Set();
+ for(const p of players){const role=cardPosition(p);if(!role||!Number.isFinite(p.ovr)||seen.has(p.id))continue;seen.add(p.id);if(!buckets.has(role))buckets.set(role,[]);buckets.get(role).push(p);}
+ for(const pool of buckets.values())pool.sort((a,b)=>b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
+ const selected=roles.map(role=>buckets.get(role)?.shift()?.id??null);
+ return selected.every(Boolean)?selected:null;
 }
 
 export function bestFormation(players,formations,preferred){

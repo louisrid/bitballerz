@@ -67,9 +67,9 @@ test('upper membership stays separate from Elo and a weak XI cannot earn a seaso
  assert(!s.rewards.some(r=>r.id==='promotion:4'));
  assert.deepEqual(settleDue(s,account,catalogue,end,{simulate:win}),[]);
 });
-test('global best XI handles cross-group secondary positions without assigning a player twice',async()=>{const {bestLineup,fitsRole}=await import('../src/squad-tools.mjs');const p=[{id:'a',ovr:90,position:'CM',gamePositions:['CM','RB']},{id:'b',ovr:85,position:'CM'},{id:'c',ovr:60,position:'RB'}];assert.deepEqual(bestLineup(p,['CM','RB']),['b','a']);assert(fitsRole(p[0],'RB'));assert.equal(bestLineup([p[0]],['CM','RB']),null);});
+test('global best XI ignores cross-group secondary positions and never duplicates a player',async()=>{const {bestLineup,fitsRole}=await import('../src/squad-tools.mjs');const p=[{id:'a',ovr:90,position:'CM',gamePositions:['CM','RB']},{id:'b',ovr:85,position:'CM'},{id:'c',ovr:60,position:'RB'}];assert.deepEqual(bestLineup(p,['CM','RB']),['a','c']);assert(!fitsRole(p[0],'RB'));assert.equal(bestLineup([p[0]],['CM','RB']),null);});
 
-test('manual out-of-position selection is accepted but penalised',async()=>{
+test('manual out-of-position selection is rejected',async()=>{
  const state=newCareer(account,catalogue,start+1);
  const legacy={...state.starters[12],id:'legacy',position:'CB',gamePositions:['CB'],legacyGamePositions:['DEF'],attributes:{...state.starters[12].attributes,passing:60}};
  const rosterIndex=new Map(index).set(legacy.id,legacy);
@@ -79,9 +79,7 @@ test('manual out-of-position selection is accepted but penalised',async()=>{
  candidate[leftBack]=legacy.id;
  const {fitsRole,effectiveOvr,roleAttributes}=await import('../src/squad-tools.mjs');
  assert(!fitsRole(legacy,'LB'));assert(effectiveOvr(legacy,'LB')<legacy.ovr*.5);assert(roleAttributes(legacy,'LB').passing<legacy.attributes.passing*.5);
- assert.equal(validateLineup(state,candidate,rosterIndex)[leftBack].id,legacy.id);
- state.lineup=candidate;
- assert.equal(validateLineup(state,state.lineup,rosterIndex)[leftBack].id,legacy.id);
+ assert.throws(()=>validateLineup(state,candidate,rosterIndex),/owned LB/);
 });
 
 test('exhausted reward packs credit gold once, and exhausted paid packs do not charge',()=>{
@@ -113,7 +111,7 @@ test('earned packs keep their tier after promotion and older standard rewards st
 test('fielding the first signing ends assessment matchmaking at the next kickoff',()=>{
  const state=newCareer(account,catalogue,start+1);
  const assessment=state.active;
- assert.match(assessment.fixture.teams[1].name,/ first team$/);
+ assert(!/ (first team|reserves)$/i.test(assessment.fixture.teams[1].name));
  applyCommand(state,account,catalogue,{action:'claim-reward',rewardId:'welcome'},start+1);
  const {players}=applyCommand(state,account,catalogue,{action:'open-pack'},start+1,{rng:n=>n-1});
  assert.equal(state.active,assessment);
@@ -413,4 +411,25 @@ test('old career standings restore from immutable current-division ledger withou
  const a=await h.request({action:'sync'});assert.equal(a.data.leagueTable.self.played,4);
  const saved=h.store.data.get(account.id),expected=copy(saved.state.divisionTable);delete saved.state.divisionTable;
  const b=await h.request({action:'sync'});assert.deepEqual(h.store.data.get(account.id).state.divisionTable,expected);assert.equal(b.data.leagueTable.self.points,12);assert.equal(b.data.stats.played,4);
+});
+
+test('paid shop refresh costs 1500, stays until midnight and rejects stale quotes',()=>{
+ const s=newCareer(account,catalogue,start);s.gold=3000;
+ const before=shopFor(catalogue,start,s);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'refresh-shop',shopSlot:before.slot,expectedPrice:1},start),/price/i);
+ const first=applyCommand(s,account,catalogue,{action:'refresh-shop',shopSlot:before.slot,expectedPrice:1500},start);
+ const after=shopFor(catalogue,start,s);
+ assert.equal(s.gold,1500);assert.equal(first.slot,after.slot);assert.notDeepEqual(after.players,before.players);
+ assert.deepEqual(after,shopFor(catalogue,start+1000,s));
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'refresh-shop',shopSlot:before.slot,expectedPrice:1500},start),/changed/i);
+ assert.equal(s.gold,1500);assert.equal(shopFor(catalogue,start+UTC_DAY_MS,s).slot,before.slot+1);
+});
+test('fixed future match economy keeps old recipes and caps goal rewards',async()=>{
+ const {matchReward}=await import('../server/career.mjs');
+ assert.equal(matchReward([3,1],{economyRevision:6}),145);
+ assert.equal(matchReward([2,2],{economyRevision:6}),80);
+ assert.equal(matchReward([2,3],{economyRevision:6}),55);
+ assert.equal(matchReward([0,1],{economyRevision:6}),25);
+ assert.equal(matchReward([9,0],{economyRevision:6}),160);
+ assert.equal(matchReward([9,0],{earnings:[325,163,65]}),325);
 });

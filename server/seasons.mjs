@@ -10,6 +10,8 @@ export const PROMOTION_BANDS = Object.freeze({
 });
 const CHANCES = [25, 45, 70, 90];
 const PACED_PROMOTION_RULES = 2;
+const HARDER_PROMOTION_RULES=3;
+const HARDER_START=Date.UTC(2026,11,4,20,15)/180000;
 const PROMOTION_PACING = {
   4: { startSeason: 7, fullSeason: 17, startingFactor: .03, fullFactor: .36 },
   5: { startSeason: 29, fullSeason: 57, startingFactor: .015, fullFactor: .25 }
@@ -34,7 +36,7 @@ export function playingQuality(lineup, roles, roleGroup) {
 function beginSeason(state, startSlot, number) {
   state.season = {
     number, startSlot, endSlot: startSlot + SEASON_MATCHES - 1,
-    promotionRules: PACED_PROMOTION_RULES,
+    promotionRules: startSlot>=HARDER_START?HARDER_PROMOTION_RULES:PACED_PROMOTION_RULES,
     played: 0, won: 0, drawn: 0, eloDelta: 0,
     openingQuality: null, closingQuality: [], lastDecision: state.season?.lastDecision ?? null
   };
@@ -53,7 +55,9 @@ function assessment(tier, season, quality, eloMilli, divisions) {
   const thresholds = PROMOTION_BANDS[tier];
   const pointsRate = season.played ? (3 * season.won + season.drawn) / (3 * season.played) : 0;
   const band = thresholds?.findLastIndex(minimum => quality >= minimum) ?? -1;
-  if (band < 0 || pointsRate < .34) return { chance: 0, pointsRate };
+  const harder=season.promotionRules===HARDER_PROMOTION_RULES;
+  const minimumForm=harder?({3:.50,4:.54,5:.58}[tier]??.34):.34;
+  if (band < 0 || pointsRate < minimumForm) return { chance: 0, pointsRate };
 
   const improvement = Math.max(0, quality - (season.openingQuality ?? quality));
   const form = Math.max(-12, Math.min(10, Math.round((pointsRate - .52) * 50)));
@@ -62,8 +66,8 @@ function assessment(tier, season, quality, eloMilli, divisions) {
   const merit = Math.min(95, Math.max(10, CHANCES[band] + form + relativeElo + trend + Math.min(5, Math.floor(improvement * 2))));
   // Existing in-flight seasons finish on their original rules. The season number
   // carries forward across divisions, so relegation preserves time already played.
-  const pacing = season.promotionRules === PACED_PROMOTION_RULES ? PROMOTION_PACING[tier] : null;
-  if (!pacing) return { chance: merit, pointsRate };
+  const pacing = season.promotionRules >= PACED_PROMOTION_RULES ? PROMOTION_PACING[tier] : null;
+  if (!pacing) return { chance: harder&&tier===3?Math.min(35,merit*.55):merit, pointsRate };
   const {startSeason, fullSeason, startingFactor, fullFactor} = pacing;
   const progress = Math.min(1, Math.max(0, (season.number - startSeason) / (fullSeason - startSeason)));
   const factor = startingFactor + progress * (fullFactor - startingFactor);

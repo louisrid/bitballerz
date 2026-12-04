@@ -1,7 +1,7 @@
 import { newCareer, applyCommand, publicCareer, pendingMatches } from './career.mjs';
 import { restoreCareerHistory, settleCareer } from './career-settlement.mjs';
 import { leaderboard } from './leaderboards.mjs';
-const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','leaderboard']);
+const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','refresh-shop','leaderboard']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
