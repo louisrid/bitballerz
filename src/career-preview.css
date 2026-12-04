@@ -780,3 +780,35 @@
 .pack-moment .pack-reveal { margin: 4px 0; }
 .pack-moment-gain { margin: 0; font-size: var(--type-medium); font-weight: var(--weight-text); }
 .pack-moment .career-action { min-height: 56px; font-size: var(--type-medium); }
+
+/* manage game: everything on one screen, no vertical scrolling */
+.career-dashboard[data-page="squad"] .app-header,
+.career-dashboard[data-page="squad"] .progress-strip { display: none; }
+.career-dashboard[data-page="squad"] #detail { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.career-dashboard[data-page="squad"] #content { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-height: 0; margin-top: 7px; }
+.manage-top { position: absolute; top: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 10px; font-size: var(--type-small); font-weight: var(--weight-text); }
+.manage-top strong { font-size: var(--type-medium); font-weight: var(--weight-heavy); }
+.manage-controls { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr); gap: 6px; }
+.career-app .manage-controls button { min-height: 44px; padding: 4px; font-size: var(--type-small); font-weight: var(--weight-text); }
+.career-app .manage-controls button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.career-app .manage-controls .auto-xi { min-height: 44px; margin: 0; font-size: var(--type-small); }
+.career-app .team-sheet { flex: 1 1 auto; min-height: 230px; margin: 0; grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: 5px; padding: 6px 5px; }
+.team-sheet .formation-row { min-height: 0; }
+.career-app .team-sheet .formation-player { min-height: 0; height: 100%; padding: 2px; justify-content: space-evenly; }
+.team-sheet .player-kit-tile { width: clamp(20px, 34%, 32px); }
+.team-sheet .player-rating { line-height: 1; }
+.career-app .bench-strip { flex: none; display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 2px; }
+.career-app .bench-strip .formation-player { flex: 0 0 70px; width: 70px; min-height: 74px; scroll-snap-align: start; }
+.career-app .manage-style { flex: none; }
+.career-app .manage-style button { min-height: 44px; }
+.career-dashboard[data-page="squad"] .sheet-hint { flex: none; margin: 0; min-height: 44px; display: flex; align-items: center; }
+.career-dashboard[data-page="squad"] .sheet-bar { flex: none; margin: 0; min-height: 44px; padding: 3px 5px 3px 10px; }
+.sheet-bar .sheet-picked span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 720px) {
+  .team-sheet .tile-role { display: none; }
+}
+/* Very short screens cannot hold it all: let the page scroll instead. */
+@media (max-height: 620px) {
+  .career-dashboard[data-page="squad"] #detail, .career-dashboard[data-page="squad"] #content { flex: none; min-height: auto; }
+  .career-app .team-sheet { flex: none; height: 300px; }
+}

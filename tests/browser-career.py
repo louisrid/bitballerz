@@ -186,15 +186,18 @@ def career_flow(page, url, suffix):
     page.locator('#manage-action').click()
     page.locator('#auto-lineup').click()
     assert page.locator('#collection-link, .squad-tools, .last-match').count() == 0
+    # Manage game is one screen: no vertical scrolling on phone-sized and larger screens.
+    if page.viewport_size['height'] >= 700:
+        assert page.evaluate("(() => { const p = document.querySelector('.phone'); return p.scrollHeight <= p.clientHeight + 1 })()")
     # One team sheet: tap a starter, then tap a substitute to bring them on.
     starters = page.locator('.team-sheet .formation-player')
     expect(starters).to_have_count(11)
     starters.first.click()
     expect(starters.first).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('#sheet-bar')).to_contain_text('tap a substitute')
+    expect(page.locator('#sheet-bar')).to_contain_text('tap who to swap with')
     before_xi = career_api(page, url)['lineup']
-    page.locator('.bench-grid .formation-player:not(.sheet-dim)').first.click()
-    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
+    page.locator('.bench-strip .formation-player:not(.sheet-dim)').first.click()
+    expect(page.locator('#manage-status')).to_have_text('saved')
     assert career_api(page, url)['lineup'] != before_xi
     assert page.locator('select#bench-slot, #bench-search').count() == 0
     starters.first.click()
@@ -205,10 +208,10 @@ def career_flow(page, url, suffix):
     page.locator('#sheet-cancel').click()
     page.locator('[data-formation="4-2-3-1"]').click()
     expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
+    expect(page.locator('#manage-status')).to_have_text('saved')
     assert career_api(page, url)['formation'] == '4-2-3-1'
     page.locator('#auto-lineup').click()
-    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
+    expect(page.locator('#manage-status')).to_have_text('saved')
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
     expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
@@ -290,7 +293,12 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('#content .account-links')).to_contain_text('match history')
         page.locator('.settings-cog').click()
         expect(page.locator('#content h2')).to_have_text('Settings')
-        expect(page.locator('.settings-card')).to_contain_text(f'@career_{suffix}')
+        expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
+        assert page.locator('#content .account-links a').count() == 1
+        page.locator('#settings-club').fill(f'Career Renamed {suffix}')
+        page.locator('#settings-save-club').click()
+        expect(page.locator('#settings-message')).to_have_text('Saved.')
+        assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
         page.locator('#settings-password').fill('new-career-pass')
         page.locator('#settings-save-password').click()
         expect(page.locator('#settings-message')).to_contain_text('Password saved')

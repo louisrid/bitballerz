@@ -2,7 +2,8 @@ import {roleGroup} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
-export const MATCHES_PER_STAGE=18;
+// Starter leagues: every match counts. Play 10 and win the number below to go up.
+export const MATCHES_PER_STAGE=10;
 export const STAGES=Object.freeze([
  {rating:52,signings:3,wins:3},
  {rating:58,signings:5,wins:3},
@@ -29,6 +30,14 @@ export function ensureExtras(state,divisions){
  state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{},historyVersion:1};
  state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill((state.journey.stage>=3?'standard':packKeyForStage(state.journey.stage)))];
  unlock(state,'welcome','welcome pack',0,10,'welcome');
+ // Older saves only counted matches with a qualifying XI, which looked stuck.
+ // Count every match played in the current starter league instead.
+ if(!state.journey.everyMatch){
+  const j=state.journey,league=divisions[j.stage]?.name;
+  j.qualified=Math.max(j.qualified,state.stats.played-(j.stageStart??state.stats.played));
+  if(league){const here=(state.recent||[]).filter(r=>r.divisionBefore===league);j.wins=Math.max(j.wins,here.filter(r=>r.outcome==='won').length);j.draws=here.filter(r=>r.outcome==='drawn').length;}
+  j.everyMatch=true;
+ }
 }
 export function claimReward(state,id,now,division){
  const reward=state.rewards.find(r=>r.id===id);
@@ -42,12 +51,10 @@ export function reviewLineup(state,lineup,roles){
 }
 export function afterResult(state,divisions,eloBefore,active,score){
  const j=state.journey;const previous=state.divisionIndex??tierIndex(divisions,eloBefore);
- // Results remain genuine. Only fixtures with a qualifying, frozen XI count for the starter milestones.
+ // Results remain genuine. Every match in the current starter league counts.
  if(j.stage<3){
   const req=STAGES[j.stage];
-  if(active.journeyStage===j.stage&&eligible(active.lineupStrength,j.stage)&&state.rewards.some(r=>r.id==='welcome'&&r.claimed)&&state.packsOpened>0){
-   j.qualified++;if(score[0]>score[1])j.wins++;
-  }
+  if(active.journeyStage===j.stage){j.qualified++;if(score[0]>score[1])j.wins++;else if(score[0]===score[1])j.draws=(j.draws||0)+1;}
   const floor=divisions[j.stage].min,ceiling=divisions[j.stage+1].min;
   state.eloMilli=Math.min(ceiling-1,Math.max(state.eloMilli,floor));
   if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins)state.eloMilli=ceiling+5000;
@@ -58,7 +65,7 @@ export function afterResult(state,divisions,eloBefore,active,score){
   for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
- if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;}
+ if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;}
  for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
  return decision;
 }
@@ -108,5 +115,5 @@ export function journeyView(state,divisions,lineup,roles){
  const j=state.journey, strength=lineupStrength(state,lineup,roles), req=STAGES[j.stage]||null;
  const season=seasonView(state,divisions,strength);
  const upper=season?.next?{next:season.next,requiredOvr:season.requiredQuality,xiOvr:strength.ovr}:null;
- return {upper,season,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
+ return {upper,season,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,draws:j.draws||0,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
 }

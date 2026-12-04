@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=71';
+import {renderBadge,validBadge} from './badges.mjs?v=72';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=71';
+import {mountMatchFocus} from './match-focus.mjs?v=72';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -57,7 +57,7 @@ function accept(next){const previous=state;state=next;clockAnchor=next.serverNow
  else if(['reward','daily-login'].includes(next.receipt?.type))inform('Reward claimed');
  else if(next.receipt?.type==='match-gold')inform(`${number(next.receipt.gold)} gold claimed`);
  else if(!pendingCommand)inform('');
- nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+45000);
+ nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+15000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
  if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
@@ -317,7 +317,6 @@ function renderAccount(){
    ${link('match history','data-page="elo"')}
    ${link('stats','data-page="stats"')}
    ${link('rankings','data-page="leaderboards"')}
-   ${link('friends','href="./?club=1&amp;view=friends"')}
    ${link('how to play','id="open-guide"')}
   </div>`;
  root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));
@@ -331,33 +330,45 @@ async function clubApi(action,payload={}){
 let settingsAccount=null,settingsNote='';
 async function renderSettings(){
  const draw=()=>{
-  const me=settingsAccount;
+  const me=settingsAccount,owner=me?.isOwner;
   root.innerHTML=`<h2>Settings</h2>
-   <h3 class="manage-label settings-label">Log in</h3>
    <div class="settings-card">
-    <p>${me?.username?`Your username is <strong>@${e(me.username)}</strong>.`:'Loading your account…'}</p>
-    <p>${me?.hasPassword?'Use your username and password to log in on your other devices.':'Set a password so you can log in on your other devices.'}</p>
+    <label for="settings-club">Club name</label>
+    <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
+    <label for="settings-username">Username</label>
+    <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e(me?.username||'')}"${owner?' readonly':''}>
+    <button type="button" class="career-action wide" id="settings-save-club"${me?'':' disabled'}>save</button>
+   </div>
+   <div class="settings-card">
     <label for="settings-password">${me?.hasPassword?'New password':'Password'}</label>
     <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters">
-    <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
-    <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'Change password':'Set password'}</button>
+    <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'change password':'set password'}</button>
    </div>
-   <h3 class="manage-label settings-label">Club</h3>
-   <div class="account-links">
-    ${link('club name and username','href="./?club=1&amp;view=settings"')}
-    ${link('badge and kits','href="./?club=1&amp;view=badge"')}
-   </div>
+   <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
+   <div class="account-links">${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
    <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
-  const field=$('settings-password'),message=$('settings-message'),save=$('settings-save-password');
+  const say=text=>{settingsNote=text;$('settings-message').textContent=text;};
+  $('settings-save-club').onclick=async()=>{
+   const club=$('settings-club').value.trim().replace(/\s+/g,' '),username=$('settings-username').value.trim().replace(/^@/,'');
+   if(club.length<2){say('Use a club name of 2 to 28 characters.');return}
+   if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){say('Use 3 to 16 letters, numbers or underscores.');return}
+   const patch={};if(club!==me.club){patch.club=club;patch.abbreviation=abbreviation(club);}if(!owner&&username!==me.username)patch.username=username;
+   if(!Object.keys(patch).length){say('Nothing to change.');return}
+   $('settings-save-club').disabled=true;
+   try{settingsAccount=(await clubApi('save',{rev:me.rev,step:4,patch})).account;settingsNote='Saved.';draw();sync();}
+   catch(error){settingsNote=error.message;if(error.status===409)try{settingsAccount=(await clubApi('session')).account}catch{}draw();}
+  };
+  const field=$('settings-password'),save=$('settings-save-password');
   save.onclick=async()=>{
-   const password=field.value;if(password.length<6){message.textContent='Choose a password of at least 6 characters.';field.focus();return}
-   save.disabled=true;message.textContent='Saving…';
+   const password=field.value;if(password.length<6){say('Choose a password of at least 6 characters.');field.focus();return}
+   save.disabled=true;
    try{settingsAccount=(await clubApi('set-password',{password})).account;settingsNote='Password saved. Log in anywhere with @'+settingsAccount.username+'.';draw();}
-   catch(error){message.textContent=error.message;save.disabled=false}
+   catch(error){say(error.message);save.disabled=false}
   };
   field.onkeydown=event=>{if(event.key==='Enter')save.click()};
   $('settings-logout').onclick=event=>twoTap(event.currentTarget,async()=>{
    try{await clubApi('logout')}catch{}
+   try{localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete');}catch{}
    location.href='./';
   });
  };
@@ -365,6 +376,8 @@ async function renderSettings(){
  try{settingsAccount=(await clubApi('session')).account}catch{settingsAccount=null}
  if(page==='settings'&&!root.contains(document.activeElement))draw();
 }
+// Same three-letter code the club setup uses.
+function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}
 function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=>`<div><strong>${e(v)}</strong>${e(n)}</div>`).join('')}</div>`;}
 function renderStats(){
  const p=state.performance,stats=state.stats,players=state.inventory,byId=new Map(players.map(x=>[x.id,x]));
@@ -396,11 +409,12 @@ function renderBalances(previous,next){
  // During the starter journey promotion is by matches and wins, so the strip
  // follows the same real target as the league card and the guide.
  if(journey&&!journey.complete){
-  progress.max=Math.max(1,journey.required);
-  progress.value=Math.min(journey.played,progress.max);
+  // Both targets in one bar: matches played and wins needed.
+  const need=journey.required+journey.requiredWins,done=Math.min(journey.played,journey.required)+Math.min(journey.wins,journey.requiredWins);
+  progress.max=Math.max(1,need);progress.value=Math.min(done,progress.max);
   $('tier-next').textContent=`next · ${journey.next}`;
-  $('tier-count').textContent=`${journey.played} / ${journey.required}`;
-  progress.setAttribute('aria-label',`${journey.played} of ${journey.required} qualifying matches for ${journey.next}`);
+  $('tier-count').textContent=`${journey.played}/${journey.required} · ${Math.min(journey.wins,journey.requiredWins)}/${journey.requiredWins} wins`;
+  progress.setAttribute('aria-label',`${journey.played} of ${journey.required} matches and ${journey.wins} of ${journey.requiredWins} wins for ${journey.next}`);
  }else if(target){
   progress.max=Math.max(1,target.points-target.from);
   progress.value=Math.max(0,Math.min(progress.max,points-target.from));
@@ -460,13 +474,17 @@ function renderLeagueCard(){
  else if(j&&!j.complete)sub=`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins`;
  else sub=`${number(stats.played)} matches played`;
  $('league-sub').textContent=sub;
- const points=stats.won*3+stats.drawn;
+ // Show this season's record (or this starter league's), not lifetime totals,
+ // so a promotion starts the card again from zero.
+ const played=season?season.played:j&&!j.complete?j.played:stats.played;
+ const won=season?season.won:j&&!j.complete?j.wins:stats.won;
+ const points=season?season.points:j&&!j.complete?j.wins*3+(j.draws||0):stats.won*3+stats.drawn;
  $('league-standing').textContent=`${number(points)} pts`;
  // Opponents are NPCs and there is no shared table, so the only honest row is
  // this club's own record. No rival clubs, results or rank are invented.
  $('league-table').innerHTML=
   `<span class="table-row table-head"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>`+
-  `<span class="table-row is-you"><span>&ndash;</span><span class="table-club"><span class="table-crest">${clubCrest(17)}</span>${e(state.account.club)}</span><span>${stats.played}</span><span>${stats.won}</span><span>${points}</span></span>`;
+  `<span class="table-row is-you"><span>&ndash;</span><span class="table-club"><span class="table-crest">${clubCrest(17)}</span>${e(state.account.club)}</span><span>${played}</span><span>${won}</span><span>${points}</span></span>`;
 }
 function renderBoard(){
  const rows=boardResult?.rows;
@@ -616,29 +634,16 @@ function renderSquad(disabled){
  };
  const bench=state.inventory.filter(p=>!draftLineup.includes(p.id)).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));
  if(pickedRole)bench.sort((a,b)=>Number(fitsRole(b,pickedRole))-Number(fitsRole(a,pickedRole)));
- const shown=bench.slice(0,benchLimit);
  const benchTile=p=>`<button type="button" class="formation-player bench-player ${colour(p)}${pickedRole&&!fitsRole(p,pickedRole)?' sheet-dim':''}" data-bench="${e(p.id)}" aria-pressed="${sheetPick?.bench===p.id}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
- const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} · ${picked.ovr} OVR</span><span>${sheetPick.bench?'tap a starter to bring them on':'tap a substitute or another starter to swap'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
-  :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'Tap a player, then tap who to swap with. '+(beforeKickoff?'Changes play in the coming match.':'Changes play from the next kick-off.'))}</p>`;
- root.innerHTML=`${guideHint('squad')}<div class="section-title"><h2>Manage game</h2><strong>${rating} OVR</strong></div>
-  <p class="manage-status" id="manage-status" role="status">${e(saving?'Saving…':'Changes save automatically')}</p>
-  <button type="button" class="wide career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button>
-  <div class="manage-block">
-   <h3 class="manage-label">Formation</h3>
-   <div class="segmented" role="group" aria-label="Formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled}>${e(name)}</button>`).join('')}</div>
-  </div>
+ const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} · ${picked.ovr} ovr · ${sheetPick.bench?'tap a starter':'tap who to swap with'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
+  :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'tap a player, then tap who to swap with')}</p>`;
+ // One screen, no scrolling: controls, team sheet, substitutes strip, style.
+ root.innerHTML=`<div class="manage-top"><strong>${rating} ovr</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
+  <div class="manage-controls" role="group" aria-label="Formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled}>${e(name)}</button>`).join('')}<button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button></div>
   <div class="formation-pitch team-sheet">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
-  <div class="manage-block">
-   <h3 class="manage-label">Substitutes</h3>
-   <div class="bench-grid">${shown.map(benchTile).join('')||'<p class="dim">Open packs to add substitutes.</p>'}</div>
-   ${bench.length>benchLimit?'<button type="button" id="bench-more" class="wide">show more</button>':''}
-  </div>
-  <div class="manage-block">
-   <h3 class="manage-label">Team style</h3>
-   <div class="segmented" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
-  </div>
-  `;
+  <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
+  <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>`;
  root.querySelectorAll('[data-formation]').forEach(b=>b.onclick=()=>{
   const formation=b.dataset.formation;if(formation===draftFormation||!canChange())return;
   const xi=bestLineup(state.inventory,FORMATIONS[formation].map(([role])=>role));
@@ -650,7 +655,6 @@ function renderSquad(disabled){
  root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
  if($('sheet-view'))$('sheet-view').onclick=()=>openProfile(picked.id,sheetPick?.slot??null);
  if($('sheet-cancel'))$('sheet-cancel').onclick=()=>{sheetPick=null;renderSquad(disabled);};
- if($('bench-more'))$('bench-more').onclick=()=>{benchLimit+=12;renderSquad(disabled);};
  $('auto-lineup').onclick=()=>{if(!canChange())return;const xi=bestLineup(state.inventory,roles);if(xi)changeLineup(xi);};
  if(guideStep()?.id==='xi')coach('#auto-lineup');
  squadSignature=squadKey();
@@ -747,7 +751,7 @@ $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldCla
 const BACK_TO={'player-card':null,collection:'squad',rewards:'shop',packs:'shop',settings:'account',stats:'account',leaderboards:'account',elo:'account',match:'home'};
 $('back').onclick=()=>changePage(page==='player-card'?profileBack:BACK_TO[page]??'home');
 
-$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('keydown',event=>{if(event.key==='Escape')hidePackMoment();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('elo');
+$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('keydown',event=>{if(event.key==='Escape')hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('elo');
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(!document.hidden){lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
