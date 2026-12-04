@@ -79,9 +79,10 @@ def assert_type(locator):
       const source = element.matches('input, textarea') ? getComputedStyle(element, '::placeholder') : style;
       return [style.fontFamily, style.webkitTextStrokeWidth, style.color, style.fontSize, style.fontWeight, source.textTransform];
     }""")
-    assert family.split(',')[0].strip('"') == 'system-ui', family
+    assert family.split(',')[0].strip('"') in ('Inter Display', 'system-ui'), family
+    assert 'system-ui' in family, family
     assert float(stroke.removesuffix('px')) == 0, stroke
     assert ink in ('rgb(0, 0, 0)', 'rgb(8, 8, 8)', 'rgb(255, 255, 255)'), ink
-    assert size in ('30px', '20px', '16px', '14px'), size
-    assert int(weight) >= 700, weight
+    assert size in ('29px', '24px', '20px', '16px', '14px', '12px'), size
+    assert int(weight) >= 600, weight
     assert casing == 'lowercase', casing

@@ -281,3 +281,23 @@ Club setup, Career, Exhibition and the badge gallery share a centred 430-pixel m
 ## Next after hosted offline settlement
 
 Polish friends and account settings around two people using the same game URL on their own devices. Each person creates or restores a separate club with its own lineup, gold and history. Verify finding a friend by username, accepting the request, comparing progress and restoring either club on a second device. Scope head-to-head fixtures separately from the friends leaderboard.
+
+## v0.63 design system V3.0
+
+The career app is rebuilt to the iPhone Game Design System V3.0 and its home-screen visual reference. Gameplay is untouched: the V38 engine, 3-minute slots, fixture snapshots, settlement, Elo, rewards and the shop economy are unchanged. This is visual and navigational work plus two bug fixes.
+
+Shared tokens live in `src/typography.css` and are used by the club app, the gallery and both preview pages: pure black canvas, white lowercase type, card surface `#101114`, card edge `#34363B`, crimson accent `#E51D59`, gold `#F5B928`, diamond `#67E8F9`. Six type roles replace the previous four (wordmark 29, large 24, medium 16, small 14, tiny 12, box numerals 20) at a 390 px reference viewport. The readability guard in `tests/readability.test.mjs` now enforces the six-role set.
+
+Home follows the specified order with nothing between the sections: header with wordmark and currency cluster, progress strip, live match, three equal actions, league, friends, and a fixed three-tab dock (account, home, shop) with safe-area inset. The home screen fits without scrolling at 320x568, 390x844 and centred on desktop; detail pages scroll. Tactics moved off home to their own page, reached from manage game or account. The next-action and last-result tiles were removed from home; the last result remains in match history and the match focus summary.
+
+Players use one shared representation everywhere: the selected club kit with the squad number centred, OVR above, white lowercase surname below, and a distinct inverted keeper kit. Names, kits and general text are never recoloured; the OVR alone carries rarity. The five target tiers are defined as tokens and the existing four-tier economy is mapped onto them, with uncommon reserved until a fifth tier is calibrated. `playerSummary` now carries the squad number and nationality code that the catalogue already held; no rating, price or probability changed.
+
+Three elements of the visual reference have no data behind them and were not fabricated. There is no diamond currency, so the cluster renders the gold cell and keeps the diamond cell hidden. There is no XP or level system, so the progress strip shows the real tier index, real Elo progress to the next milestone and the real Elo. There is no shared league table, as the brief itself anticipates, so the league card shows this club's own real record in the table form rather than invented rival clubs, results or rank. Opponent clubs have no badge, so they take a neutral shield in their real kit colour.
+
+Two defects were fixed. The match stats page and the packs page rebuilt their whole content on every sync, which detached the Lineups and Pack odds disclosures before their asynchronous toggle events could fire, so neither would open. Both now rebuild only when their content actually changes.
+
+Verified with `npm test` (76 passing), `npm run build`, `tests/browser-career.py` across 320x568, 390x844 and 1440x900 including second-device restore, two-account standings and purchases, and `tests/browser.py` for the club app. Hosted authenticated verification on a deploy preview is still outstanding, as is the offline worker 503, which is unrelated to this work.
+
+### First-run guidance
+
+New clubs see a one-time guide listing the real starter steps with the current one highlighted: claim the 10 welcome packs, open them, pick the best XI, let the 3-minute matches play, then reach the next division with live counts. The next step is ringed where it happens (the shop tab, the manage game tile, the claim tile, or the button on the page), and each page that holds a step explains it in one line. Every step is derived from career state, not stored separately. The guide opens once per club per browser and is always available from account as "how to play". Visitors without a club get a clear create-or-restore prompt instead of an error. During the starter journey the progress strip follows the same qualifying-match target as the guide and the league card.

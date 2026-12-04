@@ -128,7 +128,7 @@ export async function readCareerIdentity(store,request,{now=Date.now(),includeDi
   .filter(link=>link.status==='accepted'&&link.player&&world.accounts[link.player.id]?.step===4)
   .map(link=>world.accounts[link.player.id])
   .filter(peer=>!blocked(world,account,peer));
- const identity=entry=>({id:entry.id,club:entry.club,username:entry.username});
+ const identity=entry=>({id:entry.id,club:entry.club,username:entry.username,badge:entry.badge});
  return {
   account:{...publicAccount(account),complete:true},
   friends:[account,...peers].map(identity),

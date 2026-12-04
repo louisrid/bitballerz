@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-test('all game screens share the four typography sizes',()=>{
+test('all game screens share the V3.0 typography scale',()=>{
  const css=read('src/typography.css');
- assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[30,20,16,14]);
+ assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[24,16,14,12]);
+ assert.deepEqual([...css.matchAll(/--type-(wordmark|numeral):\s*(\d+)px/g)].map(m=>Number(m[2])),[29,20]);
  assert.match(css,/text-transform:\s*lowercase/);
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
   const sizes=[...read(path).matchAll(/font-size:\s*([^;]+);/g)].map(m=>m[1]);
   assert(sizes.length>0);
-  for(const size of sizes)assert.match(size,/^var\(--type-(large|medium|small|tiny)\)$/);
+  for(const size of sizes)assert.match(size,/^var\(--type-(large|medium|small|tiny|wordmark|numeral)\)$/);
  }
 });
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
@@ -27,7 +28,7 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="62"'));
- assert(read('sw.js').includes("const VERSION = '62'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=62'));
+ assert(read('index.html').includes('content="63"'));
+ assert(read('sw.js').includes("const VERSION = '63'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=63'));
 });
