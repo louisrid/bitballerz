@@ -6,8 +6,9 @@
 
 /* ---------- shell ---------- */
 .career-app { --dock: 62px; --line: var(--edge); background: var(--canvas); }
-.career-app .phone,
+.career-app .phone { background: var(--canvas-gradient); }
 .career-app #match-focus-surface { background: var(--canvas); }
+html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .phone {
   gap: 9px;
   padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 6px);
@@ -638,19 +639,10 @@
 .career-app #match-focus.is-landscape .score :is(b, span) { grid-row: auto; grid-column: auto; }
 .career-app #match-focus.is-landscape .score .clock { white-space: nowrap; }
 
-/* first-run guidance */
-.career-app .coach {
-  box-shadow: 0 0 0 3px var(--accent), 0 0 20px rgb(229 29 89 / .5);
-  animation: coach-pulse 1.8s ease-in-out infinite;
-}
-.career-app .dock-tab.coach { box-shadow: none; animation: none; }
-.career-app .dock-tab.coach .dock-pill {
-  box-shadow: 0 0 0 3px var(--accent), 0 0 20px rgb(229 29 89 / .5);
-  animation: coach-pulse 1.8s ease-in-out infinite;
-}
-@keyframes coach-pulse {
-  50% { box-shadow: 0 0 0 5px rgb(229 29 89 / .6), 0 0 28px rgb(229 29 89 / .35); }
-}
+/* first-run guidance: a quiet outline on the next thing to tap, no pulsing */
+.career-app .coach { box-shadow: 0 0 0 2px var(--accent); }
+.career-app .dock-tab.coach { box-shadow: none; }
+.career-app .dock-tab.coach .dock-pill { box-shadow: 0 0 0 2px var(--accent); }
 .guide-hint {
   display: grid; gap: 3px; margin: 6px 0 12px; padding: 12px 14px;
   border: var(--edge-width) solid var(--accent); border-radius: var(--radius-m);
@@ -725,7 +717,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #goal-flash.goal-active { animation: none; }
-  .career-app .coach, .career-app .dock-tab.coach .dock-pill { animation: none; }
   .possession-home { transition: none; }
 }
 
@@ -740,16 +731,29 @@
 .result-rewards { color: var(--ink); align-items: center; }
 .reward-card small .gold-amount, .career-item small .gold-amount { font-weight: var(--weight-tiny); }
 
-/* back: a slim link with a chevron, not a big box */
+/* back: bottom left, just above the profile tab, easy to reach with a thumb */
 .career-app .back {
-  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
-  min-height: 44px; padding: 0 14px 0 12px; margin-bottom: 8px;
-  font-size: var(--type-small); font-weight: var(--weight-text);
-  border: 1px solid var(--edge); border-radius: 999px; background: var(--surface);
+  position: fixed; z-index: 26;
+  left: max(12px, calc((100vw - var(--phone-width)) / 2 + 12px));
+  bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 10px);
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 52px; padding: 0 22px 0 18px; margin: 0;
+  font-size: var(--type-medium); font-weight: var(--weight-text);
+  border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--surface);
+  box-shadow: 0 6px 22px rgb(0 0 0 / .55);
 }
 .career-app .back::before {
-  content: ''; width: 8px; height: 8px; flex: none;
+  content: ''; width: 9px; height: 9px; flex: none;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+}
+/* The dock tabs need no back button. */
+.career-dashboard:is([data-page="shop"], [data-page="account"]) .back { display: none; }
+/* Pages with the back button keep their last row clear of it. */
+.career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="account"])) .phone {
+  padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 76px);
+}
+.career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="account"])) #career-notice {
+  bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 74px);
 }
 
 /* shop: free items, packs and players as plain rows with a gold price */
@@ -786,8 +790,8 @@
 .career-dashboard[data-page="squad"] .app-header,
 .career-dashboard[data-page="squad"] .progress-strip { display: none; }
 .career-dashboard[data-page="squad"] #detail { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.career-dashboard[data-page="squad"] #content { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-height: 0; margin-top: 7px; }
-.manage-top { position: absolute; top: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 10px; font-size: var(--type-small); font-weight: var(--weight-text); }
+.career-dashboard[data-page="squad"] #content { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-height: 0; }
+.manage-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; font-size: var(--type-small); font-weight: var(--weight-text); }
 .manage-top strong { font-size: var(--type-medium); font-weight: var(--weight-heavy); }
 .manage-controls { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr); gap: 6px; }
 .career-app .manage-controls button { min-height: 44px; padding: 4px 2px; font-size: var(--type-small); font-weight: var(--weight-text); white-space: nowrap; }
@@ -809,7 +813,7 @@
   .team-sheet .tile-role { display: none; }
 }
 /* Very short screens cannot hold it all: let the page scroll instead. */
-@media (max-height: 620px) {
+@media (max-height: 700px) {
   .career-dashboard[data-page="squad"] #detail, .career-dashboard[data-page="squad"] #content { flex: none; min-height: auto; }
   .career-app .team-sheet { flex: none; height: 300px; }
 }
@@ -826,3 +830,32 @@
 #promotion-splash.relegated h1,#promotion-splash.relegated .promotion-cup svg{color:#ef4444;stroke:#ef4444;}
 .league-full .table-row{min-height:34px;}
 .table-club>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* live match page */
+.live-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 14px 12px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius-m); }
+.live-team { font-size: var(--type-medium); font-weight: var(--weight-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-away { text-align: right; }
+.live-score { display: grid; justify-items: center; gap: 2px; }
+.live-score strong { font-size: var(--type-large); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
+.live-score span { font-size: var(--type-small); }
+.live-poss { display: flex; align-items: center; gap: 8px; margin: 10px 2px 14px; }
+.live-poss small { font-size: var(--type-small); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; }
+.live-poss .possession { flex: 1 1 auto; }
+.live-table { display: grid; gap: 4px; }
+.career-app .live-player {
+  display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 2.4em 2.6em 2em 2em; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 10px; text-align: left; font-size: var(--type-small); font-variant-numeric: tabular-nums;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius-s);
+}
+.live-player > span:nth-child(n+3), .live-player > strong { text-align: right; }
+.live-player.live-head { min-height: 0; padding: 0 10px 2px; background: none; border: 0; font-weight: var(--weight-tiny); }
+.live-role { font-weight: var(--weight-tiny); }
+.live-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-text); }
+.live-ovr { font-size: var(--type-medium); font-weight: var(--weight-heavy); }
+.career-app .live-player.is-live { border-color: var(--gold); }
+.live-player.is-live [data-k="goals"], .live-player.is-live [data-k="assists"] { color: var(--gold); font-weight: var(--weight-heavy); }
+/* player card: three numbers */
+.player-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.player-numbers div { display: grid; justify-items: center; gap: 2px; padding: 14px 6px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius-m); }
+.player-numbers strong { font-size: var(--type-large); font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
+.player-numbers span { font-size: var(--type-small); }

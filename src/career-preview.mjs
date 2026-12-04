@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=74';
+import {renderBadge,validBadge} from './badges.mjs?v=75';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=74';
+import {mountMatchFocus} from './match-focus.mjs?v=75';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -34,7 +34,15 @@ function pendingKey(){return `bb.career.pending.${state?.account.id||'unknown'}`
 function rememberCommand(cmd){pendingCommand=cmd;try{if(state)sessionStorage.setItem(pendingKey(),JSON.stringify(cmd))}catch{}}
 function clearCommand(){pendingCommand=null;try{if(state)sessionStorage.removeItem(pendingKey())}catch{}}
 function restoreCommand(){if(pendingCommand||!state)return;try{const s=sessionStorage.getItem(pendingKey());if(s)pendingCommand=JSON.parse(s)}catch{}}
-function accept(next){const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
+// Opponent names read as plain club names everywhere ("first team" and
+// "reserves" are internal labels for the opposition strength).
+const plainClub=name=>typeof name==='string'?name.replace(/ (first team|reserves)$/i,''):name;
+function tidyNames(next){
+ for(const team of next.active?.fixture?.teams||[])team.name=plainClub(team.name);
+ for(const record of next.recent||[])record.opponent=plainClub(record.opponent);
+ for(const row of next.leagueTable?.rows||[])row.name=plainClub(row.name);
+}
+function accept(next){tidyNames(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
  renderBalances(previous,next);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
  const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);lastState=null;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
@@ -96,7 +104,8 @@ const GUIDE_HINTS={
  packs:{page:'shop',text:'open each free pack. every player you get joins your squad straight away.'},
  xi:{page:'squad',text:'tap best xi to field your strongest players. changes save straight away.'}
 };
-function guideHint(on){
+function guideHint(on){return '';}
+function guideHintBox(on){
  const step=guideStep(),hint=step&&GUIDE_HINTS[step.id];
  return hint&&hint.page===on?`<p class="guide-hint" role="note"><strong>next step</strong>${e(hint.text)}</p>`:'';
 }
@@ -190,30 +199,41 @@ function changePage(next){
  if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next!=='home')renderPage();
 }
+// Live match: the score, minute and possession tick live, and your players
+// show overall rating, matches, and goals and assists (career plus this match).
+function liveCounts(){
+ const goals=new Map(),assists=new Map();
+ for(const ev of match?.events||[])if(ev.kind==='goal'&&ev.team===0&&!ev.ownGoal){goals.set(ev.player,(goals.get(ev.player)||0)+1);if(ev.assist!=null)assists.set(ev.assist,(assists.get(ev.assist)||0)+1);}
+ return {goals,assists};
+}
+function liveRows(){
+ const xi=state.matchPlayers?.[0]||[],{goals,assists}=liveCounts(),perf=state.performance?.players||{};
+ return xi.map((p,i)=>{const c=perf[p.id]||{},g=goals.get(i)||0,a=assists.get(i)||0;return {p,i,apps:c.appearances||0,goals:(c.goals||0)+g,assists:(c.assists||0)+a,live:g+a>0};});
+}
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const stats=`<h2>Match stats</h2><div class="match-stats"><div><strong>${t?.score?.[0]??0}</strong>${e(home.name)}</div><div><strong>${t?.score?.[1]??0}</strong>${e(away.name)}</div><div><strong>${pct}%</strong>Possession</div><div><strong>${100-pct}%</strong>Possession</div></div>`;
- if(!state.matchPlayers)return stats;
- return stats+`<details class="match-players"><summary>Lineups</summary>${[home,away].map((team,i)=>`<h2>${e(team.name)}</h2><div class="list">${state.matchPlayers[i].map(p=>playerButton(p,team)).join('')}</div>`).join('')}</details>`;
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(state.active.fixture.teams[0].players?.[r.i]?.role||playerPosition(r.p))}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${r.p.ovr}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
+  <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
+  <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
+}
+function updateLive(){
+ const t=lastState;if(!t)return;
+ const [a,b]=t.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;
+ const set=(id,v)=>{const el=$(id);if(el&&el.textContent!==v)el.textContent=v;};
+ set('live-score',`${t.score[0]} : ${t.score[1]}`);set('live-minute',$('minute').textContent);set('live-poss-home',pct+'%');set('live-poss-away',(100-pct)+'%');
+ const bar=$('live-poss-bar');if(bar)bar.style.width=pct+'%';
+ for(const r of liveRows()){const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;row.classList.toggle('is-live',r.live);for(const k of ['apps','goals','assists']){const cell=row.querySelector(`[data-k="${k}"]`);if(cell&&cell.textContent!==String(r[k]))cell.textContent=r[k];}}
 }
 function renderProfile(){
  const p=findPlayer(profilePlayer.id)??profilePlayer;
  const index=state.matchPlayers?.findIndex(team=>team.some(player=>player.id===p.id));
  const kit=state.active.fixture.teams[index===1?1:0];
  const stats=state.performance?.players?.[p.id]||{};
- const keeper=playerPosition(p)==='GK';
- const metrics=keeper?[['Saves',stats.saves],['Clean sheets',stats.cleanSheets]]:
-  [['Tackles',stats.tackles],['Interceptions',stats.interceptions],['Shots',stats.shots]];
- const history=(stats.recent||[]).map(r=>`<div class="career-item"><span>${e(r.opponent)}<small>${e(r.role)} · ${keeper?`${r.saves} saves`:`${r.goals} goals · ${r.assists} assists`}</small></span><strong>${r.score.join(' : ')}</strong></div>`).join('');
- const secondary=(p.secondaryPositions||[]).join(' · ');
- const roles=[...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].filter(role=>fitsRole(p,role)).join(' · ');
  root.innerHTML=`<section class="player-hero ${colour(p)}">${portrait(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(p.name)}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
-  ${profileSlot===null?'': '<button id="replace-player" class="wide career-action">Replace player</button>'}
-  <div class="profile-positions"><span>Primary <strong>${e(playerPosition(p))}</strong></span>${p.nationalityCode?`<span>Nationality <strong>${e(p.nationalityCode)}</strong></span>`:''}${secondary?`<span>Secondary <strong>${e(secondary)}</strong></span>`:''}<span>Suitable roles <strong>${e(roles)}</strong></span></div>
-  <h2 class="career-heading">Attributes</h2>${p.attributeStatus==='reference-exact'?'':'<p class="dim">Provisional ratings</p>'}${attributeBars(p)}
-  <h2 class="career-heading">Career totals</h2>${metricGrid([['Appearances',stats.appearances],['Goals',stats.goals],['Assists',stats.assists],...metrics].map(([label,value])=>[label,number(value??0)]))}
-  <h2 class="career-heading">Recent matches</h2><div class="list">${history||'<p class="dim">No recent matches</p>'}</div>`;
+  <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
+  ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap this player</button>'}`;
  if(profileSlot!==null) $('replace-player').onclick=()=>{
   sheetPick={slot:profileSlot};manageMessage='';changePage('squad');
  };
@@ -223,7 +243,7 @@ function renderLeague(){
  let progress='';
  if(!j.complete)progress=`<div class="journey-panel"><h2>Next · ${e(j.next)}</h2><progress value="${j.played}" max="${j.required}"></progress><p>${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins</p><p>recommended xi: ${j.requiredOvr} ovr</p></div>`;
  if(s)progress=`<div class="journey-panel"><h2>Season ${s.number}</h2><progress value="${s.played}" max="${s.total}"></progress><p>${s.played} / ${s.total} matches · ${s.points} points</p>${s.next?`<h2>Next · ${e(s.next)}</h2><p>${s.chance===null?'Season just started':`${s.chance}% estimated promotion chance`}</p><p>Squad strength ${s.quality} / ${s.requiredQuality} minimum</p>`:''}${s.last?`<p>Last season · ${s.last.to===s.last.from?'Stayed up':e(s.last.to)}</p>`:''}</div>`;
- root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div><h2 class="career-heading">Divisions</h2><div class="list">${[...state.divisions].reverse().map(d=>`<div class="career-item ${state.division===d.name?'career-current':''}"><span>${e(d.name)}</span></div>`).join('')}</div>`;
+ root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
 }
 function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create your club or log in to start your career.</p><a class="club-link career-action" href="./?club=1">create your club or log in</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
@@ -231,7 +251,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
   // tick() already updates the live score and possession in place, so only
   // rebuild when the fixture itself changes. Re-rendering on every sync threw
   // away the open Lineups disclosure before its toggle event could fire.
-  if(matchRecipe===recipeKey&&root.querySelector('.match-players'))return;
+  if(matchRecipe===recipeKey&&root.querySelector('.live-table'))return;
   matchRecipe=recipeKey;
   root.innerHTML=matchDetails();
   return;
@@ -669,7 +689,7 @@ function goFullscreen(){
   surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
 }
 function paintFrame(){
- const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
+ const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
  }
 function tick(){if(document.hidden){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}

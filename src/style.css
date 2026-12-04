@@ -12,7 +12,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  background: var(--black);
+  background: var(--canvas, #04060a);
   color-scheme: light;
 }
 
@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
-  background: var(--black);
+  background: var(--canvas-gradient, #04060a);
   --pad: clamp(10px, 4.5cqw, 22px);
   --left: max(var(--pad), calc(var(--safe-left) + 8px));
   --right: max(var(--pad), calc(var(--safe-right) + 8px));
@@ -440,7 +440,7 @@ input[aria-invalid="true"] { border-style: dashed; }
 .identity .handle { font-size: var(--type-small); overflow-wrap: anywhere; }
 .kits { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; text-align: center; }
 .player { background: #fff; border: var(--border); border-radius: var(--radius); }
-.notice, #game-dialog { --ink: #fff; background: #000; border: 2px solid #fff; border-radius: var(--radius); }
+.notice, #game-dialog { --ink: #fff; background: var(--canvas); border: 2px solid #fff; border-radius: var(--radius); }
 .player-list { display: grid; width: 100%; gap: 7px; }
 .player-list:empty { display: none; }
 .player { display: grid; grid-template-columns: 43px minmax(0, 1fr); align-items: center; gap: 7px; padding: 8px; }

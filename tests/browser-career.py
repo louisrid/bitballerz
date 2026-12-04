@@ -123,9 +123,10 @@ def career_flow(page, url, suffix):
     expect(page.locator('#match-focus #pitch')).to_be_visible()
     assert_landscape_focus(page)
     page.locator('#match-focus-stats').click()
-    expect(page.locator('.match-stats')).to_be_visible()
-    page.locator('.match-players summary').click()
-    page.locator('[data-profile]').last.click()
+    # Live match page: score, possession and your XI with ovr, apps, goals, assists.
+    expect(page.locator('#live-score')).to_be_visible()
+    expect(page.locator('.live-table [data-live]')).to_have_count(11)
+    page.locator('.live-table [data-live]').last.click()
     expect(page.locator('.player-hero')).to_be_visible()
     page.locator('#back').click()
     page.locator('#back').click()
@@ -174,7 +175,8 @@ def career_flow(page, url, suffix):
     pack.click()
     expect(page.locator('.player-hero .player-name')).to_have_text(full_name)
     expect(page.locator('.player-hero .player-avatar')).to_be_visible()
-    expect(page.locator('.attribute meter').first).to_be_visible()
+    expect(page.locator('.player-numbers div')).to_have_count(3)
+    assert page.locator('.attribute meter').count() == 0
     expect(page.locator('#pack-moment')).to_be_hidden()
     page.locator('#back').click()
     expect(page.locator('#open-free-pack')).to_have_count(0)
@@ -221,7 +223,9 @@ def career_flow(page, url, suffix):
     if suffix == 'mobile':
         page.screenshot(path=str(OUT / 'career-profile-mobile.png'))
     page.locator('#back').click()
-    page.locator('#back').click()
+    # Shop is a dock tab, so it has no back button: the dock goes home.
+    expect(page.locator('#back')).to_be_hidden()
+    page.locator('.dock-tab[data-tab=home]').click()
     page.locator('[data-page=league]').click()
     expect(page.locator('.journey-panel progress')).to_be_visible()
     page.locator('#back').click()
@@ -241,7 +245,7 @@ def career_flow(page, url, suffix):
     page.locator('#manage-action').click()
     page.locator('.team-sheet .formation-player').first.click()
     page.locator('#sheet-view').click()
-    expect(page.get_by_text('Career totals', exact=False)).to_be_visible()
+    expect(page.locator('.player-numbers')).to_contain_text('matches')
     expect(page.locator('.player-hero')).to_be_visible()
     state = career_api(page, url)
     assert state['formation'] == '4-2-3-1'
