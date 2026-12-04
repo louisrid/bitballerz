@@ -826,3 +826,20 @@
 #promotion-splash.relegated h1,#promotion-splash.relegated .promotion-cup svg{color:#ef4444;stroke:#ef4444;}
 .league-full .table-row{min-height:34px;}
 .table-club>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Functional controls only; use the existing theme and typography. */
+.club-colours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}
+.career-app .club-swatch{min-width:0;min-height:32px;background:var(--club-colour);border:2px solid var(--edge);border-radius:var(--radius-s);padding:0;}
+.career-app .club-swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px #fff inset;}
+#colour-status{font-size:var(--type-tiny);}
+.career-app .manage-controls{grid-template-columns:minmax(0,1fr) auto;}
+.formation-options{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0;}
+.career-app .formation-options button{flex:none;padding:4px 10px;font-size:var(--type-small);border:1px solid var(--edge);border-radius:var(--radius-s);}
+.career-app .manage-controls .auto-xi{padding:4px 10px;}
+.career-app .formation-player.out-of-position{border-color:#ef4444;}
+.out-of-position .player-rating{color:#ef4444!important;}
+#goal-flash.defence-event{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:82%;padding:8px 14px;gap:2px;background:#f5d537;color:#101010;border:2px solid #101010;border-radius:var(--radius-s);}
+#goal-flash.defence-event strong{font-size:var(--type-medium);}
+#goal-flash.defence-event span{font-size:var(--type-tiny);}
+#goal-flash.defence-event.goal-active{animation:defence-in .15s ease-out both;}
+@keyframes defence-in{from{opacity:0;}to{opacity:1;}}
