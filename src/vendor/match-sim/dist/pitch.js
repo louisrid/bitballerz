@@ -206,6 +206,56 @@ function drawCarrierName(ctx, name, player, radius, canvasWidth) {
   ctx.fillText(name, left + width / 2, top + height / 2);
 }
 
+function fitText(ctx, text, max) {
+  if (ctx.measureText(text).width <= max) return text;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(cut + '…').width > max) cut = cut.slice(0, -1);
+  return cut.trimEnd() + '…';
+}
+
+// A name tag for a chosen player: your team in crimson, the opponents in white.
+function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
+  const unit = WORLD.width / canvasWidth;
+  const mine = tag.mine;
+  ctx.save();
+  ctx.lineWidth = 2.2 * unit;
+  ctx.strokeStyle = mine ? '#e51d59' : '#ffffff';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, radius + 2.6 * unit, 0, Math.PI * 2);
+  ctx.stroke();
+  const nameSize = 14 * unit;
+  const teamSize = 12 * unit;
+  const padX = 9 * unit;
+  const padY = 6 * unit;
+  const lineGap = 2 * unit;
+  const gap = 4 * unit;
+  const maxText = WORLD.width - 2 * gap - 2 * padX;
+  ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';
+  const name = fitText(ctx, tag.name, maxText);
+  const nameWidth = ctx.measureText(name).width;
+  ctx.font = '650 ' + teamSize + 'px system-ui, sans-serif';
+  const team = fitText(ctx, tag.team, maxText);
+  const teamWidth = ctx.measureText(team).width;
+  const width = Math.max(nameWidth, teamWidth) + 2 * padX;
+  const height = nameSize + teamSize + lineGap + 2 * padY;
+  const left = clamp(player.x - width / 2, -WORLD.x + gap, WORLD.width - WORLD.x - width - gap);
+  // Keep clear of the overlay controls along the top edge of the pitch.
+  const above = player.y - radius - 4 * unit - height;
+  const top = above >= -WORLD.y + 46 * unit ? above : player.y + radius + 4 * unit;
+  ctx.fillStyle = mine ? '#e51d59' : '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(left, top, width, height, 6 * unit);
+  ctx.fill();
+  ctx.fillStyle = mine ? '#ffffff' : '#000000';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';
+  ctx.fillText(name, left + width / 2, top + padY + nameSize / 2);
+  ctx.font = '650 ' + teamSize + 'px system-ui, sans-serif';
+  ctx.fillText(team, left + width / 2, top + padY + nameSize + lineGap + teamSize / 2);
+  ctx.restore();
+}
+
 export class Pitch {
   constructor(canvas) {
     this.canvas = canvas;
@@ -213,6 +263,7 @@ export class Pitch {
     this.visible = [];
     this.markerSize = 50;
     this.showLabels = true;
+    this.highlight = null;
   }
 
   draw(match, previous, alpha, selected = null, presentation = null) {
@@ -227,10 +278,18 @@ export class Pitch {
       canvas.width = w;
       canvas.height = h;
     }
-    const scale = canvas.width / WORLD.width;
-    ctx.setTransform(scale, 0, 0, canvas.height / WORLD.height, WORLD.x * scale, WORLD.y * canvas.height / WORLD.height);
+    // One scale on both axes so the pitch is never stretched. Any spare
+    // space around the 124:81 world is filled with the surround colour.
+    const scale = Math.min(canvas.width / WORLD.width, canvas.height / WORLD.height);
+    const offsetX = (canvas.width - WORLD.width * scale) / 2;
+    const offsetY = (canvas.height - WORLD.height * scale) / 2;
+    this.view = { scale: scale / dpr, x: offsetX / dpr, y: offsetY / dpr };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#08472d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(scale, 0, 0, scale, offsetX + WORLD.x * scale, offsetY + WORLD.y * scale);
     pitchBackground(ctx);
-    const compact = width < 460;
+    const compact = WORLD.width * this.view.scale < 460;
     const size = this.markerSize;
     const markerScale = size <= 50 ? mix(0.65, 1, size / 50) : mix(1, 1.45, (size - 50) / 50);
     const radius = (compact ? 1.92 : 1.72) * markerScale;
@@ -295,18 +354,21 @@ export class Pitch {
     ctx.lineWidth = 0.16;
     ctx.fill();
     ctx.stroke();
-    if (this.showLabels && liveBall.state === 'controlled') {
+    const tag = this.highlight;
+    if (this.showLabels && liveBall.state === 'controlled' && tag?.id !== liveBall.owner) {
       const carrier = match.players[liveBall.owner];
-      drawCarrierName(ctx, carrier.source.name, positions[carrier.id], radius, width);
+      drawCarrierName(ctx, carrier.source.name, positions[carrier.id], radius, WORLD.width * this.view.scale);
     }
+    if (tag && positions[tag.id]) drawPlayerTag(ctx, tag, positions[tag.id], radius, WORLD.width * this.view.scale);
   }
 
-  playerAt(event) {
+  playerAt(event, reachPx = 0) {
     const bounds = this.canvas.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width * WORLD.width - WORLD.x;
-    const y = (event.clientY - bounds.top) / bounds.height * WORLD.height - WORLD.y;
+    const view = this.view ?? { scale: bounds.width / WORLD.width, x: 0, y: 0 };
+    const x = (event.clientX - bounds.left - view.x) / view.scale - WORLD.x;
+    const y = (event.clientY - bounds.top - view.y) / view.scale - WORLD.y;
     let nearest = null;
-    let gap = Math.max(2.2, (this.hitRadius ?? 1.72) + 0.45);
+    let gap = Math.max(2.2, (this.hitRadius ?? 1.72) + 0.45, reachPx / view.scale);
     for (const [id, position] of this.visible.entries()) {
       const metres = Math.hypot(x - position.x, y - position.y);
       if (metres < gap) {

@@ -6,7 +6,11 @@ export function mountMatchFocus(onStats,doc=document){
  function restore(){if(dialog.open)return;marker.after(stage);if(label)label.textContent='Tap to expand';fixture.setAttribute('aria-label','Expand live match');update();}
  function close(){if(doc.fullscreenElement===surface&&typeof doc.exitFullscreen==='function')doc.exitFullscreen().catch(()=>{});if(dialog.open)dialog.close();restore();}
  function open(){if(dialog.open)return;mount.append(stage);try{dialog.showModal();}catch(e){restore();throw e;}if(label)label.textContent='Tap to return';fixture.setAttribute('aria-label','Return to dashboard');update();}
- fixture.onclick=()=>dialog.open?close():open();
+ const toggle=()=>dialog.open?close():open();
+ // Controls inside the stage (the tactic pill and its menu) handle their own taps.
+ const own=event=>{const control=event.target.closest('button,a,[role="group"]');return !control||control===fixture;};
+ fixture.onclick=event=>{if(own(event))toggle();};
+ if(fixture.tagName!=='BUTTON')fixture.onkeydown=event=>{if(event.target===fixture&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggle();}};
  $('match-focus-close').onclick=close;
  $('match-focus-stats').onclick=()=>{close();onStats();};
  native.onclick=async()=>{try{if(doc.fullscreenElement===surface)await doc.exitFullscreen();else await surface.requestFullscreen();}catch{}update();};

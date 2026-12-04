@@ -36,11 +36,22 @@ def career_api(page, url):
 
 
 def assert_home_fits(page):
+    # The pitch is fitted to the space left after a render; let that frame land.
+    page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     phone = page.locator('.phone')
     dimensions = phone.evaluate('el => [el.scrollHeight, el.clientHeight, el.scrollWidth, el.clientWidth]')
-    assert dimensions[0] <= dimensions[1] + 1 and dimensions[2] <= dimensions[3] + 1, dimensions
-    selectors = ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
-                 '#league-card', '#friends-card', '.dock-tab')
+    assert dimensions[2] <= dimensions[3] + 1, dimensions
+    # The pitch keeps its true 124:81 shape and is never stretched.
+    ratio = page.evaluate("(() => { const r = document.getElementById('pitch').getBoundingClientRect(); return r.width / r.height })()")
+    assert abs(ratio - 124 / 81) < 0.02, ratio
+    # Phone-sized and larger screens hold the whole home on one screen. Very
+    # short screens scroll rather than squash the pitch or clip the cards.
+    short = page.viewport_size['height'] < 700
+    if not short:
+        assert dimensions[0] <= dimensions[1] + 1, dimensions
+    selectors = ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo', '.dock-tab')
+    if not short:
+        selectors += ('#league-card', '#friends-card')
     frame = phone.bounding_box()
     for selector in selectors:
         for control in page.locator(selector).all():
@@ -87,7 +98,8 @@ def career_flow(page, url, suffix):
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
     page.screenshot(path=str(OUT / f'career-{suffix}.png'))
-    page.locator('#fixture-view').click()
+    # Tapping a player marker names them; tapping the rest of the match opens the full view.
+    page.locator('#fixture-view .score').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
     assert_match_focus_frame(page)
     page.locator('#match-focus-stats').click()
@@ -98,14 +110,23 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     page.locator('#back').click()
 
-    # V3.0 moves tactics off the home screen; they open from account or manage game.
-    page.locator('.dock-tab[data-tab=account]').click()
-    page.locator('[data-page=tactics]').click()
-    page.locator('[data-tactic=Attacking]').click()
-    expect(page.locator('[data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
+    # Tapping the style pill on the pitch changes it in place; it does not open the full view.
+    page.locator('#tactic-pill').click()
+    expect(page.locator('#tactic-menu')).to_be_visible()
+    assert not page.locator('#match-focus').is_visible()
+    page.locator('#tactic-menu [data-tactic=Defensive]').click()
+    expect(page.locator('#tactic-pill')).to_have_text('Defensive')
+    expect(page.locator('#tactic-menu')).to_be_hidden()
+
+    # Style and pressing live in manage game with formation and players. Every change saves at once.
+    page.locator('#manage-action').click()
+    page.locator('#content [data-tactic=Attacking]').click()
+    expect(page.locator('#content [data-tactic=Attacking]')).to_have_attribute('aria-pressed', 'true')
     page.locator('#press-toggle').click()
     expect(page.locator('#press-toggle')).to_have_attribute('aria-pressed', 'true')
-    page.locator('#tactics-back').click()
+    assert page.locator('#tactics-page, #save-lineup').count() == 0
+    page.locator('#back').click()
+    expect(page.locator('#tactic-pill')).to_have_text('Attacking')
 
     page.locator('.dock-tab[data-tab=shop]').click()
     page.locator('#shop-rewards').click()
@@ -122,10 +143,13 @@ def career_flow(page, url, suffix):
     expect(page.locator('#open-pack')).not_to_contain_text('free pack')
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
     pack = page.locator('.pack-reveal [data-profile]').first
-    picked = pack.locator('.player-name').text_content()
+    surname = pack.locator('.player-name').text_content()
+    full_name = pack.get_attribute('aria-label').removeprefix('View ').split(',')[0]
+    assert full_name.split()[-1] == surname, (full_name, surname)
     expect(pack.locator('.kit-number')).to_have_count(1)
+    assert pack.evaluate("el => { const n = el.querySelector('.player-name'); return getComputedStyle(n).whiteSpace === 'nowrap' && n.getClientRects().length === 1 }")
     pack.click()
-    expect(page.locator('.player-hero .player-name')).to_have_text(picked)
+    expect(page.locator('.player-hero .player-name')).to_have_text(full_name)
     expect(page.locator('.player-hero .player-avatar')).to_be_visible()
     expect(page.locator('.attribute meter').first).to_be_visible()
     page.locator('#back').click()
@@ -136,10 +160,12 @@ def career_flow(page, url, suffix):
     page.locator('.formation-player').first.click()
     page.locator('#replace-player').click()
     expect(page.locator('#bench-slot')).to_be_visible()
-    page.locator('#formation').select_option('4-2-3-1')
+    page.locator('[data-formation="4-2-3-1"]').click()
+    expect(page.locator('[data-formation="4-2-3-1"]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
+    assert career_api(page, url)['formation'] == '4-2-3-1'
     page.locator('#auto-lineup').click()
-    page.locator('#save-lineup').click()
-    expect(page.locator('#save-lineup')).to_be_disabled()
+    expect(page.locator('#manage-status')).to_have_text('Changes save automatically')
     page.locator('#collection-link').click()
     expect(page.locator('#collection-count')).to_have_text('48 players')
     page.locator('#collection-rarity').select_option('diamond')

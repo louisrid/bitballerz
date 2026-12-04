@@ -9,13 +9,13 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <link rel="manifest" href="./manifest.webmanifest?v=65" />
+    <link rel="manifest" href="./manifest.webmanifest?v=66" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=65" />
-    <link rel="stylesheet" href="./src/typography.css?v=65" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=65" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=65" />
+    <link rel="stylesheet" href="./src/viewport.css?v=66" />
+    <link rel="stylesheet" href="./src/typography.css?v=66" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=66" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=66" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
@@ -57,9 +57,11 @@
       <section id="home">
         <!-- 03 Live match: crests and score above, event banner and possession below. -->
         <div id="match-stage">
-          <button
+          <div
             id="fixture-view"
             class="fixture"
+            role="button"
+            tabindex="0"
             aria-label="Expand live match"
             aria-haspopup="dialog"
           >
@@ -81,7 +83,14 @@
                 height="405"
                 aria-label="Live football pitch"
               ></canvas>
-              <span class="tactic-pill" id="tactic-pill">balanced</span>
+              <div class="tactic-control" id="tactic-control">
+                <button type="button" class="tactic-pill" id="tactic-pill" aria-haspopup="true" aria-expanded="false" aria-controls="tactic-menu" aria-label="Team style: Balanced. Change">Balanced</button>
+                <div class="tactic-menu" id="tactic-menu" role="group" aria-label="Team style" hidden>
+                  <button type="button" data-tactic="Attacking" aria-pressed="false">Attacking</button
+                  ><button type="button" data-tactic="Balanced" aria-pressed="true">Balanced</button
+                  ><button type="button" data-tactic="Defensive" aria-pressed="false">Defensive</button>
+                </div>
+              </div>
               <svg class="match-expand-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -101,7 +110,7 @@
                 <small id="possession-away-value">50%</small>
               </span>
             </div>
-          </button>
+          </div>
         </div>
 
         <!-- 04 Three actions, immediately beneath the live match. -->
@@ -146,46 +155,6 @@
           <span class="friend-rows" id="friend-rows"></span>
         </div>
         <a id="add-friends" class="club-link" href="./?club=1&amp;view=friends" hidden>add friends</a>
-      </section>
-
-      <section id="tactics-page" hidden>
-        <button id="tactics-back" class="back">back</button>
-        <section
-          id="manager-panel"
-          class="manager-panel"
-          aria-labelledby="manager-heading"
-        >
-          <div class="manager-title">
-            <h2 id="manager-heading">Tactics</h2>
-            <span id="tactic-saved">Balanced</span>
-          </div>
-          <div
-            class="tactic-options"
-            role="group"
-            aria-label="Team mentality"
-          >
-            <button
-              type="button"
-              data-tactic="Attacking"
-              aria-pressed="false"
-            >
-              Attack</button
-            ><button type="button" data-tactic="Balanced" aria-pressed="true">
-              Balanced</button
-            ><button
-              type="button"
-              data-tactic="Defensive"
-              aria-pressed="false"
-            >
-              Defend
-            </button>
-          </div>
-          <button id="press-toggle" type="button" aria-pressed="false">
-            <span>Pressing</span><strong id="press-status">Off</strong>
-          </button>
-          <p id="tactic-help" class="dim" role="status" hidden></p>
-          <div id="focus-result" class="last-match" hidden></div>
-        </section>
       </section>
 
       <section id="detail" hidden>
@@ -271,6 +240,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=65"></script>
+    <script type="module" src="./src/career-preview.mjs?v=66"></script>
   </body>
 </html>
