@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=69';
+import {renderBadge,validBadge} from './badges.mjs?v=70';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=69';
+import {mountMatchFocus} from './match-focus.mjs?v=70';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
@@ -72,18 +72,6 @@ if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').te
 }
 function sync(){return call({action:'sync'})}
 function command(action,payload={}){if(busy||!state||(state.pendingMatches&&action!=='claim-gold'))return;if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
-function confirmPurchase(title, price, action, note=null){
- const dialog=$('career-confirm');
- if(dialog.open)return Promise.resolve(false);
- $('confirm-title').textContent=title;
- $('confirm-price').classList.toggle('confirm-note',note!==null);if(note===null)$('confirm-price').innerHTML=gold(price);else $('confirm-price').textContent=note;
- $('confirm-action').textContent=action;
- dialog.returnValue='cancel';
- return new Promise(resolve=>{
-  dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});
-  dialog.showModal();
- });
-}
 function showPromotion(p){const dialog=$('promotion-splash'),key=`bb.promotion.${state.account.id}`;try{if(localStorage.getItem(key)===p.id)return;}catch{}if(dialog.open)return;matchFocus?.close();const reward=state.rewards.find(r=>r.id===p.rewardId&&!r.claimed);$('promotion-league').textContent=p.to;$('promotion-bonus').innerHTML=reward?`${gold(reward.gold)} + ${reward.packs} ${reward.packs===1?'pack':'packs'} ready to claim`:'';$('promotion-rewards').hidden=!reward;dialog.dataset.promotion=p.id;dialog.showModal();}
 function dismissPromotion(go){const dialog=$('promotion-splash');try{localStorage.setItem(`bb.promotion.${state.account.id}`,dialog.dataset.promotion);}catch{}if(dialog.open)dialog.close();if(go)changePage('rewards');}
 $('promotion-rewards').onclick=()=>dismissPromotion(true);$('promotion-close').onclick=()=>dismissPromotion(false);$('promotion-splash').addEventListener('cancel',event=>{event.preventDefault();dismissPromotion(false);});
@@ -96,15 +84,15 @@ $('promotion-rewards').onclick=()=>dismissPromotion(true);$('promotion-close').o
 function guideStep(){
  if(!state)return null;
  const j=state.journey;
- if(!j.welcomeClaimed)return {id:'welcome',page:'rewards',target:'shop',action:'claim welcome packs'};
- if(state.freePacks)return {id:'packs',page:'packs',target:'shop',action:`open packs · ${state.freePacks} left`};
+ if(!j.welcomeClaimed)return {id:'welcome',page:'shop',target:'shop',action:'claim welcome packs'};
+ if(state.freePacks)return {id:'packs',page:'shop',target:'shop',action:`open packs · ${state.freePacks} left`};
  if(ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold)return {id:'gold',page:null,target:'claim-gold',action:`claim ${number(state.claimableGold)} gold`};
  return null;
 }
 const GUIDE_HINTS={
- welcome:{page:'rewards',text:'claim the welcome reward below. it gives you 10 free packs.'},
- packs:{page:'packs',text:'open each free pack. every player you get joins your squad straight away.'},
+ welcome:{page:'shop',text:'claim the welcome gift below. it gives you 10 free packs.'},
+ packs:{page:'shop',text:'open each free pack. every player you get joins your squad straight away.'},
  xi:{page:'squad',text:'tap best xi to field your strongest players. changes save straight away.'}
 };
 function guideHint(on){
@@ -123,13 +111,13 @@ const guideKey=()=>`bb.guide.${state?.account.id||'none'}`;
 function guideSeen(){try{return localStorage.getItem(guideKey())==='1';}catch{return false;}}
 function openGuide(auto=false){
  const dialog=$('guide');
- if(!state||dialog.open||$('promotion-splash').open||$('career-confirm').open)return;
+ if(!state||dialog.open||$('promotion-splash').open)return;
  const j=state.journey;
  const better=ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total;
  const items=[
-  {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are free, in shop under rewards & packs.'},
+  {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are free, at the top of the shop.'},
   {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
-  {done:j.welcomeClaimed&&!state.freePacks&&!better,title:'pick your best xi',text:'manage game, then best xi and save xi.'},
+  {done:j.welcomeClaimed&&!state.freePacks&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
   {done:state.stats.played>0,title:'let the matches play',text:'a match kicks off every 3 minutes, even while you are away. claim the gold each one earns.'},
   j.complete?{done:true,title:'starter journey complete',text:'promotion now comes from elo and squad strength.'}
    :{done:false,title:`reach ${j.next}`,text:`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins · ${j.xiOvr} / ${j.requiredOvr} ovr`}
@@ -178,6 +166,7 @@ function openProfile(id, slot=null){
 const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'account',elo:'account'};
 function changePage(next){
  if(next==='tactics')next='squad';
+ if(next==='rewards'||next==='packs')next='shop';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
  const previous=page;
  if(page!==next)document.querySelector('.phone').scrollTop=0;
@@ -192,7 +181,7 @@ function changePage(next){
   draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;squadSlot=9;benchQuery='';benchLimit=12;
  }
  if(next==='match'&&previous!==next)matchRecipe='';
- if(next==='packs'&&previous!==next)packSignature='';
+ if(next==='shop'&&previous!==next)shopSignature='';
  if(next==='squad'&&previous!==next){squadSignature='';if(previous!=='player-card'){manageMessage='';sheetPick=null;}}
  if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next!=='home')renderPage();
@@ -251,77 +240,64 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='settings'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='elo'){root.innerHTML=`<h2>${eloTag(elo(state.manager?.points??state.elo))}</h2><p class="dim">${e(state.division)}</p><div class="career-grid">${[['played',state.stats.played],['won',state.stats.won],['drawn',state.stats.drawn],['lost',state.stats.lost]].map(([n,v])=>`<div><strong>${number(v)}</strong>${n}</div>`).join('')}</div><h2 class="career-heading">recent matches</h2><div class="list">${state.recent.map(r=>`<div class="career-item"><span>${e(r.opponent)}<small>${eloTag(eloDelta(r.eloBeforeMilli,r.eloAfterMilli))} · ${gold(r.gold,'+')}</small></span><strong class="career-result-${r.outcome==='won'?'win':r.outcome==='lost'?'lost':'draw'}">${r.score.join(' : ')}</strong></div>`).join('')||'<p class="dim">No completed matches yet.</p>'}</div>`;return;}
- if(page==='shop'){
-  root.innerHTML=`<h2>Shop</h2><div class="account-links"><button type="button" id="shop-rewards">rewards &amp; packs<span aria-hidden="true">&rsaquo;</span></button></div><h2 class="career-heading">Daily Store</h2><div class="list">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action"${owned.has(p.id)||state.gold<p.price||!canChange()?' disabled':''} aria-label="Buy ${e(p.name)}">${owned.has(p.id)?'Owned':gold(p.price)}</button>`)).join('')}</div>`;
-  $('shop-rewards').onclick=()=>changePage('rewards');
-  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{
-   if(!canChange())return;
-   const p=state.shop.players.find(x=>x.id===b.dataset.buy);
-   const shopSlot=state.shop.slot;
-   if(await confirmPurchase(p.name,p.price,'Buy player'))command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price});
-  });return;
- }
- if(page==='rewards'){renderRewards(disabled);return;}
+ if(page==='shop'){renderShop();return;}
  if(page==='stats'){renderStats();return;}
- if(page==='packs')renderPacks();
 }
-function renderPacks(){
- const pack=state.pack;
- // Only rebuild when something actually changed, so a periodic sync cannot
- // tear the Pack odds disclosure out of the DOM before its toggle fires.
- const signature=JSON.stringify([state.gold,state.freePacks,pack,lastPack?.players?.map(p=>p.id)??null,canChange(),packFocus]);
- if(signature===packSignature&&root.querySelector('#pack-odds'))return;
- packSignature=signature;
- const ownedOdds=pack.odds, last=lastPack?.players;
- const tiers=['diamond','super','rare','base'];
- // Standard cards are Base (OVR 50-69) or Uncommon (70-76) by the pack's range.
- const [low,high]=pack.baseRange||[50,76];
+// Shop: one page. Free things to claim, two packs on sale and the daily
+// store, all as plain rows with a gold price. Buying takes two taps on the
+// price (no pop-ups): the first arms it, the second buys.
+let shopSignature='';
+const PACK_ICON='<svg class="pack-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="24" height="34" rx="4" transform="rotate(-10 25 23)" class="pack-back"/><rect x="11" y="8" width="26" height="34" rx="4" class="pack-front"/><path d="M24 17l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8Z" class="pack-star"/></svg>';
+function twoTap(button,run){
+ if(button.dataset.armed){clearTimeout(button._disarm);delete button.dataset.armed;run();return;}
+ root.querySelectorAll('[data-armed]').forEach(b=>{clearTimeout(b._disarm);delete b.dataset.armed;b.innerHTML=b.dataset.label;});
+ button.dataset.label=button.innerHTML;button.dataset.armed='1';button.innerHTML=button.dataset.confirm||'tap to confirm';
+ button._disarm=setTimeout(()=>{if(button.isConnected&&button.dataset.armed){delete button.dataset.armed;button.innerHTML=button.dataset.label;}},4000);
+}
+const packChance=o=>{const h=o.hitOdds||{};const best=(h.rare||0)+(h.super||0)+(h.diamond||0);return `${Number(best.toFixed(1))}% rare or better`;};
+function packOddsTable(o){
+ const odds=o.odds;if(!odds?.available)return '<p class="dim">Pool exhausted</p>';
+ const [low,high]=o.baseRange||[50,76];
  const standard=high<70?['base','base']:low>=70?['uncommon','uncommon']:['uncommon','base or uncommon'];
- const tierName=tier=>tier==='base'?standard[1]:tier,tierClass=tier=>tier==='base'?standard[0]:tier;
+ const name=tier=>tier==='base'?standard[1]:tier,cls=tier=>tier==='base'?standard[0]:tier;
  const pct=value=>Number(value.toFixed(3))+'%';
- const odds=ownedOdds?.available?`<div class="pack-odds"><table><thead><tr><th>Rarity</th><th>1</th><th>2</th><th>3</th><th>Pack</th></tr></thead><tbody>${tiers.map(tier=>`<tr><th class="rarity rarity-${tierClass(tier)}" scope="row"><span class="player-name">${tierName(tier)}</span></th>${ownedOdds.slots.map(slot=>`<td>${pct(slot[tier])}</td>`).join('')}<td>${pct(ownedOdds.atLeastOne[tier])}</td></tr>`).join('')}</tbody></table></div>`:'<p class="dim">Pool exhausted</p>';
- const focus=pack.focusAllowed?`<label for="pack-focus">Position focus</label><select id="pack-focus" class="select">${RECRUITMENT_FOCUSES.map(x=>`<option value="${x.id}"${packFocus===x.id?' selected':''}>${e(x.label)}</option>`).join('')}</select>`:'';
- const gain=lastPack?.upgrade?.delta>0?`<p class="dim">Best XI +${lastPack.upgrade.delta} OVR</p>`:'';
- root.innerHTML=`<h2>${e(pack.name)}</h2>${guideHint('packs')}
-  ${focus}<button class="wide career-action" id="open-pack"${!canChange()||(!pack.free&&(state.gold<pack.price||ownedOdds?.available===false))?' disabled':''}>${pack.free?ownedOdds?.available===false?'Exchange free pack':`Open free pack · ${state.freePacks} left`:`Open pack · ${gold(pack.price)}`}</button>
-  <details id="pack-odds"${oddsOpen?' open':''}><summary>Pack odds</summary>${odds}</details>
-  ${last?`<h2 class="career-heading">New players</h2><div class="pack-reveal">${last.map(p=>playerCard(p)).join('')}</div>${gain}<button class="wide" id="pack-squad">Squad</button>`:''}`;
+ return `<div class="pack-odds"><table><thead><tr><th>Rarity</th><th>1</th><th>2</th><th>3</th><th>Pack</th></tr></thead><tbody>${['diamond','super','rare','base'].map(tier=>`<tr><th class="rarity rarity-${cls(tier)}" scope="row"><span class="player-name">${name(tier)}</span></th>${odds.slots.map(slot=>`<td>${pct(slot[tier])}</td>`).join('')}<td>${pct(odds.atLeastOne[tier])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderShop(){
+ const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
+ const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.inventory.length,lastPack?.players?.map(p=>p.id)??null,ready,guideStep()?.id??null,oddsOpen]);
+ if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
+ shopSignature=signature;
+ const login=state.dailyLogin,rewards=state.rewards.filter(r=>!r.claimed),free=state.pack?.free&&state.freePacks>0;
+ const summary=r=>[r.gold?gold(r.gold):'',r.packs?`${r.packs} free ${r.packs===1?'pack':'packs'}`:''].filter(Boolean).join(' · ');
+ const freeRows=[
+  login&&!login.claimed?`<div class="career-item shop-row"><span class="shop-icon">${COIN}</span><div class="career-player"><strong>Daily reward</strong><small>${summary(login)}</small></div><button class="career-action" id="claim-daily"${off}>claim</button></div>`:'',
+  ...rewards.map(r=>`<div class="career-item shop-row"><span class="shop-icon">${r.packs?PACK_ICON:COIN}</span><div class="career-player"><strong>${e(r.title)}</strong><small>${summary(r)}</small></div><button class="career-action" data-claim="${e(r.id)}"${off}>claim</button></div>`),
+  free?`<div class="career-item shop-row"><span class="shop-icon">${PACK_ICON}</span><div class="career-player"><strong>Free pack</strong><small>${e(state.pack.name)} · ${state.freePacks} left</small></div><button class="career-action" id="open-free-pack"${off||(state.pack.odds?.available===false?'':'')}>${state.pack.odds?.available===false?'swap for gold':'open'}</button></div>`:''
+ ].filter(Boolean).join('');
+ const packRows=(state.packs||[]).map(o=>`<div class="career-item shop-row shop-pack"><span class="shop-icon">${PACK_ICON}</span><div class="career-player"><strong>${e(o.name)}</strong><small>3 players · ${packChance(o)}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></div>`).join('');
+ const last=lastPack?.players;
+ root.innerHTML=`<h2>Shop</h2>${guideHint('shop')}
+  ${freeRows?`<h3 class="manage-label settings-label">Free</h3><div class="list">${freeRows}</div>`:''}
+  ${last?`<h3 class="manage-label settings-label">New players</h3><div class="pack-reveal">${last.map(p=>playerCard(p)).join('')}</div>${lastPack.upgrade?.delta>0?`<p class="dim">Best XI +${lastPack.upgrade.delta} OVR</p>`:''}<button class="wide" id="pack-squad">put them in your team</button>`:''}
+  <h3 class="manage-label settings-label">Packs</h3><div class="list" id="shop-packs">${packRows}</div>
+  <details id="pack-odds"${oddsOpen?' open':''}><summary>pack odds</summary>${(state.packs||[]).map(o=>`<h4 class="odds-title">${e(o.name)}</h4>${packOddsTable(o)}`).join('')}</details>
+  <h3 class="manage-label settings-label">Daily store</h3><div class="list" id="shop-store">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${owned.has(p.id)?'Owned':gold(p.price)}</button>`)).join('')}</div>`;
  $('pack-odds').ontoggle=event=>{if(event.target.isConnected)oddsOpen=event.target.open;};
- if($('pack-focus'))$('pack-focus').onchange=event=>{packFocus=event.target.value;};
- $('open-pack').onclick=async()=>{
-  if(!canChange())return;
-  const quote={packKey:pack.key,expectedPrice:pack.price,focus:pack.focusAllowed?packFocus:'auto'};
-  if(pack.free||await confirmPurchase(pack.name,pack.price,'Open pack')){
-   command('open-pack',quote);
-  }
- };
+ if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
+ root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
+ if($('open-free-pack'))$('open-free-pack').onclick=()=>{if(canChange())command('open-pack',{packKey:state.pack.key,expectedPrice:0,focus:'auto'});};
+ root.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{
+  if(!canChange())return;const o=state.packs.find(x=>x.key===b.dataset.pack);if(!o)return;
+  twoTap(b,()=>command('open-pack',{packKey:o.key,expectedPrice:o.price,paid:true,focus:'auto'}));
+ });
+ root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
+  if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;
+  twoTap(b,()=>command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price}));
+ });
  if($('pack-squad'))$('pack-squad').onclick=()=>changePage('squad');
  const step=guideStep()?.id;
- if(step==='packs')coach('#open-pack');
- else if(step==='xi')coach('#pack-squad');
-}
-
-function renderRewards(disabled){
- const available=state.rewards.filter(r=>!r.claimed);
- const login=state.dailyLogin;
- const rewardSummary=r=>[r.gold?gold(r.gold):'',r.packs?`${r.packs} ${r.packs===1?'pack':'packs'}`:''].filter(Boolean).join(' · ');
- const rows=available.map(r=>`<div class="career-item reward-card">
-   <div><strong>${e(r.title)}</strong><small>${rewardSummary(r)}</small></div>
-   <button class="career-action" data-claim="${e(r.id)}"${disabled}>Claim</button>
-  </div>`).join('');
- const daily=login?`<div class="career-item reward-card">
-   <div><strong>Daily login</strong><small>${login.claimed?'Claimed today':rewardSummary(login)}</small></div>
-   <button class="career-action" id="claim-daily"${disabled||(login.claimed?' disabled':'')}>Claim</button>
-  </div>`:'';
- root.innerHTML=`<h2>Rewards &amp; Packs</h2>${guideHint('rewards')}<div class="reward-balance">
-    <strong>${number(state.freePacks)}</strong><span>free packs available</span><button id="reward-packs">Open packs</button>
-  </div><div class="list">${daily}${rows}</div>`;
- root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
- if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
- $('reward-packs').onclick=()=>changePage('packs');
- const step=guideStep()?.id;
- if(step==='welcome')coach('[data-claim="welcome"]');
- else if(step==='packs')coach('#reward-packs');
+ if(step==='welcome')coach('[data-claim="welcome"]');else if(step==='packs')coach('#open-free-pack');else if(step==='xi')coach('#pack-squad');
 }
 
 const COG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
@@ -364,7 +340,7 @@ async function renderSettings(){
     ${link('club name and username','href="./?club=1&amp;view=settings"')}
     ${link('badge and kits','href="./?club=1&amp;view=badge"')}
    </div>
-   <button type="button" class="wide settings-logout" id="settings-logout">Log out</button>`;
+   <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
   const field=$('settings-password'),message=$('settings-message'),save=$('settings-save-password');
   save.onclick=async()=>{
    const password=field.value;if(password.length<6){message.textContent='Choose a password of at least 6 characters.';field.focus();return}
@@ -373,11 +349,10 @@ async function renderSettings(){
    catch(error){message.textContent=error.message;save.disabled=false}
   };
   field.onkeydown=event=>{if(event.key==='Enter')save.click()};
-  $('settings-logout').onclick=async()=>{
-   if(!await confirmPurchase('Log out of this device?',0,'Log out','Log back in any time with your username and password.'))return;
+  $('settings-logout').onclick=event=>twoTap(event.currentTarget,async()=>{
    try{await clubApi('logout')}catch{}
    location.href='./';
-  };
+  });
  };
  settingsNote='';draw();
  try{settingsAccount=(await clubApi('session')).account}catch{settingsAccount=null}
@@ -689,10 +664,76 @@ function updateCollection(){
 }
 
 let detailSecond=-1,lastPaint=0,homeShare=-1;
-function tick(){if(document.hidden){frameId=0;return;}try{
- const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
- if(state&&!busy&&!pendingCommand&&!$('career-confirm').open&&now>=nextSync)sync();
- }catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
+// Full screen, only from the button on the pitch. Android, iPad and desktop
+// use real full screen, turned landscape. iPhone Safari cannot make a page
+// full screen, so the match is streamed into a video and opened in the
+// native player: full screen and horizontal, like a broadcast.
+let broadcast=null;
+const canBroadcast=()=>typeof HTMLVideoElement!=='undefined'&&'webkitEnterFullscreen' in HTMLVideoElement.prototype&&typeof HTMLCanvasElement.prototype.captureStream==='function';
+function goFullscreen(){
+ clearTag();
+ const surface=$('match-focus-surface');
+ if(document.fullscreenEnabled&&typeof surface.requestFullscreen==='function'){
+  matchFocus.open();
+  surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
+  return;
+ }
+ if(canBroadcast()&&match&&state){startBroadcast();return;}
+ matchFocus.open();
+}
+function startBroadcast(){
+ stopBroadcast();
+ const canvas=document.createElement('canvas');canvas.className='broadcast-canvas';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);
+ const feed=new Pitch(canvas);feed.markerSize=16;feed.showLabels=false;
+ const video=document.createElement('video');video.className='broadcast-video';video.muted=true;video.autoplay=true;video.setAttribute('playsinline','');video.setAttribute('aria-label','Live match full screen');
+ document.querySelector('#home .pitch-wrap')?.append(video);
+ broadcast={canvas,feed,video,stream:null,timer:0};
+ drawBroadcast(null);
+ broadcast.stream=canvas.captureStream(30);video.srcObject=broadcast.stream;
+ // Keep the feed moving even if the page's animation frames pause behind the player.
+ broadcast.timer=setInterval(()=>{if(performance.now()-lastPaint>70)paintFrame();},40);
+ video.addEventListener('webkitendfullscreen',stopBroadcast,{once:true});
+ const enter=()=>{try{video.webkitEnterFullscreen();return true;}catch{return false;}};
+ video.play().catch(()=>{});
+ if(!enter())video.addEventListener('loadedmetadata',()=>{if(!enter()){stopBroadcast();matchFocus.open();}},{once:true});
+}
+function stopBroadcast(){
+ if(!broadcast)return;
+ clearInterval(broadcast.timer);broadcast.stream?.getTracks().forEach(track=>track.stop());
+ broadcast.video.remove();broadcast.canvas.remove();broadcast=null;
+}
+function drawBroadcast(before){
+ const {canvas,feed}=broadcast;
+ feed.draw(match,before??snapshot(match),1);
+ const ctx=canvas.getContext('2d'),u=canvas.width/1280,teams=state.active.fixture.teams;
+ const score=lastState?.score??[0,0],minute=$('minute').textContent;
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textBaseline='middle';
+ const round=(x,y,w,h,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
+ // score bug, top left
+ const x=28*u,y=24*u,h=54*u;
+ ctx.font=`800 ${26*u}px system-ui, sans-serif`;
+ const home=teams[0].code||'HOM',away=teams[1].code||'AWY',line=`${score[0]} - ${score[1]}`;
+ const wHome=ctx.measureText(home).width,wScore=ctx.measureText(line).width,wAway=ctx.measureText(away).width;
+ const pad=16*u,chip=8*u,width=pad+chip+10*u+wHome+22*u+wScore+22*u+wAway+10*u+chip+pad;
+ round(x,y,width,h,10*u,'rgba(8,8,10,.88)');
+ let cx=x+pad;ctx.fillStyle=teams[0].colour||'#e51d59';ctx.fillRect(cx,y+12*u,chip,h-24*u);cx+=chip+10*u;
+ ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(home,cx,y+h/2);cx+=wHome+22*u;
+ ctx.fillText(line,cx,y+h/2);cx+=wScore+22*u;ctx.fillText(away,cx,y+h/2);cx+=wAway+10*u;
+ ctx.fillStyle=teams[1].colour||'#fff';ctx.fillRect(cx,y+12*u,chip,h-24*u);
+ ctx.font=`700 ${22*u}px system-ui, sans-serif`;const wMin=ctx.measureText(minute).width;
+ round(x+width+8*u,y,wMin+28*u,h,10*u,'#e51d59');ctx.fillStyle='#fff';ctx.fillText(minute,x+width+22*u,y+h/2);
+ // live, top right
+ ctx.font=`800 ${20*u}px system-ui, sans-serif`;const wLive=ctx.measureText('LIVE').width;
+ round(canvas.width-28*u-wLive-44*u,y+8*u,wLive+44*u,h-16*u,(h-16*u)/2,'rgba(8,8,10,.88)');
+ ctx.fillStyle='#3ddc84';ctx.beginPath();ctx.arc(canvas.width-28*u-wLive-24*u,y+h/2,6*u,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff';ctx.fillText('LIVE',canvas.width-28*u-wLive-12*u,y+h/2);
+ ctx.restore();
+}
+function paintFrame(){
+ const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match'||broadcast)&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);if(broadcast)drawBroadcast(before);lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);if(goal)flashGoal(goal);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);const stats=root.querySelector('.match-stats');if(stats){const [a,b]=lastState.possession.ticksByTeam,pct=a+b?Math.round(a/(a+b)*100):50;[...lastState.score,pct+'%',100-pct+'%'].forEach((value,i)=>{stats.children[i].firstElementChild.textContent=value;});}}}
+ if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
+ }
+function tick(){if(document.hidden&&!broadcast){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
 root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
@@ -701,8 +742,8 @@ $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldCla
 const BACK_TO={'player-card':null,collection:'squad',rewards:'shop',packs:'shop',settings:'account',stats:'account',leaderboards:'account',elo:'account',match:'home'};
 $('back').onclick=()=>changePage(page==='player-card'?profileBack:BACK_TO[page]??'home');
 
-matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true});$('elo').onclick=()=>changePage('elo');
+matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('elo');
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(!document.hidden){lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null)return;event.stopPropagation();tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(!document.hidden){lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
 renderTactics();sync();tick();

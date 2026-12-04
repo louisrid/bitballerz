@@ -65,10 +65,13 @@ def assert_landscape_focus(page):
     info = page.evaluate("""(() => { const d = document.getElementById('match-focus'), c = document.getElementById('pitch');
       const r = c.getBoundingClientRect();
       return {cls: d.className, size: [c.clientWidth, c.clientHeight], box: [r.left, r.top, r.right, r.bottom],
-              view: [innerWidth, innerHeight], coarse: matchMedia('(pointer: coarse)').matches}; })()""")
-    assert 'is-landscape' in info['cls'], info
+              view: [innerWidth, innerHeight], coarse: matchMedia('(pointer: coarse)').matches,
+              full: document.fullscreenElement === document.getElementById('match-focus-surface')}; })()""")
     upright = info['view'][1] > info['view'][0]
-    assert ('is-rotated' in info['cls']) == (upright and info['coarse']), info
+    # Real full screen cannot be turned with CSS; there the phone itself is turned.
+    rotated = upright and info['coarse'] and not info['full']
+    assert ('is-rotated' in info['cls']) == rotated, info
+    assert ('is-landscape' in info['cls']) == (rotated or not upright), info
     width, height = info['size']
     assert abs(width / height - 124 / 81) < 0.02, info
     left, top, right, bottom = info['box']
@@ -111,8 +114,12 @@ def career_flow(page, url, suffix):
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
     page.screenshot(path=str(OUT / f'career-{suffix}.png'))
-    # Tapping a player marker names them; tapping the rest of the match opens the full view.
-    page.locator('#fixture-view .score').click()
+    # Taps on the pitch only pick or clear a player; full screen opens only from its button.
+    box = page.locator('#pitch').bounding_box()
+    page.mouse.click(box['x'] + 6, box['y'] + box['height'] - 8)
+    page.wait_for_timeout(200)
+    assert not page.locator('#match-focus').is_visible()
+    page.locator('#match-fullscreen').click()
     expect(page.locator('#match-focus #pitch')).to_be_visible()
     assert_landscape_focus(page)
     page.locator('#match-focus-stats').click()
@@ -140,19 +147,19 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     expect(page.locator('#tactic-pill')).to_have_text('Attacking')
 
+    # One shop page: free items, two packs and the daily store. No sub-pages or pop-ups.
     page.locator('.dock-tab[data-tab=shop]').click()
-    page.locator('#shop-rewards').click()
+    assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
+    expect(page.locator('#shop-packs [data-pack]')).to_have_count(2)
+    expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(2)
     page.locator('#claim-daily').click()
-    expect(page.locator('#claim-daily')).to_be_disabled()
-    expect(page.get_by_text('Claimed today', exact=False)).to_be_visible()
+    expect(page.locator('#claim-daily')).to_have_count(0)
     page.locator('[data-claim=welcome]').click()
-    expect(page.locator('.reward-balance strong')).to_have_text('10')
-    expect(page.locator('#reward-packs.coach')).to_have_count(1)
-    page.locator('#reward-packs').click()
+    expect(page.locator('#open-free-pack.coach')).to_have_count(1)
     for i in range(10, 0, -1):
-        expect(page.locator('#open-pack')).to_have_text(f'Open free pack · {i} left')
-        page.locator('#open-pack').click()
-    expect(page.locator('#open-pack')).not_to_contain_text('free pack')
+        expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
+        page.locator('#open-free-pack').click()
+    expect(page.locator('#open-free-pack')).to_have_count(0)
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
     pack = page.locator('.pack-reveal [data-profile]').first
     surname = pack.locator('.player-name').text_content()
@@ -166,7 +173,8 @@ def career_flow(page, url, suffix):
     expect(page.locator('.attribute meter').first).to_be_visible()
     page.locator('#back').click()
     page.locator('#pack-odds summary').click()
-    expect(page.locator('.pack-odds table')).to_be_visible()
+    expect(page.locator('.pack-odds table')).to_have_count(2)
+    expect(page.locator('.pack-odds table').first).to_be_visible()
     page.locator('#pack-squad').click()
     # One team sheet: tap a starter, then tap a substitute to bring them on.
     starters = page.locator('.team-sheet .formation-player')
@@ -200,8 +208,8 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    expect(page.locator('[data-profile]')).to_have_count(11)
-    page.locator('[data-profile]').first.click()
+    expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
+    page.locator('#shop-store [data-profile]').first.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
         page.screenshot(path=str(OUT / 'career-profile-mobile.png'))
@@ -244,31 +252,25 @@ def purchase_flow(page, url):
     opening = career_api(page, url)
     diamond = opening['shop']['players'][0]
     page.locator('.dock-tab[data-tab=shop]').click()
+    # Two taps on the price buy: the first only arms it.
     buy = page.locator('[data-buy]').first
+    expect(buy).to_contain_text(f"{diamond['price']:,}")
     buy.click()
-    dialog = page.locator('#career-confirm')
-    expect(dialog).to_be_visible()
-    expect(dialog).to_have_css('background-color', 'rgb(0, 0, 0)')
-    expect(dialog.locator('#confirm-title')).to_have_text(diamond['name'])
-    expect(dialog.locator('#confirm-price')).to_have_text(f"{diamond['price']:,} gold")
-    dialog.get_by_role('button', name='Cancel').click()
-    expect(dialog).not_to_be_visible()
+    expect(buy).to_have_text(f"buy · {diamond['price']:,}")
     assert career_api(page, url)['gold'] == 100000
     buy.click()
-    dialog.get_by_role('button', name='Buy player').click()
     expect(buy).to_have_text('Owned')
     bought = career_api(page, url)
     assert bought['gold'] == 100000 - diamond['price']
     assert any(player['id'] == diamond['id'] for player in bought['inventory'])
-    page.locator('#shop-rewards').click()
-    page.locator('#reward-packs').click()
-    page.locator('#open-pack').click()
-    expect(dialog).to_be_visible()
+    league_pack = page.locator('#shop-packs [data-pack]').first
+    league_pack.click()
+    expect(league_pack).to_contain_text('buy ·')
     page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
-    dialog.get_by_role('button', name='Open pack').click()
+    league_pack.click()
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
     after = career_api(page, url)
-    assert after['gold'] == bought['gold'] - bought['pack']['price']
+    assert after['gold'] == bought['gold'] - bought['packs'][0]['price']
     assert len(after['inventory']) == len(bought['inventory']) + 3
 
 
@@ -308,7 +310,8 @@ with preview() as url, sync_playwright() as p:
         recovery.locator('.dock-tab[data-tab=account]').click()
         recovery.locator('.settings-cog').click()
         recovery.locator('#settings-logout').click()
-        recovery.locator('#confirm-action').click()
+        expect(recovery.locator('#settings-logout')).to_have_text('tap again to log out')
+        recovery.locator('#settings-logout').click()
         screen(recovery, 'access', '#existing')
         assert career_api(page, url)['account']['id'] == state['account']['id']
         second.close()

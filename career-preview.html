@@ -9,13 +9,13 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <link rel="manifest" href="./manifest.webmanifest?v=69" />
+    <link rel="manifest" href="./manifest.webmanifest?v=70" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=69" />
-    <link rel="stylesheet" href="./src/typography.css?v=69" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=69" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=69" />
+    <link rel="stylesheet" href="./src/viewport.css?v=70" />
+    <link rel="stylesheet" href="./src/typography.css?v=70" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=70" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=70" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
@@ -57,15 +57,8 @@
       <section id="home">
         <!-- 03 Live match: crests and score above, event banner and possession below. -->
         <div id="match-stage">
-          <div
-            id="fixture-view"
-            class="fixture"
-            role="button"
-            tabindex="0"
-            aria-label="Expand live match"
-            aria-haspopup="dialog"
-          >
-            <div class="score">
+          <div id="fixture-view" class="fixture">
+            <button type="button" class="score" id="match-stats-open" aria-label="Match stats">
               <span class="team team-home"
                 ><span class="team-crest" id="home-crest"></span
                 ><span class="team-name" id="home-code">---</span></span
@@ -75,7 +68,7 @@
               ><span class="team team-away"
                 ><span class="team-name" id="away-code">---</span
                 ><span class="team-crest" id="away-crest"></span></span>
-            </div>
+            </button>
             <div class="pitch-wrap">
               <canvas
                 id="pitch"
@@ -91,9 +84,11 @@
                   ><button type="button" data-tactic="Defensive" aria-pressed="false">Defensive</button>
                 </div>
               </div>
-              <svg class="match-expand-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <button type="button" class="match-expand" id="match-fullscreen" aria-label="Full screen">
+                <svg class="match-expand-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 4h6v6M4 14v6h6M20 4l-6 6m-10 10 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
               <div id="goal-flash" hidden>
                 <strong id="goal-label">GOAL!</strong
                 ><span id="goal-scorer"></span>
@@ -164,16 +159,6 @@
       <div role="status" id="error" hidden></div>
       <div id="career-notice" role="status" aria-live="polite" hidden></div>
       <button id="retry" class="wide" hidden>Retry</button>
-      <dialog id="career-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-price">
-        <form method="dialog">
-          <h2 id="confirm-title"></h2>
-          <p id="confirm-price"></p>
-          <div class="confirm-actions">
-            <button type="submit" value="cancel" autofocus>Cancel</button>
-            <button type="submit" id="confirm-action" class="career-action" value="confirm"></button>
-          </div>
-        </form>
-      </dialog>
       <dialog id="promotion-splash" aria-labelledby="promotion-heading">
         <div class="promotion-panel">
           <div class="promotion-cup" aria-hidden="true">
@@ -240,6 +225,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=69"></script>
+    <script type="module" src="./src/career-preview.mjs?v=70"></script>
   </body>
 </html>

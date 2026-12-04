@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
-import { drawPack, packOdds, packOffer, PACKS, validatePackSelection } from './pack-balance.mjs';
+import { drawPack, packOdds, packOffer, PACKS, shopPackKeys, validatePackSelection } from './pack-balance.mjs';
 import { fitsRole, packImprovement } from '../src/squad-tools.mjs';
 import { managerProgress } from '../src/manager-elo.mjs';
 import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards, unlockEloMilestones, UTC_DAY_MS } from './wave-rewards.mjs';
@@ -210,7 +210,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
-  const offer=packOffer(state,division);
+  const offer=packOffer(state,division,typeof body.packKey==='string'?body.packKey:null,body.paid===true);
   const focus=validatePackSelection(offer,body);
   if(state.gold<offer.price)throw err(409,'Not enough gold.');
   const owned=inventory(state,index);
@@ -241,5 +241,7 @@ export function publicCareer(state,account,catalogue,now){
  }));
  const offer=packOffer(state,DIVISIONS.indexOf(division));
  offer.odds=packOdds(offer,[...index.values()],players);
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:offer.price,pack:offer,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
+ // Both packs on sale, each with its own odds, for the store.
+ const packs=shopPackKeys(DIVISIONS.indexOf(division)).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true);o.odds=packOdds(o,[...index.values()],players);return o;});
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,serverNow:now};
 }

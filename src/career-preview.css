@@ -142,7 +142,19 @@
 }
 .career-app .tactic-menu button[aria-pressed="true"] { background: var(--accent); }
 .career-app .tactic-menu button:disabled { opacity: .5; cursor: default; }
-.match-expand-icon { position: absolute; right: 7px; bottom: 7px; width: 15px; height: 15px; color: var(--ink); opacity: .85; }
+.career-app button.score { width: 100%; background: none; border: 0; border-radius: 0; padding: 0 2px; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.career-app button.score:not(:disabled):hover { border-color: transparent; }
+/* The only way into full screen: a proper 44px button in the pitch corner. */
+.career-app .match-expand {
+  position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center; border-radius: 12px; cursor: pointer;
+  background: rgb(8 8 10 / .72); border: 1px solid rgb(255 255 255 / .28); color: var(--ink);
+}
+.career-app .match-expand:not(:disabled):hover { border-color: var(--ink); }
+.match-expand-icon { width: 20px; height: 20px; display: block; }
+/* iPhone broadcast feed: drawn off screen, shown by the native video player. */
+.broadcast-canvas { position: fixed; left: -10000px; top: 0; width: 640px; height: 418px; pointer-events: none; }
+.broadcast-video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .career-app .ball-carrier {
   min-height: 2.1em; font-size: var(--type-small); font-weight: var(--weight-text); color: var(--ink);
   background: var(--surface); border: 1px solid var(--divider);
@@ -738,3 +750,17 @@
   content: ''; width: 8px; height: 8px; flex: none;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
 }
+
+/* shop: free items, packs and players as plain rows with a gold price */
+.shop-row { flex-wrap: nowrap; }
+.shop-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.shop-icon .coin { width: 30px; height: 30px; }
+.pack-icon { width: 42px; height: 42px; display: block; }
+.pack-icon .pack-back { fill: #6b0f2d; stroke: var(--accent); stroke-width: 1.5; }
+.pack-icon .pack-front { fill: var(--accent); stroke: #ff7aa2; stroke-width: 1.5; }
+.pack-icon .pack-star { fill: var(--gold); }
+.shop-row .career-player strong { font-size: var(--type-medium); }
+.shop-row .career-player small { font-size: var(--type-small); }
+.odds-title { margin: 12px 0 6px; font-size: var(--type-small); font-weight: var(--weight-heavy); }
+/* second tap buys: an armed price button turns gold */
+.career-app button[data-armed] { background: var(--gold); border-color: var(--gold); color: #000; }

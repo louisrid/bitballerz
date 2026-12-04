@@ -19,10 +19,16 @@ export function packKeyForStage(stage) {
   return stage >= 6 ? 'standard' : `recruit${Math.max(0, stage || 0)}`;
 }
 
-export function packOffer(state, division = state.journey?.stage) {
-  const free = state.freePacks > 0;
+// Two packs are on sale at any time: your league's pack and the Premier League
+// pack. A plain open uses a free pack first; buying one is always allowed.
+export function shopPackKeys(division) {
+  return [...new Set([packKeyForStage(division), 'standard'])];
+}
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false) {
+  const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : current;
+  const bought = !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
   const pack = PACKS[safeKey];
   const [diamond, superTier, rare] = pack.odds;

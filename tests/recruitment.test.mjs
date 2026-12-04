@@ -99,3 +99,17 @@ test('effective slot and pack odds match reserved rarity and depleted fallback',
  assert.deepEqual(truncated.slots.map(o=>o.base),[100,100,100]);
  assert.equal(packOdds(offer,tiny,tiny.slice(0,1)).available,false);
 });
+
+test('two packs are on sale and buying one never spends a free pack',()=>{
+ const s=newCareer(account,catalogue,now);s.gold=2000;s.freePacks=1;s.freePackTypes=['welcome'];s.welcomePacksRemaining=1;
+ const v=publicCareer(s,account,catalogue,now);
+ assert.deepEqual(v.packs.map(p=>p.key),['recruit0','standard']);
+ assert.deepEqual(v.packs.map(p=>p.price),[250,800]);
+ assert(v.packs.every(p=>!p.free&&p.odds.available));
+ assert.equal(v.pack.free,true);
+ const r=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'standard',expectedPrice:800,paid:true},now,{rng:rngFor(5)});
+ assert.equal(r.spent,800);assert.equal(r.players.length,3);assert.equal(s.gold,1200);assert.equal(s.freePacks,1);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit3',expectedPrice:600,paid:true},now),/Pack changed/);
+ const free=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'welcome',expectedPrice:0},now,{rng:rngFor(6)});
+ assert.equal(free.free,true);assert.equal(s.freePacks,0);assert.equal(s.gold,1200);
+});
