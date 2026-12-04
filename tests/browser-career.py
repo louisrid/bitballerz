@@ -1,6 +1,6 @@
 from time import monotonic
 from playwright.sync_api import sync_playwright, expect
-from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, launch, open_page, preview, screen
+from browser_support import OUT, assert_match_focus_frame, assert_phone_frame, assert_type, launch, open_page, preview, screen
 
 
 def create_club(page, url, suffix):
@@ -61,6 +61,9 @@ def career_flow(page, url, suffix):
     expect(page.locator('#club-name')).to_have_text(f'Career Test {suffix}')
     assert_phone_frame(page)
     assert_home_fits(page)
+    for selector in ('#club-name', '#score', '#squad-main span', '#minute'):
+        assert_type(page.locator(selector))
+    assert page.locator('img[src*="guide.webp"], #character').count() == 0
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
     page.screenshot(path=str(OUT / f'career-{suffix}.png'))

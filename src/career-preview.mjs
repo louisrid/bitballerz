@@ -1,8 +1,8 @@
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge} from './badges.mjs?v=61';
+import {renderBadge,validBadge} from './badges.mjs?v=62';
 import {createCareerMatch} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=61';
+import {mountMatchFocus} from './match-focus.mjs?v=62';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,fitsRole,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';

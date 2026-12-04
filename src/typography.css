@@ -1,20 +1,33 @@
 :root {
   --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --type-large: 30px;
+  --type-medium: 20px;
+  --type-small: 16px;
+  --type-tiny: 14px;
+  --weight-text: 700;
+  --weight-bold: 750;
+  --weight-heavy: 850;
   --ink: #fff;
   --outline: #000;
   font-family: var(--face);
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--type-small);
+  font-weight: var(--weight-text);
   line-height: 1.4;
+  text-transform: lowercase;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 button, input, textarea, select, dialog { font: inherit; }
-button { font-weight: 700; }
-strong, b, h1, h2, h3 { font-weight: 800; }
-body, :where(body *) { color: var(--ink); -webkit-text-stroke: 0; }
+button, select, option, dialog { text-transform: inherit; }
+button { font-weight: var(--weight-bold); }
+strong, b, h1, h2, h3 { font-weight: var(--weight-heavy); }
+h1, h2 { font-size: var(--type-large); }
+h3 { font-size: var(--type-medium); }
+small { font-size: var(--type-small); }
+body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
 :where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #000; --outline: #fff; }
-.wordmark, .gallery-brand { font-weight: 850; letter-spacing: -.045em; }
-input::placeholder { color: #555; opacity: 1; }
+.wordmark, .gallery-brand { font-weight: var(--weight-heavy); letter-spacing: -.045em; }
+input, textarea, code, kbd, .code-box { text-transform: none; }
+input::placeholder { color: #555; opacity: 1; text-transform: lowercase; }
 input::selection { color: #000; background: #bce7bc; }

@@ -23,6 +23,7 @@ try:
    assert_phone_frame(page)
    assert re.fullmatch(r'\d+ : \d+',page.locator('#score').text_content())
    assert page.locator('#pitch').is_visible()
+   assert not page.locator('#character, img[src*="guide.webp"]').count()
    page.locator('[data-page=squad]').click();assert page.locator('#content .item').count()==18
    page.locator('#back').click();page.locator('[data-page=league]').click();page.select_option('#division-select','League Two');assert page.locator('#club-options button').count()==24
    page.locator('#club-options button').first.click();assert page.locator('#home').is_visible()
@@ -42,7 +43,7 @@ try:
    page.locator('#back').click();assert page.locator('#home').is_visible()
    assert not errors,errors
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   results.append({'viewport':[w,h],'navigation':'PASS','score':page.locator('#score').text_content(),'errors':errors,'originalAssetAvailable':not page.locator('#character').is_hidden()})
+   results.append({'viewport':[w,h],'navigation':'PASS','score':page.locator('#score').text_content(),'errors':errors})
    if w==390:
     OUT.mkdir(exist_ok=True)
     page.screenshot(path=str(OUT/'exhibition-mobile.png'))

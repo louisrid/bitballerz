@@ -59,17 +59,17 @@ def onboarding(page, url, size):
     expect(page.locator('.club-title')).to_have_text(name)
     expect(page.locator('[data-kit]')).to_have_count(3)
     assert not page.get_by_role('button', name='Play match').count()
-    canvas = page.locator('#kit-character')
-    page.wait_for_function("document.querySelector('#kit-character').getContext('2d').getImageData(160, 250, 1, 1).data[3] > 0")
-    images = [canvas.evaluate('(element) => element.toDataURL()')]
+    kit_preview = page.locator('#kit-preview')
+    shirt = kit_preview.locator('svg path').first
+    colours = [shirt.get_attribute('fill')]
     for kit in ('away', 'keeper', 'home'):
         option = page.locator(f'[data-kit="{kit}"]')
         option.click()
         expect(option).to_have_attribute('aria-pressed', 'true')
-        expect(canvas).to_have_attribute('aria-label', f'Your player in the {kit} kit')
-        page.wait_for_function("previous => document.querySelector('#kit-character').toDataURL() !== previous", arg=images[-1])
-        images.append(canvas.evaluate('(element) => element.toDataURL()'))
-    assert len(set(images[:3])) == 3 and images[0] == images[3]
+        expect(kit_preview).to_have_attribute('aria-label', f'{kit} kit')
+        colours.append(shirt.get_attribute('fill'))
+    assert len(set(colours[:3])) == 3 and colours[0] == colours[3]
+    assert not page.locator('img[src*="guide.webp"], canvas').count()
 
 
 def club_pages(page, url, size):
