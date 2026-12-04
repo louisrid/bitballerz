@@ -1,4 +1,4 @@
-import { TUNE, FORMATIONS } from './engine/config.js';
+import { TUNE, FORMATIONS, MENTALITIES } from './engine/config.js';
 import { Match, makeSetup } from './engine/match.js';
 import { BROWSER_DEFAULTS } from './engine/presets.js';
 import { RESTART_LABELS } from './engine/rules.js';
@@ -97,6 +97,15 @@ formationSelectors.forEach((select, team) => {
     update(); paint();
   });
 });
+const mentalitySelectors = [byId('home-mentality'), byId('away-mentality')];
+mentalitySelectors.forEach((select, team) => {
+  setOptions(select, Object.keys(MENTALITIES).map(name => [name, name]));
+  select.addEventListener('change', () => {
+    if (scheduled || simulating || manualMatch.finished) return;
+    manualMatch.addCommand({kind:'mentality',team,value:select.value});
+    update(); paint();
+  });
+});
 speed.max = SPEED_SLIDER_MAX;
 speed.value = loadSpeedPosition();
 
@@ -170,6 +179,7 @@ function update() {
   seed.disabled = simulating;
   matchLength.disabled = simulating;
   formationSelectors.forEach((select, team) => { select.value = manualMatch.teams[team].formation; select.disabled = scheduled || simulating || manualMatch.finished; });
+  mentalitySelectors.forEach((select, team) => { select.value = manualMatch.teams[team].mentality; select.disabled = scheduled || simulating || manualMatch.finished; });
   modeButton.disabled = simulating;
   if (scheduled) {
     value('fixture-number', fixture.number + '/' + SCHEDULE.slotsPerDay);

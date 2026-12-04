@@ -24,10 +24,10 @@ export const SCHEDULED_BALANCE_START_MS = Date.UTC(2026, 11, 3, 17, 21);
 export const GAMEPLAY_BALANCE_START_MS = Date.UTC(2026, 11, 4, 19, 0);
 export const GAMEPLAY_BALANCE = Object.freeze({
   "core.shotRate": 77,
-  "core.conversion": 75,
+  "core.conversion": 60,
   "core.releaseSpeed": 69,
   "core.attributeImpact": 43,
-  "core.goalkeeping": 47,
+  "core.goalkeeping": 49,
   "core.longShotFrequency": 22,
   "shot.clearRange": 11,
   "core.passRate": 66,
@@ -71,7 +71,7 @@ export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot) } = {
   const gameplay = slot * SCHEDULE.slotMs >= GAMEPLAY_BALANCE_START_MS;
   const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(gameplay ? GAMEPLAY_BALANCE : {}) } : BROWSER_DEFAULTS;
   const setup = makeSetup(seed, { ...profile, 'clock.halfSeconds': SCHEDULE.matchMinutes * 30 }, clubs);
-  if (gameplay) setup.gameplayRevision = 2;
+  if (gameplay) { setup.gameplayRevision = 2; setup.scheduledGameplay = true; }
   return revised ? new ScheduledMatch(setup) : new Match(setup);
 }
 
@@ -87,7 +87,7 @@ class ScheduledMatch extends Match {
       const chase = lead === 0;
       const cover = progress >= SCHEDULED_TACTICS.protectFrom ? lead : 0;
       if (chase !== this.chase || cover !== this.cover) {
-        this.settings.actionWeights.conversion = this.baseConversion * (chase ? (this.gameplayRevision === 2 ? 1.35 : SCHEDULED_TACTICS.chaseConversion) : 1);
+        this.settings.actionWeights.conversion = this.baseConversion * (chase ? (this.gameplayRevision === 2 ? 1.10 : SCHEDULED_TACTICS.chaseConversion) : 1);
         for (const team of this.teams) {
           const protecting = cover === (team.id === 0 ? 1 : -1);
           team.mentality = chase ? 'Attacking' : protecting ? 'Defensive' : 'Balanced';

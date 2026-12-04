@@ -118,8 +118,10 @@ export function passCompletionProbability(match, passer, option, restart = null)
   }[option.type] ?? settings.shortAccuracy;
   const underPressure = 1 - clamp(nearestPressure(match, passer) / 5, 0, 1);
   const rangePenalty = option.type === 'short' ? distanceMetres * 0.0027 : distanceMetres * 0.0019;
-  return clamp(base + execution * settings.skillAccuracy - rangePenalty -
-    underPressure * settings.pressureAccuracy + settings.accuracyAdjustment + (restart ? 0.1 : 0), 0.12, 0.98);
+  const forward = (option.destination.x - match.ball.x) * match.teams[passer.team].direction > 3;
+  const boost = forward && !restart ? (match.tacticalBoost?.(passer.team, 'Attacking') ?? 1) : 1;
+  return clamp((base + execution * settings.skillAccuracy - rangePenalty -
+    underPressure * settings.pressureAccuracy + settings.accuracyAdjustment + (restart ? 0.1 : 0)) * boost, 0.12, 0.98);
 }
 
 export function restartPass(match, taker, type) {

@@ -81,6 +81,21 @@ export class Match {
     this.applyCommands();
   }
 
+  // Stable per seed, side and instruction: changing tactics cannot reroll the boost.
+  // The random stream for actual gameplay is never consumed by tactical selection.
+  tacticalBoost(teamId, mode) {
+    if (this.gameplayRevision !== 2 || !['Attacking','Defensive'].includes(mode)) return 1;
+    const team = this.teams[teamId];
+    const chosen = team.mentality === 'ManagerHome' ? this.managerTactics?.() : null;
+    const active = chosen?.manual ? chosen.mode : this.setup.scheduledGameplay ? 'Balanced' : team.mentality;
+    if (active !== mode) return 1;
+    let h = (this.setup.seed ^ Math.imul(teamId + 1, 0x9e3779b9) ^ (mode === 'Attacking' ? 0xa341316c : 0xc8013ea4)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    h = (h ^ (h >>> 16)) >>> 0;
+    return 1.08 + (h % 901) / 10000;
+  }
+
   record(kind, team = null, player = null, details = {}) {
     const event = { tick: this.tick, kind, team, player, ...details };
     this.events.push(event);

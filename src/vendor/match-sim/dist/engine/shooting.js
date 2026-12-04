@@ -201,7 +201,9 @@ export function resolveShotExit(match, flight, edge, height) {
   const baseChance = goalChance(match, flight.quality, player.ability.saving, player.currentConfidence, flight.type === 'penalty');
   // Badly placed keepers cannot use their nominal save rating to cover the whole goal.
   const positionPenalty = flight.type === 'penalty' ? 0.02 : 0.03;
-  const positionedChance = clamp(baseChance + (1 - keeperCoverage) * positionPenalty, 0.025, 0.98);
+  const attack = flight.type === 'penalty' ? 1 : (match.tacticalBoost?.(flight.team, 'Attacking') ?? 1);
+  const defence = flight.type === 'penalty' ? 1 : (match.tacticalBoost?.(defending.id, 'Defensive') ?? 1);
+  const positionedChance = clamp((baseChance + (1 - keeperCoverage) * positionPenalty) * attack * (2 - defence), 0.025, 0.98);
   if (match.random() < positionedChance) {
     match.goal(flight.team, flight.actor);
     return;

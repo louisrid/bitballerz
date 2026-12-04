@@ -487,8 +487,8 @@ function renderTactics(){
  $('press-toggle').disabled=!canChange();$('press-toggle').setAttribute('aria-pressed',String(t.press));
  $('press-status').textContent=t.press?'On':'Off';
  $('tactic-saved').textContent=t.manual?'':'Auto';
- $('tactic-help').textContent='Saving…';
- $('tactic-help').hidden=pendingCommand?.action!=='set-tactics';
+ $('tactic-help').textContent=pendingCommand?.action==='set-tactics'?'Saving…':t.mode==='Attacking'?'+8–17% attack':t.mode==='Defensive'?'+8–17% defence':'Normal play';
+ $('tactic-help').hidden=false;
 }
 function formMarkup(){
  const values=recentForm(state.recent);
