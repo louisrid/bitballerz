@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=87';
-import {selectMatchNotice} from './match-notices.mjs?v=87';
+import {mountFriendGames} from './friend-ui.mjs?v=88';
+import {selectMatchNotice} from './match-notices.mjs?v=88';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=87';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=88';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=87';
+import {mountMatchFocus} from './match-focus.mjs?v=88';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=87';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=88';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -50,7 +50,7 @@ function paintClub(snapshot){const paints=careerPaint(snapshot.account.badge);sn
 function accept(next){tidyNames(next);paintClub(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
  renderBalances(previous,next);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
- const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);match.uniformColours=true;lastState=null;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
+ const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);match.uniformColours=true;if(previous?.active.slot!==next.active.slot)lastState=null;detailSecond=-1;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
  const ownedById=new Map(state.inventory.map(p=>[p.id,p]));$('xi-rating').textContent=`${Math.floor(state.lineup.reduce((a,id,i)=>a+effectiveOvr(ownedById.get(id),state.roles[i]),0)/11)} ovr`;
  const rewards=state.rewards.filter(r=>!r.claimed).length+Number(!state.dailyLogin?.claimed)+(state.freePacks||0);
  const badge=$('reward-count');
@@ -64,7 +64,7 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  const transition=state.lastDivisionChange||state.lastPromotion;
  if(transition?.to===state.division&&String(transition.id)!==state.seenDivisionChange)showPromotion(transition);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
- if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){manageMessage=`best xi saved · ${state.formation}`;}
+ if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){const r=next.receipt;manageMessage=`best xi saved · ${r.effectiveSlot!==state.active.slot?'next match':r.tick>0?'live match':'kickoff'}`;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
  else if(next.receipt?.type==='lineup')inform(page==='squad'?'':`lineup saved · ${state.formation}`);
  else if(next.receipt?.type==='tactics')inform(page==='squad'?'':'Tactics saved');
@@ -227,13 +227,20 @@ function liveCounts(){
  return {goals,assists};
 }
 function liveRows(){
- const xi=state.matchPlayers?.[0]||[],{goals,assists}=liveCounts(),perf=state.performance?.players||{};
- return xi.map((p,i)=>{const c=perf[p.id]||{},g=goals.get(p.id)||0,a=assists.get(p.id)||0;return {p,i,apps:c.appearances||0,goals:(c.goals||0)+g,assists:(c.assists||0)+a,live:g+a>0};});
+ // A requested XI can differ from the players still on the pitch until a
+ // safe substitution. Use the deterministic engine, not the queued squad.
+ const active=match?.teams?.[0]?.players??[],{goals,assists}=liveCounts(),perf=state.performance?.players||{};
+ const known=new Map([...(state.matchPlayers?.[0]??[]),...state.inventory].map(p=>[p.id,p]));
+ return active.map((player,i)=>{
+  const id=player.source.id,p={...known.get(id),id,name:player.source.name},role=player.role;
+  const c=perf[id]||{},g=goals.get(id)||0,a=assists.get(id)||0;
+  return {p,i,role,apps:c.appearances||0,goals:(c.goals||0)+g,assists:(c.assists||0)+a,live:g+a>0};
+ });
 }
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(state.active.fixture.teams[0].players?.[r.i]?.role||playerPosition(r.p))}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${r.p.ovr}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${e(r.p.ovr??"–")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
  return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
   <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
   <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
@@ -244,7 +251,13 @@ function updateLive(){
  const set=(id,v)=>{const el=$(id);if(el&&el.textContent!==v)el.textContent=v;};
  set('live-score',`${t.score[0]} : ${t.score[1]}`);set('live-minute',$('minute').textContent);set('live-poss-home',pct+'%');set('live-poss-away',(100-pct)+'%');
  const bar=$('live-poss-bar');if(bar)bar.style.width=pct+'%';
- for(const r of liveRows()){const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;row.classList.toggle('is-live',r.live);for(const k of ['apps','goals','assists']){const cell=row.querySelector(`[data-k="${k}"]`);if(cell&&cell.textContent!==String(r[k]))cell.textContent=r[k];}}
+ for(const r of liveRows()){
+  const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;
+  row.dataset.profile=r.p.id;row.classList.toggle('is-live',r.live);
+  for(const [selector,value] of [['.live-role',r.role],['.live-name',r.p.name],['.live-ovr',r.p.ovr??'–'],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
+   const cell=row.querySelector(selector);if(cell&&cell.textContent!==String(value))cell.textContent=value;
+  }
+ }
 }
 function renderProfile(){
  const p=findPlayer(profilePlayer.id)??profilePlayer;

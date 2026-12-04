@@ -470,3 +470,31 @@ test('server automatic XI selects from actual owned players and persists the bes
  assert.equal(s.lineupRevision,oldRevision+1);
  assert.equal(formationScore(roster,FORMATIONS[s.formation].map(p=>p[0]),s.lineup).score,best.score);
 });
+
+test('auto best XI enters the active match before the balance activation, without changing elapsed play',async()=>{
+ const {LIVE_GAMEPLAY_START_MS}=await import('../src/vendor/match-sim/dist/schedule.js');
+ const {createCareerMatch}=await import('../src/manager-tactics.mjs');
+ const {advanceToTick,simulateToResult}=await import('../src/vendor/match-sim/integration/index.mjs');
+ const kickoff=LIVE_GAMEPLAY_START_MS-10*ms;
+ const s=newCareer(account,catalogue,kickoff);
+ const winger=catalogue.clubs.flatMap(c=>c.players).find(p=>p.position==='LW'&&p.ovr>=83);
+ assert(winger);
+ s.ownedIds.push(winger.id);
+ const original=structuredClone(s.active.fixture),now=kickoff+60000;
+ const receipt=applyCommand(s,account,catalogue,{action:'set-lineup',auto:true},now);
+ assert.equal(receipt.type,'lineup');
+ assert.equal(receipt.effectiveSlot,s.active.slot);
+ assert(receipt.tick>0&&receipt.tick<2400);
+ assert(s.lineup.includes(winger.id));
+ assert.deepEqual(s.active.fixture.teams,original.teams);
+ assert.equal(s.active.fixture.seed,original.seed);
+ const before=createCareerMatch(original),after=createCareerMatch(s.active.fixture);
+ advanceToTick(before,receipt.tick-1);advanceToTick(after,receipt.tick-1);
+ const a=readState(after),b=readState(before);
+ for(const key of ['tick','score','teams','possession','players','ball'])assert.deepEqual(a[key],b[key]);
+ advanceToTick(after,1800);
+ assert(after.teams[0].players.some(p=>p.source.id===winger.id));
+ assert(after.events.some(e=>e.kind==='lineup'));
+ const result=simulateToResult(after);
+ assert.deepEqual(result,simulateFixture(s.active));
+});

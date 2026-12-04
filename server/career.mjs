@@ -275,7 +275,9 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
    state.active=createFixture(account,state,catalogue,state.active.slot);
    return {type:'lineup',effectiveSlot:state.active.slot,tick:0};
   }
-  if(now>=LIVE_GAMEPLAY_START_MS){
+  // Auto XI is a live instruction, independent of the scheduled balance revision.
+  // Preserve the current fixture, seed and elapsed history; only append a future substitution.
+  if(automatic||now>=LIVE_GAMEPLAY_START_MS){
    const home=teamFromRoster('user:'+account.id,account.club,account.abbreviation||codeFor(account.club),lineup,formation,state.active.fixture.strikerCalibration===true);
    return saveLiveLineup(state,home,now);
   }
