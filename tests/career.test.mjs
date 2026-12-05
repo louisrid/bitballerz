@@ -7,7 +7,7 @@ import {managerElo} from '../src/manager-elo.mjs';
 import {restoreCareerHistory,settleOfflineCareers} from '../server/career-settlement.mjs';
 import {UTC_DAY_MS} from '../server/wave-rewards.mjs';
 import {restorePlayerHistory} from '../server/journey.mjs';
-import {SEASON_MATCHES,seasonView,settleSeason} from '../server/seasons.mjs';
+import {PROMOTION_TARGETS,seasonView,settleSeason} from '../server/seasons.mjs';
 import {MemoryCareerStore} from './store.mjs';
 import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
@@ -55,15 +55,14 @@ test('performance totals use actual V38 events; appearances and player stats sur
 
 test('catalogue ratings, rarity boundaries, unique IDs, source flags and original slots stay consistent',()=>{const players=catalogue.clubs.flatMap(c=>c.players);assert.equal(players.length,1656);assert.equal(new Set(players.map(p=>p.id)).size,1656);assert.equal(players.filter(p=>p.attributeStatus==='reference-exact').length,11);assert.equal(players.filter(p=>p.attributeStatus==='reference-informed-draft').length,1515);for(const p of players){assert.equal(p.rarity,p.ovr>=88?'Diamond':p.ovr>=83?'Super':p.ovr>=77?'Rare':p.ovr>=70?'Uncommon':'Base');assert(p.primaryPosition);assert(Array.isArray(p.secondaryPositions));for(const a of Object.values(p.attributes))assert(Number.isInteger(a)&&a>=1&&a<=100);}});
 test('beginner pack offers scale by division and reward grants retain their pack tier',async()=>{const {packOffer,PACKS}=await import('../server/pack-balance.mjs');const s=newCareer(account,catalogue,start+1);for(let stage=0;stage<=6;stage++){const p=packOffer(s,stage);assert.equal(p.price,[300,325,450,600,700,750,1000][stage]);assert.equal(p.key,stage===6?'standard':`recruit${stage}`);assert.equal(Object.values(p.hitOdds).reduce((a,b)=>a+b,0),100);}s.journey.stage=0;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},start+1);for(let i=0;i<10;i++){const r=applyCommand(s,account,catalogue,{action:'open-pack'},start+1,{rng:n=>Math.floor(n*.5)});assert.equal(r.packType,'welcome');assert.equal(r.spent,0);assert(r.players.every(p=>p.rarity==='Base'&&p.ovr>=50&&p.ovr<=59));}assert.equal(s.freePacks,0);assert.equal(s.freePackTypes.length,0);});
-test('upper membership stays separate from Elo and a weak XI cannot earn a season promotion',()=>{
+test('weak XI cannot promote even after the old 480-match boundary',()=>{
  const s=newCareer(account,catalogue,start);s.journey.stage=3;s.eloMilli=1199999;
  s.active=createFixture(account,s,catalogue,s.active.slot);
- const end=start+480*ms;let decision;
- while(pendingMatches(s,end))for(const record of settleDue(s,account,catalogue,end,{simulate:win}))decision=record.seasonDecision??decision;
- assert(s.eloMilli>1200000);
- assert.equal(s.active.division,'League Two');
- assert.equal(decision.chance,0);assert.equal(decision.played,480);
- assert.equal(s.season.number,2);assert.equal(s.season.lastDecision.slot,s.lastSettledSlot);assert.equal(s.stats.played,480);assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));
+ const end=start+481*ms,decisions=[];
+ while(pendingMatches(s,end))for(const r of settleDue(s,account,catalogue,end,{simulate:win}))if(r.seasonDecision)decisions.push(r.seasonDecision);
+ assert(s.eloMilli>1200000);assert.equal(s.active.division,'League Two');
+ assert.equal(decisions.length,0);assert.equal(s.season.number,1);
+ assert.equal(s.season.played,481);assert.equal(s.divisionTable.rows[0].played,481);
  assert(!s.rewards.some(r=>r.id==='promotion:4'));
  assert.deepEqual(settleDue(s,account,catalogue,end,{simulate:win}),[]);
 });
@@ -152,7 +151,7 @@ test('management changes actual shape and press reach, preserving legacy fixture
  advanceScheduledPlayback(attack,130000);assert.equal(attack.teams[0].mentality,'ManagerHome');
 });
 
-test('one locked season roll survives catch-up and concurrent sync without repeating promotion rewards',async()=>{
+test('one qualifying result survives concurrent sync without repeating promotion rewards',async()=>{
  const h=harness();
  await h.request({action:'sync'});
  const saved=h.store.data.get(account.id).state;
@@ -161,24 +160,23 @@ test('one locked season roll survives catch-up and concurrent sync without repea
  saved.active=createFixture(account,saved,catalogue,saved.active.slot);
  await h.request({action:'sync'});
  const initial=h.store.data.get(account.id).state;
- initial.seasonKey='deterministic-test-season';
- h.setNow(start+479*ms);
+ h.setNow(start+19*ms);
  while((await h.request({action:'sync'})).data.pendingMatches){}
  assert.equal(h.store.data.get(account.id).state.divisionIndex,3);
- h.setNow(start+480*ms);
+ h.setNow(start+20*ms);
  const results=await Promise.all([h.request({action:'sync'}),h.request({action:'sync'})]);
  assert.equal(results.reduce((n,r)=>n+r.data.settled,0),1);
  const data=h.store.data.get(account.id);
  const decisions=data.fixtures.flatMap(r=>r.seasonDecision?[r.seasonDecision]:[]);
  assert.equal(decisions.length,1);assert.equal(decisions[0].number,1);
- assert(decisions[0].chance>=90);assert.equal(decisions[0].to,4);
+ assert.equal(decisions[0].points,60);assert.equal(decisions[0].to,4);
  assert.equal(data.state.rewards.filter(r=>r.id==='promotion:4').length,1);
- assert.equal(results[0].data.division,'League One');assert.equal(results[0].data.leagueTable.division,'League One');assert.equal(results[0].data.leagueTable.self.points,0);assert.equal(results[0].data.leagueTable.self.played,0);assert.equal(results[0].data.stats.played,480);
+ assert.equal(results[0].data.division,'League One');assert.equal(results[0].data.leagueTable.division,'League One');assert.equal(results[0].data.leagueTable.self.points,0);assert.equal(results[0].data.leagueTable.self.played,0);assert.equal(results[0].data.stats.played,20);
  assert.equal(results[0].data.seasonKey,undefined);
  assert.equal(results[0].data.journey.season.last.roll,undefined);
 });
 
-test('poor League One season relegates once and allows deterministic League Two recovery',()=>{
+test('poor recent League One form relegates once and allows deterministic League Two recovery',()=>{
  const s=newCareer(account,catalogue,start);
  s.journey.stage=3;s.eloMilli=1201000;
  s.seasonKey='test-recovery';
@@ -190,42 +188,52 @@ test('poor League One season relegates once and allows deterministic League Two 
   }
   return decisions;
  };
- assert.equal(settleTo(480,()=>({score:[0,2]}))[0].to,3);
+ assert.equal(settleTo(39,()=>({score:[0,2]})).length,0);
+ assert.equal(settleTo(40,()=>({score:[0,2]}))[0].to,3);
  assert.equal(s.active.division,'League Two');assert.equal(s.lastDivisionChange.promoted,false);assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));
  s.starters=s.starters.map(player=>({...player,ovr:86,attributes:Object.fromEntries(Object.keys(player.attributes).map(key=>[key,86]))}));
- const decisions=settleTo(480*5,win);
+ const decisions=settleTo(60,win);
  assert(decisions.some(decision=>decision.from===3&&decision.to===4));
- assert.equal(new Set(decisions.map(decision=>decision.number)).size,4);
+ assert.equal(decisions.length,1);
  assert.equal(s.rewards.filter(reward=>reward.id==='promotion:4').length,1);
 });
 
-test('upper promotion odds open gradually while a saved season retains its original rules',()=>{
- function assess(tier,number,quality,legacy=false){
-  const season={number,startSlot:1,endSlot:SEASON_MATCHES,played:479,won:290,drawn:43,
-   eloDelta:91000,openingQuality:quality,closingQuality:Array(39).fill(quality)};
-  if(!legacy)season.promotionRules=2;
-  const state={accountId:account.id,divisionIndex:tier,seasonKey:'existing-season-key',
-   season,eloMilli:DIVISIONS[tier].min+160000};
-  const active={slot:SEASON_MATCHES,lineupStrength:{quality}};
-  const expected=seasonView(state,DIVISIONS,{quality}).chance;
-  const original=copy(state);
-  const decision=settleSeason(state,DIVISIONS,active,[3,0],0);
-  assert.deepEqual(settleSeason(original,DIVISIONS,active,[3,0],0),decision);
-  assert.equal(decision.chance,expected);
-  assert.equal(decision.played,SEASON_MATCHES);
-  assert.equal(state.season.promotionRules,2);
-  assert.equal(state.season.number,number+1);
-  assert.deepEqual(state.season.lastDecision,decision);
-  return decision;
+test('promotion requires every target, with no random roll or season deadline',()=>{
+ for(const tier of [3,4,5]){
+  const target=PROMOTION_TARGETS[tier];
+  function scenario({played=target.matches-1,quality=target.quality,points=target.points,legacy=false}={}){
+   const priorPoints=points-3, wins=Math.floor(priorPoints/3),draws=priorPoints%3;
+   const form=[...Array(wins).fill(3),...Array(draws).fill(1)];
+   while(form.length<19)form.push(0);
+   const season={number:7,startSlot:1,played,won:Math.floor(played/2),drawn:0,eloDelta:0,openingQuality:quality,closingQuality:Array(4).fill(quality),...(legacy?{endSlot:480,promotionRules:2}:{form})};
+   const state={accountId:account.id,divisionIndex:tier,season,eloMilli:DIVISIONS[tier].min,
+    recent:legacy?form.map((p,i)=>({slot:i+1,divisionBefore:DIVISIONS[tier].name,score:p===3?[2,0]:p===1?[0,0]:[0,2]})).reverse():[]};
+   const a={slot:played+1,lineupStrength:{quality},division:DIVISIONS[tier].name};
+   const decision=settleSeason(state,DIVISIONS,a,[2,0],0);
+   return {state,decision};
+  }
+  assert.equal(scenario({played:target.matches-2}).decision,null);
+  assert.equal(scenario({quality:target.quality-1}).decision,null);
+  assert.equal(scenario({points:target.points-1}).decision,null);
+  const exact=scenario();
+  assert.equal(exact.decision.to,tier+1);assert.equal(exact.decision.points,target.points);
+  assert.equal(exact.state.season.played,0);assert.deepEqual(exact.state.season.form,[]);
+  assert.equal(exact.state.season.number,8);
+  const old=scenario({legacy:true,played:target.matches+10});
+  assert.equal(old.decision.to,tier+1);assert.equal(old.decision.roll,undefined);
+  const held=scenario({quality:target.quality-1,played:500});
+  assert.equal(held.state.season.number,7);assert.equal(held.state.season.played,501);
+  assert.equal(seasonView(held.state,DIVISIONS,{quality:target.quality-1}).promotion.ready,false);
  }
- const old=assess(4,2,85,true), early=assess(4,2,85), later=assess(4,18,85);
- assert.equal(old.promotionRules,1);
- assert.equal(early.roll,old.roll);
- assert(early.chance>0&&early.chance<later.chance&&later.chance<old.chance);
- assert.equal(assess(3,2,85).chance,assess(3,2,85,true).chance);
- assert.equal(assess(5,55,82.99).chance,0);
- assert(assess(5,55,89).chance>assess(5,30,89).chance);
- assert(assess(5,30,89).chance>assess(5,30,85).chance);
+});
+
+test('starter form is rolling: old wins cannot trigger promotion after a long losing run',()=>{
+ const s=newCareer(account,catalogue,start);
+ const play=score=>settleDue(s,account,catalogue,(s.active.slot+1)*ms,{simulate:()=>({score})});
+ play([2,0]);play([2,0]);for(let i=0;i<10;i++)play([0,2]);
+ assert.equal(s.journey.stage,0);assert.equal(s.journey.wins,0);
+ play([2,0]);play([2,0]);play([2,0]);
+ assert.equal(s.journey.stage,1);assert.equal(s.journey.wins,0);
 });
 
 test('a second device cannot overwrite a newer saved formation with a stale revision',()=>{

@@ -1,21 +1,17 @@
-import { createHmac, randomBytes } from 'node:crypto';
 import {effectiveOvr,roleAttributes} from '../src/squad-tools.mjs';
 
-export const SEASON_MATCHES = 480;
+// Promotion is decided on every settled match, never by a clock or lottery.
 export const FIRST_SEASON_DIVISION = 3;
-export const PROMOTION_BANDS = Object.freeze({
-  3: [70, 73, 75, 78],
-  4: [76, 79, 81, 84],
-  5: [83, 85, 87, 88]
+export const FORM_MATCHES = 20;
+export const RELEGATION_MATCHES = 40;
+export const RELEGATION_POINTS = 12;
+export const PROMOTION_TARGETS = Object.freeze({
+  3: {matches:20, points:33, quality:67},
+  4: {matches:30, points:36, quality:73},
+  5: {matches:40, points:39, quality:80}
 });
-const CHANCES = [25, 45, 70, 90];
-const PACED_PROMOTION_RULES = 2;
-const HARDER_PROMOTION_RULES=3;
-const HARDER_START=Date.UTC(2026,11,4,20,15)/180000;
-const PROMOTION_PACING = {
-  4: { startSeason: 7, fullSeason: 17, startingFactor: .03, fullFactor: .36 },
-  5: { startSeason: 29, fullSeason: 57, startingFactor: .015, fullFactor: .25 }
-};
+const QUALITY_MATCHES = 5;
+const RULES_VERSION = 4;
 const KEY_ATTRIBUTES = {
   GK: ['saving', 'baseConfidence', 'passing'],
   DEF: ['defensive', 'positioning', 'tackling', 'interceptions', 'strength'],
@@ -33,93 +29,84 @@ export function playingQuality(lineup, roles, roleGroup) {
   return Math.round(total / lineup.length * 100) / 100;
 }
 
-function beginSeason(state, startSlot, number) {
-  state.season = {
-    number, startSlot, endSlot: startSlot + SEASON_MATCHES - 1,
-    promotionRules: startSlot>=HARDER_START?HARDER_PROMOTION_RULES:PACED_PROMOTION_RULES,
-    played: 0, won: 0, drawn: 0, eloDelta: 0,
-    openingQuality: null, closingQuality: [], lastDecision: state.season?.lastDecision ?? null
-  };
+
+const matchPoints=score=>score[0]>score[1]?3:score[0]===score[1]?1:0;
+function beginSeason(state,startSlot,number){
+  state.season={number,startSlot,promotionRules:RULES_VERSION,played:0,won:0,drawn:0,
+    eloDelta:0,openingQuality:null,closingQuality:[],form:[],lastSlot:startSlot-1,
+    lastDecision:state.season?.lastDecision??null};
 }
-
-export function ensureSeason(state, slot, divisionFromElo) {
-  if (state.journey.stage < 3 || state.season) return;
-  const tier = divisionFromElo(state.eloMilli);
-  if (tier < FIRST_SEASON_DIVISION) return;
-  state.divisionIndex = tier;
-  state.seasonKey ??= randomBytes(32).toString('hex');
-  beginSeason(state, slot, 1);
+export function ensureSeason(state,slot,divisionFromElo){
+  if(state.journey.stage<3||state.season)return;
+  const tier=state.divisionIndex??divisionFromElo(state.eloMilli);
+  if(tier<FIRST_SEASON_DIVISION)return;
+  state.divisionIndex=tier;
+  beginSeason(state,slot,1);
 }
-
-function assessment(tier, season, quality, eloMilli, divisions) {
-  const thresholds = PROMOTION_BANDS[tier];
-  const pointsRate = season.played ? (3 * season.won + season.drawn) / (3 * season.played) : 0;
-  const band = thresholds?.findLastIndex(minimum => quality >= minimum) ?? -1;
-  const harder=season.promotionRules===HARDER_PROMOTION_RULES;
-  const minimumForm=harder?({3:.50,4:.54,5:.58}[tier]??.34):.34;
-  if (band < 0 || pointsRate < minimumForm) return { chance: 0, pointsRate };
-
-  const improvement = Math.max(0, quality - (season.openingQuality ?? quality));
-  const form = Math.max(-12, Math.min(10, Math.round((pointsRate - .52) * 50)));
-  const relativeElo = Math.max(-6, Math.min(5, Math.round((eloMilli - divisions[tier].min - 80000) / 22000)));
-  const trend = Math.max(-3, Math.min(3, Math.round(season.eloDelta / 45000)));
-  const merit = Math.min(95, Math.max(10, CHANCES[band] + form + relativeElo + trend + Math.min(5, Math.floor(improvement * 2))));
-  // Existing in-flight seasons finish on their original rules. The season number
-  // carries forward across divisions, so relegation preserves time already played.
-  const pacing = season.promotionRules >= PACED_PROMOTION_RULES ? PROMOTION_PACING[tier] : null;
-  if (!pacing) return { chance: harder&&tier===3?Math.min(35,merit*.55):merit, pointsRate };
-  const {startSeason, fullSeason, startingFactor, fullFactor} = pacing;
-  const progress = Math.min(1, Math.max(0, (season.number - startSeason) / (fullSeason - startSeason)));
-  const factor = startingFactor + progress * (fullFactor - startingFactor);
-  const chance = Math.round(merit * factor * 10) / 10;
-  return { chance, pointsRate };
+// Migrate in-progress legacy saves without resetting the club, table or rewards.
+// Recent scores are existing settled fixtures, not fabricated form.
+function readForm(state,divisions){
+  const season=state.season;
+  if(Array.isArray(season.form))return season.form.slice(-FORM_MATCHES);
+  const division=divisions[state.divisionIndex]?.name;
+  return (state.recent??[]).filter(r=>r.divisionBefore===division&&r.slot>=season.startSlot&&Array.isArray(r.score))
+    .slice(0,FORM_MATCHES).reverse().map(r=>matchPoints(r.score));
 }
-
-export function settleSeason(state, divisions, active, score, eloDelta) {
-  const season = state.season;
-  if (!season || active.slot < season.startSlot) return null;
-
-  const quality = active.lineupStrength?.quality ?? active.lineupStrength?.ovr ?? 0;
-  season.openingQuality ??= quality;
-  season.closingQuality.push(quality);
-  if (season.closingQuality.length > 40) season.closingQuality.shift();
+function readQuality(season,fallback){
+  const recent=(season.closingQuality??[]).filter(Number.isFinite).slice(-QUALITY_MATCHES);
+  return recent.length?Math.round(recent.reduce((a,b)=>a+b,0)/recent.length*100)/100:(fallback??0);
+}
+function assessment(state,divisions,fallback){
+  const season=state.season,tier=state.divisionIndex,target=PROMOTION_TARGETS[tier];
+  const form=readForm(state,divisions),points=form.reduce((a,b)=>a+b,0);
+  const quality=readQuality(season,fallback);
+  const requirements=target?[
+    {key:'matches',label:'minimum division matches',value:Math.min(season.played,target.matches),target:target.matches},
+    {key:'points',label:'points in last 20 matches',value:points,target:target.points},
+    {key:'quality',label:'recent XI strength (last 5 matches)',value:quality,target:target.quality}
+  ]:[];
+  const ready=!!target&&form.length===FORM_MATCHES&&requirements.every(r=>r.value>=r.target);
+  const relegated=tier>FIRST_SEASON_DIVISION&&season.played>=RELEGATION_MATCHES&&form.length===FORM_MATCHES&&points<=RELEGATION_POINTS;
+  return {requirements,ready,relegated,points,quality,formPlayed:form.length};
+}
+export function settleSeason(state,divisions,active,score,eloDelta){
+  const season=state.season,tier=state.divisionIndex;
+  if(!season||active.slot<season.startSlot||active.slot<=(season.lastSlot??season.startSlot-1)
+    ||(active.division&&active.division!==divisions[tier]?.name))return null;
+  season.form=readForm(state,divisions);
+  season.promotionRules=RULES_VERSION;
+  delete season.endSlot;
+  const quality=active.lineupStrength?.quality??active.lineupStrength?.ovr??0;
+  season.openingQuality??=quality;
+  season.closingQuality=[...(season.closingQuality??[]),quality].slice(-QUALITY_MATCHES);
+  season.form=[...season.form,matchPoints(score)].slice(-FORM_MATCHES);
+  season.lastSlot=active.slot;
   season.played++;
-  season.won += Number(score[0] > score[1]);
-  season.drawn += Number(score[0] === score[1]);
-  season.eloDelta += eloDelta;
-  if (active.slot < season.endSlot) return null;
-
-  const tier = state.divisionIndex;
-  const closingQuality = Math.round(season.closingQuality.reduce((a, b) => a + b, 0) / season.closingQuality.length * 100) / 100;
-  const { chance, pointsRate } = assessment(tier, season, closingQuality, state.eloMilli, divisions);
-  const roll = createHmac('sha256', state.seasonKey)
-    .update(`${state.accountId}:${season.number}:${season.endSlot}:${tier}`)
-    .digest().readUInt32BE() / 2 ** 32;
-  const relegated = tier > FIRST_SEASON_DIVISION && pointsRate < .26 && state.eloMilli < divisions[tier].min - 30000;
-  const to = roll < chance / 100 ? tier + 1 : relegated ? tier - 1 : tier;
-  const decision = {
-    number: season.number, slot: active.slot, from: tier, to, chance, roll,
-    promotionRules: season.promotionRules ?? 1,
-    played: season.played, won: season.won, drawn: season.drawn, pointsRate,
-    openingQuality: season.openingQuality, closingQuality, eloMilli: state.eloMilli
-  };
-  season.lastDecision = decision;
-  state.divisionIndex = to;
-  beginSeason(state, active.slot + 1, season.number + 1);
+  season.won+=Number(score[0]>score[1]);
+  season.drawn+=Number(score[0]===score[1]);
+  season.eloDelta=(season.eloDelta??0)+eloDelta;
+  const a=assessment(state,divisions,quality);
+  const to=a.ready?tier+1:a.relegated?tier-1:tier;
+  if(to===tier)return null;
+  const decision={number:season.number,slot:active.slot,from:tier,to,
+    reason:a.ready?'promotion targets met':'relegation form',promotionRules:RULES_VERSION,
+    played:season.played,won:season.won,drawn:season.drawn,points:a.points,
+    pointsRate:a.points/(3*a.formPlayed),openingQuality:season.openingQuality,
+    closingQuality:a.quality,eloMilli:state.eloMilli};
+  season.lastDecision=decision;
+  state.divisionIndex=to;
+  beginSeason(state,active.slot+1,season.number+1);
   return decision;
 }
-
-export function seasonView(state, divisions, strength) {
-  if (!state.season) return null;
-  const season = state.season;
-  const tier = state.divisionIndex;
-  const { chance } = assessment(tier, season, strength.quality, state.eloMilli, divisions);
-  const last = season.lastDecision;
-  return {
-    number: season.number, played: season.played, total: SEASON_MATCHES,
-    won: season.won, drawn: season.drawn, points: 3 * season.won + season.drawn,
-    next: divisions[tier + 1]?.name ?? null, chance: season.played === 0 ? null : chance,
-    quality: strength.quality, requiredQuality: PROMOTION_BANDS[tier]?.[0] ?? null,
-    last: last ? { number: last.number, from: divisions[last.from].name, to: divisions[last.to].name, chance: last.chance } : null
-  };
+export function seasonView(state,divisions,strength){
+  if(!state.season)return null;
+  const season=state.season,tier=state.divisionIndex,target=PROMOTION_TARGETS[tier];
+  const a=assessment(state,divisions,strength.quality),last=season.lastDecision;
+  const next=divisions[tier+1]?.name??null;
+  return {number:season.number,played:season.played,won:season.won,drawn:season.drawn,
+    points:3*season.won+season.drawn,next,quality:a.quality,requiredQuality:target?.quality??null,
+    formPoints:a.points,formPlayed:a.formPlayed,formMatches:FORM_MATCHES,
+    promotion:next?{next,requirements:a.requirements,ready:a.ready}:null,
+    relegation:tier>FIRST_SEASON_DIVISION?{minimumMatches:RELEGATION_MATCHES,maximumPoints:RELEGATION_POINTS}:null,
+    last:last?{number:last.number,from:divisions[last.from]?.name,to:divisions[last.to]?.name}:null};
 }
