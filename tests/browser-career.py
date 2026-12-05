@@ -221,7 +221,7 @@ def career_flow(page, url, suffix):
     best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    expect(page.locator('#shop-store [data-profile]')).to_have_count(11)
+    expect(page.locator('#shop-store [data-profile]')).to_have_count(9)
     page.locator('#shop-store [data-profile]').first.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
@@ -274,7 +274,8 @@ def purchase_flow(page, url):
     expect(buy).to_have_text(f"buy · {diamond['price']:,}")
     assert career_api(page, url)['gold'] == 100000
     buy.click()
-    expect(buy).to_have_text('Owned')
+    # The store only offers players you do not own, so the bought card leaves the list.
+    expect(page.locator(f"[data-buy='{diamond['id']}']")).to_have_count(0)
     bought = career_api(page, url)
     assert bought['gold'] == 100000 - diamond['price']
     assert any(player['id'] == diamond['id'] for player in bought['inventory'])
@@ -305,10 +306,12 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 1
         assert page.locator('[data-colour]').count() == 20
+        page.locator('[data-setting=club]').evaluate('d => d.open = true')
         page.locator('#settings-club').fill(f'Career Renamed {suffix}')
         page.locator('#settings-save-club').click()
         expect(page.locator('#settings-message')).to_have_text('Saved.')
         assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
+        page.locator('[data-setting=password]').evaluate('d => d.open = true')
         page.locator('#settings-password').fill('new-career-pass')
         page.locator('#settings-save-password').click()
         expect(page.locator('#settings-message')).to_contain_text('Password saved')

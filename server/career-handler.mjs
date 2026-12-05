@@ -1,7 +1,8 @@
 import { newCareer, applyCommand, publicCareer, pendingMatches, acknowledgeDivisionChange, publicClubProfile } from './career.mjs';
 import { restoreCareerHistory, settleCareer } from './career-settlement.mjs';
 import { leaderboard } from './leaderboards.mjs';
-const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','refresh-shop','leaderboard','club-profile','ack-promotion']);
+import { FRIEND_ACTIONS, handleFriendMatch } from './friend-matches.mjs';
+const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','refresh-shop','leaderboard','club-profile','ack-promotion',...FRIEND_ACTIONS]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -14,28 +15,32 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
    const raw=await req.text();if(raw.length>8192)return reply({error:'Request too large.'},413);
    let body;try{body=JSON.parse(raw)}catch{return reply({error:'Invalid JSON.'},400)}
    if(!body||!ACTIONS.has(body.action))return reply({error:'Unknown career action.'},400);
-   if(!['sync','leaderboard','club-profile','ack-promotion'].includes(body.action)&&(typeof body.commandId!=='string'||!UUID.test(body.commandId)))return reply({error:'A unique command ID is required.'},400);
+   if(!['sync','leaderboard','club-profile','ack-promotion',...FRIEND_ACTIONS].includes(body.action)&&(typeof body.commandId!=='string'||!UUID.test(body.commandId)))return reply({error:'A unique command ID is required.'},400);
    const identity=await authenticate(req,context,{includeDirectory:['leaderboard','club-profile'].includes(body.action)});
    const account=identity?.account??identity;
    if(!account?.complete||!UUID.test(account.id)||!account.club)return reply({error:'Finish creating your club first.'},401);
+   if(FRIEND_ACTIONS.includes(body.action))return reply(await handleFriendMatch({store,identity,account,catalogue,body,clock}));
    if(body.action==='club-profile'){
     const peer=(identity.directory??identity.friends??[account]).find(person=>person.id===body.target);
     if(!peer||!UUID.test(peer.id))return reply({error:'Club not found.'},404);
     if(!store.readCareer)return reply({error:'Club details unavailable.'},503);
     const saved=await store.readCareer(peer.id);
     const profile=publicClubProfile(saved,peer,catalogue);
-    return reply({...profile,isFriend:peer.id!==account.id&&Boolean(identity.friends?.some(person=>person.id===peer.id)),you:peer.id===account.id});
+    const isFriend=peer.id!==account.id&&Boolean(identity.friends?.some(person=>person.id===peer.id));
+    let seen=0;if(isFriend&&store.activity){try{seen=(await store.activity([peer.id])).get(peer.id)||0;}catch{console.warn('bitballerz friend presence unavailable');}}
+    return reply({...profile,isFriend,you:peer.id===account.id,relationship:isFriend?'accepted':peer.relationship??'none',incoming:peer.incoming===true,online:isFriend&&!!seen&&clock()-seen<45000});
    }
    if(body.action==='leaderboard'){
     if(!store.ratings)return reply({error:'Leaderboards unavailable.'},503);
     const friends=body.board!=='overall';
     const people=(friends?identity.friends:identity.directory)??[];
-    return reply(await leaderboard(store,people,account.id,{includeUnstarted:friends}));
+    return reply(await leaderboard(store,people,account.id,{includeUnstarted:friends,presence:friends,now:clock()}));
    }
    // Do not trust account IDs, balances, scores, elapsed time or player attributes supplied by clients.
    const result=await store.transact(account.id,()=>newCareer(account,catalogue,clock()),async(state,tx)=>{
     if(state.accountId!==account.id)throw Error('Career/account mismatch');
     if(body.action==='ack-promotion')return {acknowledged:acknowledgeDivisionChange(state,body.promotionId)};
+    if(body.action==='sync')state.lastSeenAt=clock();
     if(body.action==='sync'&&typeof body.seenPromotion==='string')acknowledgeDivisionChange(state,body.seenPromotion);
     await restoreCareerHistory(state,tx,account,catalogue);
     // Use server time after acquiring the lock. A queued command must not edit a match that has already kicked off.
@@ -56,7 +61,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
    });
    if(body.action==='ack-promotion')return reply(result);
    if(store.ratings && identity.friends){
-    try{result.friends=(await leaderboard(store,identity.friends,account.id,{includeUnstarted:true,limit:3})).rows;}
+    try{result.friends=(await leaderboard(store,identity.friends,account.id,{includeUnstarted:true,limit:3,presence:true,now:clock()})).rows;}
     catch(error){console.error('bitballerz rankings:',error.name);result.friends=null;}
    }
    return reply(result);

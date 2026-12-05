@@ -12,7 +12,12 @@ export const PACKS = Object.freeze({
   recruit3: { name: 'League Two Pack', price: 600, min: 68, max: 73, high: 71, rareMax: 79, odds: [140, 900, 4500] },
   recruit4: { name: 'League One Pack', price: 700, min: 71, max: 76, high: 74, rareMax: 82, odds: [220, 1300, 6500] },
   recruit5: { name: 'Championship Pack', price: 750, min: 73, max: 76, high: 75, rareMax: 82, odds: [320, 1800, 10000] },
-  standard: { name: 'Premier League Pack', price: 1000, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] }
+  standard: { name: 'Premier League Pack', price: 1000, min: 50, max: 76, high: 77, odds: [600, 2600, 10000] },
+  // Sold from economy revision 8. A rare or better is a real pull, not a given:
+  // featured card 1% Diamond, 5% Super, 24% Rare, otherwise 68-72; the other
+  // two cards are 55-72 with a 5% Rare chance each. The daily shop is the
+  // targeted route; this pack is the gamble on a big card.
+  premier: { name: 'Premier League Pack', price: 2000, min: 55, max: 72, high: 68, odds: [100, 600, 3000], secondaryRare: 500 }
 });
 
 export function packKeyForStage(stage) {
@@ -25,18 +30,21 @@ export function shopPackKeys(division,premierOnly=false) {
   if(premierOnly)return ['standard'];
   return [...new Set([packKeyForStage(division), 'standard'])];
 }
-export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false) {
+// From economy revision 8 bought Premier League packs use the premier recipe; earned free packs are unchanged.
+export const PREMIER_PACK_PRICE = PACKS.premier.price;
+const topFlight = key => key === 'standard' || key === 'premier';
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false, premierPrice = null) {
   const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const bought = premierOnly ? 'standard' : !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const bought = premierOnly ? (premierPrice ? 'premier' : 'standard') : !free && shopPackKeys(division).includes(requested) ? requested : current;
   const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
   const pack = PACKS[safeKey];
   const [diamond, superTier, rare] = pack.odds;
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
-    baseRange: [pack.min, pack.max], guaranteedBaseMin: safeKey === 'standard' ? null : pack.high,
-    secondaryRarePct: safeKey === 'standard' ? 25 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
+    baseRange: [pack.min, pack.max], guaranteedBaseMin: topFlight(safeKey) ? null : pack.high,
+    secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
     hitOdds: { diamond: diamond / 100, super: (superTier - diamond) / 100, rare: (rare - superTier) / 100, base: (10000 - rare) / 100 }
   };
 }
@@ -50,7 +58,7 @@ const emptyOdds = () => Object.fromEntries(TIERS.map(tier => [tier, 0]));
 
 export function packOdds(offer, all, owned) {
   const seen = new Set(owned.map(p => p.id));
-  const standard = offer.key === 'standard';
+  const standard = topFlight(offer.key);
   const counts = emptyOdds();
   for (const player of all) {
     const tier = rarity(player);
@@ -77,7 +85,7 @@ export function packOdds(offer, all, owned) {
     }
     const remaining = {...counts};
     remaining[featured]--;
-    const rareChance = SECONDARY_RARE / 100;
+    const rareChance = offer.secondaryRarePct ?? SECONDARY_RARE / 100;
     for (const first of ['base', 'rare']) {
       for (const second of ['base', 'rare']) {
         const pool = {...remaining};
@@ -111,14 +119,20 @@ export function drawPack(offer, all, owned, roles, rng) {
   const seen = new Set(owned.map(player => player.id));
   const selected = [];
   const reserved = [];
-  const standard = offer.key === 'standard';
+  const standard = topFlight(offer.key);
+  let preferredPicks=0;
   const eligibleSecondaries = all.filter(p => !seen.has(p.id) && (rarity(p) === 'base' || (standard && rarity(p) === 'rare')));
   if (eligibleSecondaries.length < 3) return [];
   const focus = offer.focusAllowed ? (offer.focus || 'auto') : 'auto';
   const available = tier => all.filter(player => rarity(player) === tier && !seen.has(player.id));
   const pick = pool => {
     if (!pool.length) return null;
-    const player = pool[rng(pool.length)];
+    // Prefer Premier League cards for the featured card and first secondary.
+    // Rarity is still selected by the original odds; exhausted pools fall back.
+    const preferred=standard&&preferredPicks<2&&offer.preferredClubIds?pool.filter(p=>offer.preferredClubIds.has(p.clubId)):[];
+    const selection=preferred.length?preferred:pool;
+    const player = selection[rng(selection.length)];
+    preferredPicks++;
     if (!player) throw Error('Invalid pack random index');
     seen.add(player.id);
     selected.push(player);
@@ -139,14 +153,16 @@ export function drawPack(offer, all, owned, roles, rng) {
     return base();
   };
 
-  if (offer.key === 'standard') {
+  if (standard) {
     const featured = pick(hitPool()) || pick(available('base')) || pick(available('rare'));
     if (!featured) return [];
     selected.pop();
+    const premier = offer.key === 'premier';
+    const secondary = tier => tier === 'base' && premier ? base(pack.min) : available(tier);
     for (let i = 0; i < 2; i++) {
-      const primary = rng(10000) < SECONDARY_RARE ? 'rare' : 'base';
+      const primary = rng(10000) < (pack.secondaryRare ?? SECONDARY_RARE) ? 'rare' : 'base';
       const other = primary === 'base' ? 'rare' : 'base';
-      if (!(pick(available(primary)) || pick(available(other)))) return [];
+      if (!(pick(secondary(primary)) || pick(secondary(other)) || pick(available('base')))) return [];
     }
     return [...selected, featured];
   }

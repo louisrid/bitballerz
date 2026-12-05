@@ -126,6 +126,13 @@ function pitchBackground(ctx) {
     ctx.fillStyle = i % 2 === 0 ? '#0d633b' : '#117245';
     ctx.fillRect(i * length / 14, 0, length / 14 + 0.04, width);
   }
+  // Floodlit look: brighter in the middle, falling off to the touchlines.
+  const light = ctx.createRadialGradient(CENTRE.x, CENTRE.y, width * 0.12, CENTRE.x, CENTRE.y, length * 0.62);
+  light.addColorStop(0, 'rgba(255,255,255,0.07)');
+  light.addColorStop(0.55, 'rgba(255,255,255,0)');
+  light.addColorStop(1, 'rgba(0,0,0,0.26)');
+  ctx.fillStyle = light;
+  ctx.fillRect(-WORLD.x, -WORLD.y, WORLD.width, WORLD.height);
 
   ctx.strokeStyle = '#e3f2ddc9';
   ctx.lineWidth = 0.17;
@@ -198,7 +205,7 @@ function drawCarrierName(ctx, name, player, radius, canvasWidth) {
   const left = clamp(player.x - width / 2, -WORLD.x + gap, WORLD.width - WORLD.x - width - gap);
   const above = player.y - radius - gap - height;
   const top = above >= -WORLD.y + gap ? above : player.y + radius + gap;
-  ctx.fillStyle = '#101d1bee';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, 4 * unit);
   ctx.fill();
@@ -213,14 +220,12 @@ function fitText(ctx, text, max) {
   return cut.trimEnd() + '…';
 }
 
-// A name tag for a chosen player: your team in its club colour, the opponents in white.
+// Identical black and white player name tags on both sides. Team colours belong on markers only.
 function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   const unit = WORLD.width / canvasWidth;
-  const mine = tag.mine;
   ctx.save();
   ctx.lineWidth = 2.2 * unit;
-  const own = tag.colour || '#fb0095';
-  ctx.strokeStyle = mine ? own : '#ffffff';
+  ctx.strokeStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(player.x, player.y, radius + 2.6 * unit, 0, Math.PI * 2);
   ctx.stroke();
@@ -243,11 +248,11 @@ function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   // Keep clear of the overlay controls along the top edge of the pitch.
   const above = player.y - radius - 4 * unit - height;
   const top = above >= -WORLD.y + 46 * unit ? above : player.y + radius + 4 * unit;
-  ctx.fillStyle = mine ? own : '#ffffff';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, 6 * unit);
   ctx.fill();
-  ctx.fillStyle = mine ? (tag.ink || '#ffffff') : '#000000';
+  ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';
@@ -286,10 +291,22 @@ export class Pitch {
     const offsetY = (canvas.height - WORLD.height * scale) / 2;
     this.view = { scale: scale / dpr, x: offsetX / dpr, y: offsetY / dpr };
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#08472d';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // The grass and lines never change, so draw them once per size and reuse.
+    const key = canvas.width + 'x' + canvas.height;
+    if (this.backgroundKey !== key) {
+      const layer = this.background ?? document.createElement('canvas');
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+      const paint = layer.getContext('2d');
+      paint.fillStyle = '#08472d';
+      paint.fillRect(0, 0, layer.width, layer.height);
+      paint.setTransform(scale, 0, 0, scale, offsetX + WORLD.x * scale, offsetY + WORLD.y * scale);
+      pitchBackground(paint);
+      this.background = layer;
+      this.backgroundKey = key;
+    }
+    ctx.drawImage(this.background, 0, 0);
     ctx.setTransform(scale, 0, 0, scale, offsetX + WORLD.x * scale, offsetY + WORLD.y * scale);
-    pitchBackground(ctx);
     const compact = WORLD.width * this.view.scale < 460;
     const size = this.markerSize;
     const markerScale = size <= 50 ? mix(0.65, 1, size / 50) : mix(1, 1.45, (size - 50) / 50);
@@ -300,6 +317,13 @@ export class Pitch {
     this.hitRadius = radius;
     const positions = markerLayout(match.players.map(player =>
       presentation?.players[player.id] ?? interpolated(previous?.players[player.id], player, alpha)), radius, focus);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    for (const player of match.players) {
+      const { x, y } = positions[player.id];
+      ctx.beginPath();
+      ctx.ellipse(x + radius * 0.22, y + radius * 0.62, radius * 0.92, radius * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const player of match.players) {
       const { x, y } = positions[player.id];
       const { colour, ink } = match.teams[player.team].club;
@@ -315,6 +339,14 @@ export class Pitch {
       }
       ctx.fillStyle = isKeeper && !match.uniformColours ? KEEPER_COLOURS[player.team] : colour;
       ctx.fill();
+      if (!isKeeper) {
+        const sheen = ctx.createLinearGradient(x, y - radius, x, y + radius);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.26)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.16)');
+        ctx.fillStyle = sheen;
+        ctx.fill();
+      }
       ctx.strokeStyle = '#080b09';
       ctx.lineWidth = MARKER_RIM;
       ctx.lineJoin = 'round';
@@ -355,6 +387,10 @@ export class Pitch {
     ctx.lineWidth = 0.16;
     ctx.fill();
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - 0.17, y - altitude * 0.48 - 0.17, 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
     const tag = this.highlight;
     if (this.showLabels && liveBall.state === 'controlled' && tag?.id !== liveBall.owner) {
       const carrier = match.players[liveBall.owner];

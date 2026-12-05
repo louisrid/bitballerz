@@ -22,3 +22,16 @@ test('higher rated strikers have higher key finishing attributes, while other sk
  assert.deepEqual(calibratedStrikerAttributes({...low,attributeStatus:'starter-provisional'}),low.attributes);
  assert.deepEqual(calibratedStrikerAttributes({...high,position:'CB'}),high.attributes);
 });
+
+test('automatic XI maximises equally weighted GK, DEF, MID and ATK ratings across legal formations',async()=>{
+ const {formationScore,compareFormationScores}=await import('../src/squad-tools.mjs');
+ const roster=FORMATIONS['4-3-3'].map(([position],i)=>({id:'p'+i,position,ovr:position==='GK'?80:position==='LW'?85:position==='ST'?80:position==='RW'?83:position==='CB'?75:position==='RB'||position==='LB'?76:78}));
+ roster.push({id:'extra-cm',position:'CM',ovr:81},{id:'extra-cm2',position:'CM',ovr:80},{id:'extra-st',position:'ST',ovr:72},{id:'extra-rm',position:'RM',ovr:81},{id:'extra-lm',position:'LM',ovr:80});
+ const best=bestFormation(roster,FORMATIONS,'4-4-2');
+ assert(best);assert(best.lineup.includes('p10'));assert.equal(new Set(best.lineup).size,11);
+ for(const [formation,positions] of Object.entries(FORMATIONS)){
+  const roles=positions.map(p=>p[0]),ids=bestLineup(roster,roles);
+  if(ids)assert(compareFormationScores(best,formationScore(roster,roles,ids))>=-1e-8,formation);
+ }
+ assert.equal(best.score,Object.values(best.groups).reduce((a,b)=>a+b,0)/4);
+});

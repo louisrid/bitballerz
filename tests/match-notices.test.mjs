@@ -24,3 +24,10 @@ test('one fresh priority notice is selected, with no replay of older events',()=
  assert.equal(selectMatchNotice(events,0,100),null);
  assert.equal(selectMatchNotice(events,events.length,23),null);
 });
+
+test('offside and rejected goals are distinct high-priority referee notices',()=>{
+ const events=[{tick:10,kind:'tackle',team:0,player:4},{tick:11,kind:'offside',team:1,player:18},{tick:12,kind:'disallowedGoal',team:1,player:18,reason:'directRestart'}];
+ assert.equal(classifyNotice(events,1).label,'offside');
+ assert.equal(classifyNotice(events,1).tone,'flag');
+ assert.equal(selectMatchNotice(events,0,12).label,'goal disallowed');
+});

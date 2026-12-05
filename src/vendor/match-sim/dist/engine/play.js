@@ -283,7 +283,12 @@ function contacts(match, flight, before, after, progress, height) {
 function legalIncidentalGoal(match, edge, flight, height) {
   if (edge.edge !== 'goal' || Math.abs(edge.y - CENTRE.y) >= PITCH.goal / 2 || height >= PITCH.goalHeight) return false;
   const scoring = match.teams.find(team => team.direction === (edge.x === PITCH.length ? 1 : -1)).id;
-  if (flight?.restart === 'throw' || (flight?.restart && scoring !== flight.team)) return false;
+  if (flight?.restart === 'throw' || (flight?.restart && scoring !== flight.team)) {
+    // The existing Laws reject the direct restart goal. Notify the viewer
+    // without changing the restart, score, or random-number sequence.
+    match.record('disallowedGoal', flight.team, match.ball.lastPlayer, {reason: 'directRestart'});
+    return false;
+  }
   const lastPlayer = match.ball.lastPlayer;
   const finisher = lastPlayer == null ? null : match.players[lastPlayer];
   match.goal(scoring, finisher?.team === scoring ? finisher.id : null, finisher?.team !== scoring);

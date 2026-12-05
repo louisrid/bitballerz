@@ -153,7 +153,7 @@ export async function readCareerIdentity(store,request,{now=Date.now(),includeDi
   account:{...publicAccount(account),complete:true},
   friends:[account,...peers].map(identity),
   ...(includeDirectory?{directory:Object.values(world.accounts)
-   .filter(entry=>entry.step===4&&!blocked(world,account,entry)).map(identity)}:{})
+   .filter(entry=>entry.step===4&&!blocked(world,account,entry)).map(entry=>({...identity(entry),relationship:world.links[pair(account.id,entry.id)]?.status??'none',incoming:world.links[pair(account.id,entry.id)]?.to===account.id}))}:{})
  };
 }
 

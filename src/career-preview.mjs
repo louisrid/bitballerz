@@ -1,12 +1,13 @@
-import {selectMatchNotice} from './match-notices.mjs?v=81';
+import {mountFriendGames} from './friend-ui.mjs?v=91';
+import {selectMatchNotice} from './match-notices.mjs?v=91';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=81';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=91';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=81';
+import {mountMatchFocus} from './match-focus.mjs?v=91';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=91';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -26,6 +27,7 @@ let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,tagHeld=fal
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,draftLineup=null,pendingCommand=null;
+const friendGames=mountFriendGames({root,getPage:()=>page,getState:()=>state,openPage:next=>changePage(next),notify:inform});
 const pitch=new Pitch($('pitch'));pitch.markerSize=13;pitch.showLabels=false;
 function serverTime(){return state?clockAnchor+Math.max(0,performance.now()-performanceAnchor):Date.now()}
 let noticeTimer=0;
@@ -48,7 +50,7 @@ function paintClub(snapshot){const paints=careerPaint(snapshot.account.badge);sn
 function accept(next){tidyNames(next);paintClub(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
  renderBalances(previous,next);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
- const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);match.uniformColours=true;lastState=null;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
+ const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);match.uniformColours=true;if(previous?.active.slot!==next.active.slot)lastState=null;detailSecond=-1;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
  const ownedById=new Map(state.inventory.map(p=>[p.id,p]));$('xi-rating').textContent=`${Math.floor(state.lineup.reduce((a,id,i)=>a+effectiveOvr(ownedById.get(id),state.roles[i]),0)/11)} ovr`;
  const rewards=state.rewards.filter(r=>!r.claimed).length+Number(!state.dailyLogin?.claimed)+(state.freePacks||0);
  const badge=$('reward-count');
@@ -56,12 +58,13 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  badge.setAttribute('aria-label',`${rewards} to claim`);
  renderFriends();
 
- ownedProfile=lineupProfile(state.inventory,state.roles);savedProfile=lineupProfile(state.inventory,state.roles,state.lineup);
+ ownedProfile=bestFormation(state.inventory,FORMATIONS,state.formation);savedProfile=formationScore(state.inventory,state.roles,state.lineup);
  renderTactics();renderClub();renderLastResult();renderLeagueCard();renderGuide();
  if(page==='home'&&!state.journey.complete&&!guideSeen())openGuide(true);
  const transition=state.lastDivisionChange||state.lastPromotion;
  if(transition?.to===state.division&&String(transition.id)!==state.seenDivisionChange)showPromotion(transition);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
+ if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){const r=next.receipt;manageMessage=`best xi saved · ${r.effectiveSlot!==state.active.slot?'next match':r.tick>0?'live match':'kickoff'}`;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
  else if(next.receipt?.type==='lineup')inform(page==='squad'?'':`lineup saved · ${state.formation}`);
  else if(next.receipt?.type==='tactics')inform(page==='squad'?'':'Tactics saved');
@@ -79,7 +82,7 @@ async function call(body){if(busy)return false;busy=true;syncing=body.action==='
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
   if(body.action!=='sync')clearCommand();accept(data);return true;
- }catch(error){setError(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
+ }catch(error){if(body.auto===true)manageMessage='could not save best xi · try again';setError(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})})}
@@ -107,7 +110,7 @@ function guideStep(){
  const j=state.journey;
  if(!j.welcomeClaimed)return {id:'welcome',page:'shop',target:'shop',action:'claim welcome packs'};
  if(state.freePacks)return {id:'packs',page:'shop',target:'shop',action:`open packs · ${state.freePacks} left`};
- if(ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
+ if(compareFormationScores(ownedProfile,savedProfile)>0)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold)return {id:'gold',page:null,target:'claim-gold',action:`claim ${number(state.claimableGold)} gold`};
  return null;
 }
@@ -135,7 +138,7 @@ function openGuide(auto=false){
  const dialog=$('guide');
  if(!state||dialog.open||$('promotion-splash').open)return;
  const j=state.journey;
- const better=ownedProfile&&savedProfile&&ownedProfile.total>savedProfile.total;
+ const better=compareFormationScores(ownedProfile,savedProfile)>0;
  const items=[
   {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are free, at the top of the shop.'},
   {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
@@ -187,7 +190,7 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','club-profile':'home'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','club-profile':'home','friend-match':'home'};
 function changePage(next){
  if(next==='tactics')next='squad';
  if(next==='elo')next='stats';
@@ -195,7 +198,7 @@ function changePage(next){
  if(next==='rewards'||next==='packs')next='shop';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
  const previous=page;
- if(page!==next){document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);}
+ if(page!==next){if(previous==='club-profile'){clubProfileRequest++;clubProfileLoading=false;}document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);if(next==='account')settingsOpen.clear();}
  page=next;
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
@@ -224,13 +227,20 @@ function liveCounts(){
  return {goals,assists};
 }
 function liveRows(){
- const xi=state.matchPlayers?.[0]||[],{goals,assists}=liveCounts(),perf=state.performance?.players||{};
- return xi.map((p,i)=>{const c=perf[p.id]||{},g=goals.get(p.id)||0,a=assists.get(p.id)||0;return {p,i,apps:c.appearances||0,goals:(c.goals||0)+g,assists:(c.assists||0)+a,live:g+a>0};});
+ // A requested XI can differ from the players still on the pitch until a
+ // safe substitution. Use the deterministic engine, not the queued squad.
+ const active=match?.teams?.[0]?.players??[],{goals,assists}=liveCounts(),perf=state.performance?.players||{};
+ const known=new Map([...(state.matchPlayers?.[0]??[]),...state.inventory].map(p=>[p.id,p]));
+ return active.map((player,i)=>{
+  const id=player.source.id,p={...known.get(id),id,name:player.source.name},role=player.role;
+  const c=perf[id]||{},g=goals.get(id)||0,a=assists.get(id)||0;
+  return {p,i,role,apps:c.appearances||0,goals:(c.goals||0)+g,assists:(c.assists||0)+a,live:g+a>0};
+ });
 }
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(state.active.fixture.teams[0].players?.[r.i]?.role||playerPosition(r.p))}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${r.p.ovr}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${e(r.p.ovr??"–")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
  return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
   <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
   <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
@@ -241,7 +251,13 @@ function updateLive(){
  const set=(id,v)=>{const el=$(id);if(el&&el.textContent!==v)el.textContent=v;};
  set('live-score',`${t.score[0]} : ${t.score[1]}`);set('live-minute',$('minute').textContent);set('live-poss-home',pct+'%');set('live-poss-away',(100-pct)+'%');
  const bar=$('live-poss-bar');if(bar)bar.style.width=pct+'%';
- for(const r of liveRows()){const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;row.classList.toggle('is-live',r.live);for(const k of ['apps','goals','assists']){const cell=row.querySelector(`[data-k="${k}"]`);if(cell&&cell.textContent!==String(r[k]))cell.textContent=r[k];}}
+ for(const r of liveRows()){
+  const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;
+  row.dataset.profile=r.p.id;row.classList.toggle('is-live',r.live);
+  for(const [selector,value] of [['.live-role',r.role],['.live-name',r.p.name],['.live-ovr',r.p.ovr??'–'],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
+   const cell=row.querySelector(selector);if(cell&&cell.textContent!==String(value))cell.textContent=value;
+  }
+ }
 }
 function renderProfile(){
  const p=findPlayer(profilePlayer.id)??profilePlayer;
@@ -279,7 +295,8 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='league'){renderLeague();return;}
  if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
- if(page==='club-profile'){renderClubProfile();return;}
+ if(page==='club-profile'){renderClubProfile();refreshClubProfile();return;}
+ if(page==='friend-match'){friendGames.render();return;}
 
  if(page==='shop'){renderShop();return;}
  if(page==='stats'){renderStats();return;}
@@ -308,7 +325,7 @@ function hidePackMoment(){const layer=$('pack-moment');layer.classList.remove('i
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=`free refresh in ${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
- const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.inventory.length,ready,guideStep()?.id??null]);
+ const signature=JSON.stringify([state.gold,state.freePacks,state.pack?.key,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.rewards.filter(r=>!r.claimed).map(r=>r.id),state.dailyLogin,state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.inventory.length,ready,guideStep()?.id??null]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
  const login=state.dailyLogin,rewards=state.rewards.filter(r=>!r.claimed),free=state.pack?.free&&state.freePacks>0;
@@ -323,9 +340,9 @@ function renderShop(){
   ${freeRows?`<h3 class="manage-label settings-label">Free</h3><div class="list">${freeRows}</div>`:''}
   <h3 class="manage-label settings-label">Packs</h3><div class="list" id="shop-packs">${packRows}</div>
 
-  <div class="store-heading"><h3 class="manage-label settings-label">Daily store</h3><button id="refresh-store" class="career-action" data-confirm="refresh · 1,500"${!ready||state.gold<(state.shop.refreshPrice??1500)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??1500)}</button></div><p class="dim" id="store-countdown"></p><div class="list" id="shop-store">${state.shop.players.map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${owned.has(p.id)?'Owned':gold(p.price)}</button>`)).join('')}</div>`;
+  <div class="store-heading"><h3 class="manage-label settings-label">Daily store</h3><button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button></div><p class="dim" id="store-countdown"></p><div class="list" id="shop-store">${state.shop.players.filter(p=>!owned.has(p.id)).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`)).join('')}</div>`;
  updateStoreCountdown();
- $('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??1500}));};
+ $('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
 
  if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
@@ -335,7 +352,7 @@ function renderShop(){
   twoTap(b,()=>command('open-pack',{packKey:o.key,expectedPrice:o.price,paid:true,focus:'auto'}));
  });
  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
-  if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;
+  if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;if(!p||owned.has(p.id))return;
   twoTap(b,()=>command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price}));
  });
  const step=guideStep()?.id;
@@ -350,28 +367,29 @@ async function clubApi(action,payload={}){
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
 }
 // Settings: the things that matter. Logging in, club details, log out.
-let settingsAccount=null,settingsNote='';
+let settingsAccount=null,settingsNote='';const settingsOpen=new Set();
 async function renderSettings(){
  const draw=()=>{
   const me=settingsAccount,owner=me?.isOwner;
   const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
   root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
-   <div class="settings-card">
+   <details class="settings-card settings-collapse" data-setting="club"${settingsOpen.has('club')?' open':''}><summary>club name & username</summary>
     <label for="settings-club">Club name</label>
     <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
     <label for="settings-username">Username</label>
     <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e(me?.username||'')}"${owner?' readonly':''}>
     <button type="button" class="career-action wide" id="settings-save-club"${me?'':' disabled'}>save</button>
-   </div>
-   <div class="settings-card">
+   </details>
+   <details class="settings-card settings-collapse" data-setting="password"${settingsOpen.has('password')?' open':''}><summary>password</summary>
     <label for="settings-password">${me?.hasPassword?'New password':'Password'}</label>
     <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters">
     <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'change password':'set password'}</button>
-   </div>
+   </details>
    <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
    <div class="settings-card club-colour-panel"><strong>club colour</strong><div class="club-colours" role="group" aria-label="Club colour">${PALETTES.map(([name,paint],i)=>`<button type="button" class="club-swatch" data-colour="${i}" style="--club-colour:${paint}" aria-label="${e(name)}" aria-pressed="${badge.palette===i}"${me?'':' disabled'}></button>`).join('')}</div><span id="colour-status" role="status"></span></div>
    <div class="account-links">${link('player stats','id="open-player-stats"')}${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
    <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
+  root.querySelectorAll('[data-setting]').forEach(panel=>panel.ontoggle=()=>panel.open?settingsOpen.add(panel.dataset.setting):settingsOpen.delete(panel.dataset.setting));
   const say=text=>{settingsNote=text;$('settings-message').textContent=text;};
   root.querySelectorAll('[data-colour]').forEach(button=>button.onclick=async()=>{
    const palette=Number(button.dataset.colour);
@@ -438,6 +456,9 @@ function renderClaimButton(){
  $('pending-gold').textContent=homeNumber(amount);
  $('claim-gold').setAttribute('aria-label',`Claim ${number(amount)} match gold`);
  $('claim-gold').disabled=busy||!amount||Boolean(pendingCommand);
+ // Match gold stops filling at the store limit until it is claimed.
+ const full=Boolean(state?.goldStorage)&&amount>=state.goldStorage,label=$('claim-gold').querySelector('strong + span');
+ $('claim-gold').classList.toggle('is-full',full);if(label)label.textContent=full?'full':'claim';
 }
 function renderBalances(previous,next){
  const gold=$('gold-amount');
@@ -455,13 +476,14 @@ function renderBalances(previous,next){
   // Both targets in one bar: matches played and wins needed.
   const need=journey.required+journey.requiredWins,done=Math.min(journey.played,journey.required)+Math.min(journey.wins,journey.requiredWins);
   progress.max=Math.max(1,need);progress.value=Math.min(done,progress.max);
-  $('tier-next').textContent=journey.next;
+  // The badge is the league you are in; the arrow names the one you are going for.
+  $('tier-next').textContent=`↑ ${journey.next}`;
   $('tier-count').textContent=`${journey.played}/${journey.required} · ${Math.min(journey.wins,journey.requiredWins)}/${journey.requiredWins} wins`;
   progress.setAttribute('aria-label',`${journey.played} of ${journey.required} matches and ${journey.wins} of ${journey.requiredWins} wins for ${journey.next}`);
  }else if(target){
   progress.max=Math.max(1,target.points-target.from);
   progress.value=Math.max(0,Math.min(progress.max,points-target.from));
-  $('tier-next').textContent=target.name;
+  $('tier-next').textContent=`↑ ${target.name}`;
   $('tier-count').textContent=`${elo(points)} / ${elo(target.points)}`;
   progress.setAttribute('aria-label',`${elo(points)} of ${elo(target.points)} Elo for ${target.name}`);
  }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
@@ -484,10 +506,10 @@ function eloDelta(before,after){
  return `${delta>=0?'+':''}${number(delta)}`;
 }
 function rankingMarkup(rows){
- return rows.map(({id,rank,club,username,badge,elo:points,you})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
+ return rows.map(({id,rank,club,username,badge,elo:points,you,online})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
     <strong class="ranking-place">${rank}</strong>
     <span class="ranking-crest">${crestFor(badge,22)}</span>
-    <span class="ranking-name"><strong>${e(club)}</strong><small>@${e(username)}</small></span>
+    <span class="ranking-name"><strong>${e(club)}</strong><small>${online===undefined||you?'':`<i class="presence-dot ${online?'online':''}"></i>`}@${e(username)}</small></span>
     <strong>${number(points)}</strong>
   </button>`).join('');
 }
@@ -495,10 +517,10 @@ function crestFor(badge,size=17){return validBadge(badge)?renderBadge(badge,size
 function renderFriends(){
  const rows=(state.friends||[]).slice(0,3);
  const card=$('friends-card'),head=document.querySelector('.section-head[data-page="leaderboards"]');
- card.hidden=head.hidden=!rows.length;
- $('add-friends').hidden=Boolean(rows.length);
+ card.hidden=!rows.length;head.hidden=false;
+ $('add-friends').hidden=false;
  if(!rows.length)return;
- $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${e(r.club)}</span><strong class="friend-elo">${number(r.elo)}</strong></button>`).join('');
+ $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${r.you?'':`<i class="presence-dot ${r.online?'online':''}" aria-label="${r.online?'active':'offline'}"></i>`}${e(r.club)}</span><strong class="friend-elo">${number(r.elo)}</strong></button>`).join('');
  $('friend-rows').querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'home'));
 }
 /* Fictional division emblem. No licensed crest is copied. */
@@ -526,11 +548,12 @@ function renderLeagueCard(){
 function renderBoard(){
  const rows=boardResult?.rows;
  const pinned=boardResult?.self&&!rows?.some(row=>row.you);
- root.innerHTML=`<h2>Leaderboards</h2><nav class="filter-row" aria-label="Rankings">
+ root.innerHTML=`<div class="friends-heading"><h2>leaderboards</h2><a class="club-link" href="./?club=1&amp;view=friends">+ add friend</a></div><nav class="filter-row" aria-label="Rankings">
    <button data-board="friends" aria-pressed="${boardSelection==='friends'}">Friends</button>
    <button data-board="overall" aria-pressed="${boardSelection==='overall'}">Overall</button>
   </nav><div class="ranking-list">${rows?.length?rankingMarkup(rows)+(pinned?rankingMarkup([boardResult.self]):''):
-   `<p class="dim" role="status">${e(boardResult?.error??(rows?'No clubs yet.':'Loading rankings…'))}</p>`}</div>`;
+   `<p class="dim" role="status">${e(boardResult?.error??(rows?'No clubs yet.':'Loading rankings…'))}</p>`}</div>${boardSelection==='friends'?friendGames.listMarkup():''}`;
+ friendGames.bindList(root);
  root.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>loadBoard(b.dataset.board));
  root.querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'leaderboards'));
 }
@@ -553,25 +576,50 @@ async function loadBoard(board){
  if(page==='leaderboards')renderBoard();
 }
 
-let clubProfile=null,clubProfileBack='home',clubProfileRequest=0;
+let clubProfile=null,clubProfileBack='home',clubProfileRequest=0,clubProfileTarget=null,clubProfileLoading=false,clubProfileChecked=0,clubProfileSignature='';
 async function openClubProfile(id,back='leaderboards'){
- const request=++clubProfileRequest;clubProfileBack=back;clubProfile=null;changePage('club-profile');
+ clubProfileBack=back;clubProfileTarget=id;clubProfile=null;clubProfileSignature='';clubProfileChecked=0;clubProfileLoading=false;clubProfileRequest++;
+ changePage('club-profile');await refreshClubProfile(true);
+}
+async function refreshClubProfile(force=false){
+ if(page!=='club-profile'||!clubProfileTarget||clubProfileLoading||(!force&&Date.now()-clubProfileChecked<12000))return;
+ const request=++clubProfileRequest,id=clubProfileTarget;clubProfileLoading=true;clubProfileChecked=Date.now();
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
  try{
-  const response=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'club-profile',target:id})});
+  const response=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:controller.signal,body:JSON.stringify({action:'club-profile',target:id})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Club unavailable.');
-  if(request!==clubProfileRequest)return;clubProfile=data;
- }catch{if(request!==clubProfileRequest)return;clubProfile={error:'Club unavailable.'};}
- if(page==='club-profile')renderClubProfile();
+  if(request!==clubProfileRequest||page!=='club-profile')return;clubProfile=data;
+ }catch{if(request!==clubProfileRequest||page!=='club-profile')return;if(!clubProfile||clubProfile.error)clubProfile={error:'Club unavailable.'};}
+ finally{clearTimeout(timeout);if(request===clubProfileRequest){clubProfileLoading=false;if(page==='club-profile')renderClubProfile();}}
 }
 function renderClubProfile(){
  const p=clubProfile;
- if(!p||p.error){root.innerHTML=`<p class="dim">${e(p?.error||'loading club…')}</p>`;return;}
- const a=p.account,s=p.stats;
- root.innerHTML=`<div class="club-profile-title">${crestFor(a.badge,48)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)} · ${e(p.division)} · ${number(p.elo)} elo</p></div></div>
- ${p.started?`<div class="career-grid"><div><strong>${p.ovr}</strong>ovr</div><div><strong>${e(p.formation)}</strong>formation</div></div>
- ${metricGrid([['played',s.played],['wins',s.won],['draws',s.drawn],['losses',s.lost],['goals',s.goalsFor],['conceded',s.goalsAgainst]])}
- <h2 class="career-heading">starting xi</h2><div class="club-profile-squad">${p.lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${x.ovr} ovr</span></div>`).join('')}</div>
- <h2 class="career-heading">top scorers</h2><div class="club-profile-squad">${[...p.lineup].sort((a,b)=>b.goals-a.goals).slice(0,5).map(x=>`<div class="club-profile-player"><span>${x.goals}</span><strong>${e(x.name)}</strong><span>${x.assists} a</span></div>`).join('')}</div>`:'<p class="dim">career not started</p>'}`;
+ if(!p||p.error){const markup=p?.error?'<p class="dim">club unavailable</p><button id="retry-club-profile" class="wide">try again</button>':'<p class="dim">loading club…</p>';if(clubProfileSignature===markup&&root.innerHTML===markup)return;clubProfileSignature=markup;root.innerHTML=markup;$('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));return;}
+ const a=p.account,s=p.stats??{},lineup=Array.isArray(p.lineup)?p.lineup:[];
+ const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
+ const top=[...lineup].filter(x=>x.goals>0).sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
+ const played=Number(s.played)||0,won=Number(s.won)||0,drawn=Number(s.drawn)||0,lost=Number(s.lost)||0,gf=Number(s.goalsFor)||0,ga=Number(s.goalsAgainst)||0,rate=played?Math.round(100*won/played):0;
+ const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
+ const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
+ const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
+ ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('elo',number(p.elo))}${tile('win rate',rate+'%')}</div>
+ <section class="club-record-panel"><h3>club record</h3><div class="club-profile-record">${tile('games played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
+ <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
+ <div class="club-profile-goals">${tile('goals for',number(gf))}${tile('goals against',number(ga))}${tile('goal difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
+ <div class="club-form"><strong>last 5</strong><div>${form.length?form.map(r=>`<span class="form-result ${resultCode(r)}" title="${e(r.opponent??'')} ${e(r.score?.join(' : ')??'')}">${resultCode(r)}</span>`).join(''):'<span>no matches yet</span>'}</div></div></section>`:'<p class="dim">career not started</p>'}
+ ${actions}
+ ${p.isFriend?friendGames.listMarkup(a.id):''}
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} · ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>${top?`<div class="club-record"><span>xi top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :''}`;
+ if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
+ clubProfileSignature=markup;root.innerHTML=markup;
+ $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));
+ friendGames.bindList(root);
+ $('challenge-club')?.addEventListener('click',()=>friendGames.invite(a.id));
+ $('add-club-friend')?.addEventListener('click',async ev=>{
+  const button=ev.currentTarget;button.disabled=true;
+  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});await refreshClubProfile(true);}
+  catch(err){inform(err.message);button.disabled=false;}
+ });
 }
 /* Opponent clubs have no badge of their own, so they get a neutral shield in
    their real kit colour rather than an invented crest. */
@@ -607,7 +655,7 @@ function tagPlayer(id,hold){
  const player=match?.players?.[id],teams=state?.active?.fixture?.teams;
  clearTimeout(tagTimer);tagTimer=0;tagHeld=hold;
  if(!player||!teams){pitch.highlight=null;return;}
- pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),team:(teams[player.team]?.name||'').toLowerCase(),mine:player.team===0,colour:teams[0]?.colour,ink:teams[0]?.ink};
+ pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),team:(teams[player.team]?.name||'').toLowerCase()};
  if(hold)tagTimer=setTimeout(clearTag,4000);
 }
 function tacticMenu(open){
@@ -635,12 +683,12 @@ let goalPriorityUntil=0,defenceFlashAt=-Infinity,defenceTimer=0;
 function flashGoal(event,qualityNotice=null){
  const goal=event.kind==='goal',now=performance.now(),node=$('goal-flash');
  if(!goal){
-  if(now<goalPriorityUntil||now-defenceFlashAt<2400||page!=='home')return;
+  if(page!=='home'||(qualityNotice?.priority??0)<7&&(now<goalPriorityUntil||now-defenceFlashAt<2400))return;
   defenceFlashAt=now;const notice=$('defence-notice'),player=lastState?.players.find(p=>p.id===event.player);
   $('defence-kind').textContent=qualityNotice?.label??event.kind;
   notice.dataset.tone=qualityNotice?.tone??'neutral';
   $('defence-name').textContent=String(event.playerName||player?.name||'').trim().split(/\s+/).at(-1)||'';
-  clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=3?1100:800);return;
+  clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=7?1600:qualityNotice?.priority>=3?1100:800);return;
  }
  goalPriorityUntil=now+1800;$('defence-notice').hidden=true;
  const scorer=lastState?.players.find(p=>p.id===event.player);
@@ -692,6 +740,7 @@ function renderSquad(disabled){
  draftLineup??=[...state.lineup];draftFormation??=state.formation;
  const roles=draftRoles(), kit=state.active.fixture.teams[0];
  const byId=new Map(state.inventory.map(p=>[p.id,p])),rating=Math.floor(draftLineup.reduce((sum,id,i)=>sum+effectiveOvr(byId.get(id),roles[i]),0)/11);
+ const unitRatings=formationScore(state.inventory,roles,draftLineup)?.groups;
  const t=state.tactics||{mode:'Balanced'};
  const saving=lineupWanted||pendingCommand?.action==='set-lineup'||pendingCommand?.action==='set-tactics';
  const beforeKickoff=state.active.kickoffMs>serverTime();
@@ -715,6 +764,7 @@ function renderSquad(disabled){
  const legalFormations=new Set(Object.keys(FORMATIONS).filter(name=>bestLineup(state.inventory,FORMATIONS[name].map(([role])=>role))));
  root.innerHTML=`<div class="manage-top"><strong>${rating} ovr · ${e(draftFormation)}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
   <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button></div>
+  ${unitRatings?`<div class="xi-unit-ratings" aria-label="Unit ratings">${[['atk','FWD'],['mid','MID'],['def','DEF'],['gk','GK']].map(([label,key])=>`<span>${label} <strong>${Math.round(unitRatings[key])}</strong></span>`).join('')}</div>`:''}
   <div class="formation-pitch team-sheet" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
   <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
@@ -733,7 +783,7 @@ function renderSquad(disabled){
  root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
  if($('sheet-view'))$('sheet-view').onclick=()=>openProfile(picked.id,sheetPick?.slot??null);
  if($('sheet-cancel'))$('sheet-cancel').onclick=()=>{sheetPick=null;renderSquad(disabled);};
- $('auto-lineup').onclick=()=>{if(!canChange())return;const best=bestFormation(state.inventory,FORMATIONS,draftFormation);if(!best)return sheetSay('no complete natural-position xi');changeLineup(best.lineup,best.formation,`best xi · ${draftFormation===best.formation?best.formation:draftFormation+' → '+best.formation} · ${best.ovr} ovr`);};
+ $('auto-lineup').onclick=()=>{if(!canChange())return;lineupWanted=false;sheetPick=null;manageMessage='optimising xi…';renderSquad(' disabled');command('set-lineup',{auto:true});};
  if(guideStep()?.id==='xi')coach('#auto-lineup');
  squadSignature=squadKey();
 }
@@ -762,6 +812,7 @@ function goFullscreen(){
   surface.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
 }
 function paintFrame(){
+ friendGames.frame();
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  if(page==='shop')updateStoreCountdown();
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
@@ -794,4 +845,4 @@ async function checkVersion(){
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 window.addEventListener('focus',checkVersion);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-renderTactics();sync();tick();
+renderTactics();sync().then(()=>{const target=new URLSearchParams(location.search).get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');});tick();

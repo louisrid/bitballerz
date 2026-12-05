@@ -15,10 +15,15 @@ export function makePreview(catalogue, homeId, now=Date.now()) {
  if(fixture.teams[0].code===fixture.teams[1].code)fixture.teams[1].code=fixture.teams[1].code.slice(0,2)+(fixture.teams[1].code.endsWith('A')?'B':'A');
  return {fixture,home,away,kickoffMs:slot*SCHEDULE.slotMs};
 }
-export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed) {
+export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed,excluded=new Set()) {
  const slot=seed??Math.floor(now/rotationMs); const players=catalogue.clubs.flatMap(c=>c.players);
- const sorted=(rarity,count,min=1,max=100)=>players.filter(p=>p.rarity.toLowerCase()===rarity&&p.ovr>=min&&p.ovr<=max).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).slice(0,count).map(x=>x.p).sort((a,b)=>b.ovr-a.ovr||a.id.localeCompare(b.id));
- // Every rarity is on sale: 1 Diamond, 2 Super, 2 Rare, 3 Uncommon, 3 Base.
- return [...sorted('diamond',1),...sorted('super',2),...sorted('rare',2),...sorted('uncommon',3),...sorted('base',3,60,69)];
+ const premier=new Set(catalogue.clubs.filter(c=>c.division==='Premier League').flatMap(c=>c.players.map(p=>p.id)));
+ const sorted=(rarity,count,preferredCount)=>{
+  const pool=players.filter(p=>!excluded.has(p.id)&&p.rarity.toLowerCase()===rarity).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).map(x=>x.p);
+  const preferred=pool.filter(p=>premier.has(p.id)).slice(0,preferredCount),chosen=new Set(preferred.map(p=>p.id));
+  return [...preferred,...pool.filter(p=>!chosen.has(p.id)).slice(0,count-preferred.length)].sort((a,b)=>b.ovr-a.ovr||a.id.localeCompare(b.id));
+ };
+ // Nine premium cards at every rotation.
+ return [...sorted('diamond',1,1),...sorted('super',4,3),...sorted('rare',4,3)];
 }
 export function divisionClubs(catalogue,division){return catalogue.clubs.filter(c=>c.division===division);}
