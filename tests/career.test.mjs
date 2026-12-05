@@ -46,7 +46,7 @@ test('starter divisions go up after 10 matches with enough wins; promotions awar
  function improve(){for(const r of s.rewards.filter(r=>!r.claimed))applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:r.id},now);while(s.freePacks)applyCommand(s,account,catalogue,{action:'open-pack'},now,{rng});let v=publicCareer(s,account,catalogue,now);let xi=bestLineup(v.inventory,v.roles);const strength=()=>Math.floor(xi.reduce((sum,id)=>sum+v.inventory.find(x=>x.id===id).ovr,0)/11);for(let i=0;i<6&&strength()<v.journey.requiredOvr&&s.gold>=v.packPrice;i++){applyCommand(s,account,catalogue,{action:'open-pack'},now,{rng});v=publicCareer(s,account,catalogue,now);xi=bestLineup(v.inventory,v.roles);}applyCommand(s,account,catalogue,{action:'set-lineup',lineup:xi},now);assert(publicCareer(s,account,catalogue,now).journey.reviewed);}
  function play(score){now=(s.active.slot+1)*ms;settleDue(s,account,catalogue,now,{simulate:()=>({score})});}
  improve();for(let i=0;i<MATCHES_PER_STAGE;i++)play([0,2]);assert.equal(s.journey.stage,0);assert.equal(s.journey.qualified,MATCHES_PER_STAGE);for(let i=0;i<3;i++)play([2,1]);assert.equal(s.journey.stage,1);assert.equal(s.journey.qualified,0);assert.equal(s.journey.wins,0);assert.equal(s.lastPromotion.to,'National League 2');assert.equal(s.stats.played,MATCHES_PER_STAGE+3);assert.equal(s.lastDivisionChange.finished.played,MATCHES_PER_STAGE+3);assert.equal(s.lastDivisionChange.finished.points,9);assert.equal(s.divisionTable.division,'National League 2');assert(s.divisionTable.rows.every(r=>r.played===0&&r.points===0));assert.equal(publicCareer(s,account,catalogue,now).leagueTable.rank,null);assert.equal(s.rewards.filter(r=>r.id==='promotion:1').length,1);
- const gold=s.gold,free=s.freePacks;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now);assert.equal(s.gold,gold+1500);assert.equal(s.freePacks,free+1);assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now));
+ const gold=s.gold,free=s.freePacks;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now);assert.equal(s.gold,gold+600);assert.equal(s.freePacks,free+1);assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'promotion:1'},now));
  for(let t=1;t<=2;t++){improve();for(let i=0;i<MATCHES_PER_STAGE+2&&s.journey.stage===t;i++)play([2,1]);assert.equal(s.journey.stage,t+1);}
  assert.equal(divisionFor(s.eloMilli).name,'League Two');
 });
@@ -519,4 +519,31 @@ test('auto best XI enters the active match before the balance activation, withou
  assert(after.events.some(e=>e.kind==='lineup'));
  const result=simulateToResult(after);
  assert.deepEqual(result,simulateFixture(s.active));
+});
+
+test('economy revision 8 stores at most 1,000 unclaimed match gold and sells the premier pack',async()=>{
+ const {ECONOMY_V8_START_MS,MATCH_GOLD_STORAGE,matchReward}=await import('../server/career.mjs');
+ const {PREMIER_PACK_PRICE,packOffer}=await import('../server/pack-balance.mjs');
+ const before=ECONOMY_V8_START_MS-ms;
+ const s=newCareer(account,catalogue,before);
+ assert.notEqual(s.active.economyRevision,8);
+ const next=createFixture(account,s,catalogue,s.active.slot+1);
+ assert.equal(next.economyRevision,8);
+ assert.equal(matchReward([2,1],next),matchReward([2,1],{...next,economyRevision:7}));
+ const later=newCareer(account,catalogue,ECONOMY_V8_START_MS+ms);
+ later.claimableGold=MATCH_GOLD_STORAGE-30;
+ const records=settleDue(later,account,catalogue,ECONOMY_V8_START_MS+40*ms,{simulate:win});
+ assert(records.length>3);
+ assert.equal(later.claimableGold,MATCH_GOLD_STORAGE);
+ assert.equal(records.reduce((n,r)=>n+r.gold,0),30);
+ const view=publicCareer(later,account,catalogue,ECONOMY_V8_START_MS+40*ms);
+ assert.equal(view.goldStorage,MATCH_GOLD_STORAGE);
+ assert.deepEqual(view.packs.map(p=>[p.key,p.price]),[['premier',PREMIER_PACK_PRICE]]);
+ // Earned free Premier League packs keep the original recipe.
+ later.freePacks=1;later.freePackTypes=['standard'];
+ assert.equal(packOffer(later,6,null,false,true,PREMIER_PACK_PRICE).key,'standard');
+ // A bigger stored balance from before the limit is never taken away.
+ const old=newCareer(account,catalogue,ECONOMY_V8_START_MS+ms);old.claimableGold=5000;
+ settleDue(old,account,catalogue,ECONOMY_V8_START_MS+10*ms,{simulate:win});
+ assert.equal(old.claimableGold,5000);
 });

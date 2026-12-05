@@ -196,11 +196,13 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .action small { font-size: var(--type-tiny); font-weight: var(--weight-tiny); color: var(--ink); line-height: 1.2; overflow-wrap: anywhere; opacity: .85; }
 .career-app a.action-club, .career-app button.action-club { background: linear-gradient(165deg, var(--accent-mid) 0%, var(--accent-deep) 100%); border-color: var(--accent); }
 .career-app a.action-club:hover { border-color: var(--accent); filter: brightness(1.12); }
-.career-app button.action.claim { background: linear-gradient(165deg, #e8ae1f 0%, #b07c0c 100%); border-color: var(--gold); }
+.career-app button.action.claim { background: linear-gradient(165deg, #ffd25a 0%, var(--gold-mid) 100%); border-color: #ffd25a; color: #1a1300; }
 .career-app .action.claim:not(:disabled):hover { border-color: var(--gold); filter: brightness(1.08); }
-.action.claim strong { font-size: var(--type-numeral); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
-.action.claim small, .action.claim span { color: var(--ink); opacity: 1; }
-.career-app .action.claim:disabled { opacity: .6; }
+.action.claim strong { font-size: var(--type-numeral); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; color: #1a1300; line-height: 1.1; }
+.action.claim small, .action.claim span { color: #1a1300; opacity: 1; }
+/* Nothing to claim yet: a quiet card with a gold coin, not a faded gold block. */
+.career-app .action.claim:disabled { opacity: 1; background: var(--surface); border-color: var(--edge); color: var(--gold); }
+.career-app .action.claim:disabled strong, .career-app .action.claim:disabled span { color: var(--ink); opacity: .55; }
 
 /* ---------- 05 / 06 section headings and cards ---------- */
 .section-head {
@@ -754,6 +756,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 /* Pages with the back button keep their last row clear of it. */
 .career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="account"])) .phone {
   padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 76px);
+  /* Anything scrolled into view (focus, taps, links) stops above the back button. */
+  scroll-padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 76px);
 }
 .career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="account"])) #career-notice {
   bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 74px);
@@ -764,8 +768,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .shop-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 .shop-icon .coin { width: 30px; height: 30px; }
 .pack-icon { width: 42px; height: 42px; display: block; }
-.pack-icon .pack-back { fill: #6b0f2d; stroke: var(--accent); stroke-width: 1.5; }
-.pack-icon .pack-front { fill: var(--accent); stroke: #ff7aa2; stroke-width: 1.5; }
+.pack-icon .pack-back { fill: var(--accent-deep); stroke: var(--accent); stroke-width: 1.5; }
+.pack-icon .pack-front { fill: var(--accent); stroke: var(--accent-light); stroke-width: 1.5; }
 .pack-icon .pack-star { fill: var(--gold); }
 .shop-row .career-player strong { font-size: var(--type-medium); }
 .shop-row .career-player small { font-size: var(--type-small); }
@@ -988,3 +992,23 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .form-result.w{border-color:#22c55e;background:#123b22;}
 .form-result.l{border-color:#ef4444;background:#441919;}
 .club-profile-xi h3 small{font-weight:700;color:#fff;}
+
+/* Match gold store is full: claim to keep earning. */
+.career-app .action.claim.is-full { border-color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+@media (prefers-reduced-motion: no-preference) {
+  .career-app .action.claim.is-full { animation: claim-full 1.6s ease-in-out infinite; }
+  @keyframes claim-full { 50% { filter: brightness(1.14); } }
+}
+.career-app .action.claim:disabled .action-icon { color: var(--gold); opacity: 1; }
+/* Manage game: the style buttons sit beside the back button, never under it. */
+.career-dashboard[data-page="squad"] .manage-style { margin-left: 110px; }
+@media (max-width: 359px) {
+  .career-dashboard[data-page="squad"] .back { width: 52px; padding: 0 0 0 21px; overflow: hidden; white-space: nowrap; }
+  .career-dashboard[data-page="squad"] .manage-style { margin-left: 60px; }
+}
+/* Collapsed settings: one tidy row like the links below, with a chevron. */
+.settings-collapse:not([open]) { display: block; }
+.settings-collapse summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.settings-collapse summary::-webkit-details-marker { display: none; }
+.settings-collapse summary::after { content: ''; width: 7px; height: 7px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; }
+.settings-collapse[open] summary::after { transform: rotate(45deg); }

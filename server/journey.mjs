@@ -15,8 +15,10 @@ export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
-const BONUS=[null,[1500,1],[3000,2],[6000,3],[4000,2],[6500,3],[9000,3]];
-const WINS=[[1,250,0],[10,1000,1],[25,2000,1]];
+// Starter promotions come fast, so their gold is modest; the recruit packs carry
+// the squad up to League Two level. Later promotions take days and pay more.
+const BONUS=[null,[600,1],[900,2],[1200,3],[4000,2],[6500,3],[9000,3]];
+const WINS=[[1,150,0],[10,400,1],[25,800,1]];
 const METRICS=['goals','assists','shots','onTarget','passes','completed','dribbles','tackles','interceptions','saves','xg'];
 const failure=(status,message)=>Object.assign(new Error(message),{status});
 const blankStats=()=>Object.fromEntries(METRICS.map(k=>[k,0]));

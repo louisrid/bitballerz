@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=90';
-import {selectMatchNotice} from './match-notices.mjs?v=90';
+import {mountFriendGames} from './friend-ui.mjs?v=91';
+import {selectMatchNotice} from './match-notices.mjs?v=91';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=90';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=91';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=90';
+import {mountMatchFocus} from './match-focus.mjs?v=91';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=90';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=91';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -456,6 +456,9 @@ function renderClaimButton(){
  $('pending-gold').textContent=homeNumber(amount);
  $('claim-gold').setAttribute('aria-label',`Claim ${number(amount)} match gold`);
  $('claim-gold').disabled=busy||!amount||Boolean(pendingCommand);
+ // Match gold stops filling at the store limit until it is claimed.
+ const full=Boolean(state?.goldStorage)&&amount>=state.goldStorage,label=$('claim-gold').querySelector('strong + span');
+ $('claim-gold').classList.toggle('is-full',full);if(label)label.textContent=full?'full':'claim';
 }
 function renderBalances(previous,next){
  const gold=$('gold-amount');
@@ -473,13 +476,14 @@ function renderBalances(previous,next){
   // Both targets in one bar: matches played and wins needed.
   const need=journey.required+journey.requiredWins,done=Math.min(journey.played,journey.required)+Math.min(journey.wins,journey.requiredWins);
   progress.max=Math.max(1,need);progress.value=Math.min(done,progress.max);
-  $('tier-next').textContent=journey.next;
+  // The badge is the league you are in; the arrow names the one you are going for.
+  $('tier-next').textContent=`↑ ${journey.next}`;
   $('tier-count').textContent=`${journey.played}/${journey.required} · ${Math.min(journey.wins,journey.requiredWins)}/${journey.requiredWins} wins`;
   progress.setAttribute('aria-label',`${journey.played} of ${journey.required} matches and ${journey.wins} of ${journey.requiredWins} wins for ${journey.next}`);
  }else if(target){
   progress.max=Math.max(1,target.points-target.from);
   progress.value=Math.max(0,Math.min(progress.max,points-target.from));
-  $('tier-next').textContent=target.name;
+  $('tier-next').textContent=`↑ ${target.name}`;
   $('tier-count').textContent=`${elo(points)} / ${elo(target.points)}`;
   progress.setAttribute('aria-label',`${elo(points)} of ${elo(target.points)} Elo for ${target.name}`);
  }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
