@@ -18,6 +18,9 @@ export const FINAL_RULES_START_MS=Date.UTC(2026,11,4,20,15);
 export const SHOP_REFRESH_PRICE=100;
 export const STRIKER_CALIBRATION_START_MS=Date.UTC(2026,11,4,20,27);
 export const FIXED_EARNINGS=Object.freeze([100,50,25]);
+export const REDUCED_EARNINGS_START_MS=Date.UTC(2026,11,5,12,6);
+export const REDUCED_EARNINGS=Object.freeze([80,40,20]);
+const reducedEarnings=slot=>slot*SCHEDULE.slotMs>=REDUCED_EARNINGS_START_MS;
 const finalRules=slot=>slot*SCHEDULE.slotMs>=FINAL_RULES_START_MS;
 export const RULES = Object.freeze({ version:1, engineVersion:'v38', slotMs:SCHEDULE.slotMs, startElo:500000, startGold:0, eloK:250, winGold:100, drawGold:50, lossGold:20, packPrice:6000, batchLimit:24, batchBudgetMs:9000 });
 export const DIVISIONS = Object.freeze([
@@ -199,7 +202,7 @@ export function createFixture(account,state,catalogue,slot){
  const management=managerRecipe(state.tactics);
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  opponentEloMilli??=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
- return {slot,earnings:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
+ return {slot,earnings:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
  const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);
@@ -207,7 +210,7 @@ export function newCareer(account,catalogue,now){
  prepareCareer(state);ensureDivisionTable(state,account,catalogue,startSlot);state.active=createFixture(account,state,catalogue,startSlot);return state;
 }
 export function rewardFor(score,earnings=EARNINGS[0]){return (Array.isArray(earnings)?earnings:EARNINGS[0])[score[0]>score[1]?0:score[0]===score[1]?1:2];}
-export function matchReward(score,active){return active.economyRevision===6?FIXED_EARNINGS[score[0]>score[1]?0:score[0]===score[1]?1:2]+Math.min(60,15*score[0]):rewardFor(score,active.earnings);}
+export function matchReward(score,active){if(active.economyRevision===7)return rewardFor(score,REDUCED_EARNINGS)+Math.min(48,12*score[0]);return active.economyRevision===6?FIXED_EARNINGS[score[0]>score[1]?0:score[0]===score[1]?1:2]+Math.min(60,15*score[0]):rewardFor(score,active.earnings);}
 export function eloAfter(before,opponent,score,k=RULES.eloK){const expected=1/(1+10**((opponent-before)/400000)),actual=score[0]>score[1]?1:score[0]===score[1]?.5:0;return Math.max(RULES.startElo,before+Math.round(k*(actual-expected)));}
 export function simulateFixture(active){return simulateToResult(createCareerMatch(active.fixture));}
 export function pendingMatches(state,now){return Math.max(0,slotAt(now)-1-state.lastSettledSlot)}

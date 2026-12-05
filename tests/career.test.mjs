@@ -434,6 +434,26 @@ test('fixed future match economy keeps old recipes and caps goal rewards',async(
  assert.equal(matchReward([9,0],{earnings:[325,163,65]}),325);
 });
 
+test('reduced future match earnings are 20 percent lower and preserve earlier fixtures and balances',async()=>{
+ const {matchReward,REDUCED_EARNINGS_START_MS}=await import('../server/career.mjs');
+ const before=REDUCED_EARNINGS_START_MS-ms;
+ const s=newCareer(account,catalogue,before);
+ s.gold=1500;s.claimableGold=350;
+ assert.equal(s.active.economyRevision,6);
+ const old=copy(s.active);
+ const next=createFixture(account,s,catalogue,s.active.slot+1);
+ assert.equal(next.economyRevision,7);
+ assert.deepEqual(next.earnings,[80,40,20]);
+ for(const score of [[1,0],[3,1],[0,0],[2,2],[2,3],[0,1],[9,0]]){
+  assert.equal(matchReward(score,next),matchReward(score,old)*0.8);
+ }
+ const records=settleDue(s,account,catalogue,REDUCED_EARNINGS_START_MS+ms,{simulate:win});
+ assert.deepEqual(records.map(r=>r.economyVersion),[6,7]);
+ assert.deepEqual(records.map(r=>r.gold),[130,104]);
+ assert.equal(s.gold,1500);
+ assert.equal(s.claimableGold,584);
+});
+
 test('new rules sell only the Premier League pack; earned free packs retain their type',async()=>{const {FINAL_RULES_START_MS}=await import('../server/career.mjs');const now=FINAL_RULES_START_MS+1,s=newCareer(account,catalogue,now);s.gold=2000;assert.deepEqual(publicCareer(s,account,catalogue,now).packs.map(p=>p.key),['standard']);assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit0',expectedPrice:300,paid:true},now),/Pack changed/);assert.equal(s.gold,2000);s.freePacks=1;s.freePackTypes=['recruit0'];assert.equal(publicCareer(s,account,catalogue,now).pack.key,'recruit0');const paid=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'standard',expectedPrice:1000,paid:true},now,{rng:n=>0});assert.equal(paid.spent,1000);assert.equal(s.freePacks,1);assert.equal(s.gold,1000);});
 
 test('division notification acknowledgement only applies to the latest real change',async()=>{
