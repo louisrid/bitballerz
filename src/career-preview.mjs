@@ -144,8 +144,8 @@ function openGuide(auto=false){
   {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
   {done:j.welcomeClaimed&&!state.freePacks&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
   {done:state.stats.played>0,title:'let the matches play',text:'a match kicks off every 3 minutes, even while you are away. claim the gold each one earns.'},
-  j.complete?{done:true,title:'starter journey complete',text:'promotion now comes from elo and squad strength.'}
-   :{done:false,title:`reach ${j.next}`,text:`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins · ${j.xiOvr} / ${j.requiredOvr} ovr`}
+  j.complete?{done:true,title:'starter journey complete',text:'promotion now comes from recent results and squad strength.'}
+   :{done:false,title:`reach ${j.next}`,text:`${j.played} / ${j.required} minimum matches · ${j.wins} / ${j.requiredWins} wins in the last 10`}
  ];
  const current=items.findIndex(item=>!item.done);
  $('guide-title').textContent=auto?'welcome to bitballerz.':'how to play';
@@ -271,12 +271,28 @@ function renderProfile(){
   sheetPick={slot:profileSlot};manageMessage='';changePage('squad');
  };
 }
+function promotionCount(p){return p.requirements.filter(r=>r.value>=r.target).length;}
+function promotionProgress(p){return p.requirements.reduce((sum,r)=>sum+Math.min(1,Math.max(0,r.value/r.target)),0);}
+function promotionPanel(p){
+ const count=promotionCount(p),total=p.requirements.length;
+ return `<div class="journey-panel"><h2>Promotion · ${e(p.next)}</h2><progress value="${promotionProgress(p)}" max="${total}" aria-label="${count} of ${total} promotion targets met"></progress><p><strong>${count} / ${total} targets met</strong> · promotion automatic after a qualifying match</p>${p.requirements.map(r=>`<div><p>${e(r.label)} <strong>${r.value} / ${r.target} · ${r.value>=r.target?'met':'needed'}</strong></p></div>`).join('')}</div>`;
+}
 function renderLeague(){
- const j=state.journey,s=j.season;
- let progress='';
- if(!j.complete)progress=`<div class="journey-panel"><h2>Next · ${e(j.next)}</h2><progress value="${j.played}" max="${j.required}"></progress><p>${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins</p><p>recommended xi: ${j.requiredOvr} ovr</p></div>`;
- if(s)progress=`<div class="journey-panel"><h2>Season ${s.number}</h2><progress value="${s.played}" max="${s.total}"></progress><p>${s.played} / ${s.total} matches · ${s.points} points</p>${s.next?`<h2>Next · ${e(s.next)}</h2><p>${s.chance===null?'Season just started':`${s.chance}% estimated promotion chance`}</p><p>Squad strength ${s.quality} / ${s.requiredQuality} minimum</p>`:''}${s.last?`<p>Last season · ${s.last.to===s.last.from?'Stayed up':e(s.last.to)}</p>`:''}</div>`;
- root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
+ const j=state.journey,s=j.season,p=j.promotion;
+ const progress=p?promotionPanel(p):`<div class="journey-panel"><h2>${s?'Highest division reached':'Division standings'}</h2></div>`;
+ const form=s?`<p>${s.formPoints} points in ${s.formPlayed} of the last ${s.formMatches} matches</p>${s.relegation?`<p>Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:''}`:'';
+ root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2>${form}<div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
+}
+function updatePromotionStrip(next){
+ const progress=$('elo-progress'),p=next.journey?.promotion;
+ progress.hidden=!p;
+ if(p){
+  const count=promotionCount(p),total=p.requirements.length;
+  progress.max=total;progress.value=promotionProgress(p);
+  $('tier-next').textContent=`↑ ${p.next}`;
+  $('tier-count').textContent=`${count}/${total} targets met`;
+  progress.setAttribute('aria-label',`${count} of ${total} promotion targets met for ${p.next}`);
+ }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
 }
 function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create your club or log in to start your career.</p><a class="club-link career-action" href="./?club=1">create your club or log in</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
@@ -468,25 +484,7 @@ function renderBalances(previous,next){
  $('elo').querySelector('strong').textContent=elo(points);
  const tier=next.divisions.findIndex(d=>d.name===next.division);
  $('tier-badge').textContent=tier<0?'-':String(tier+1);
- const progress=$('elo-progress'),target=next.manager?.next,journey=next.journey;
- progress.hidden=!target&&journey?.complete!==false;
- // During the starter journey promotion is by matches and wins, so the strip
- // follows the same real target as the league card and the guide.
- if(journey&&!journey.complete){
-  // Both targets in one bar: matches played and wins needed.
-  const need=journey.required+journey.requiredWins,done=Math.min(journey.played,journey.required)+Math.min(journey.wins,journey.requiredWins);
-  progress.max=Math.max(1,need);progress.value=Math.min(done,progress.max);
-  // The badge is the league you are in; the arrow names the one you are going for.
-  $('tier-next').textContent=`↑ ${journey.next}`;
-  $('tier-count').textContent=`${journey.played}/${journey.required} · ${Math.min(journey.wins,journey.requiredWins)}/${journey.requiredWins} wins`;
-  progress.setAttribute('aria-label',`${journey.played} of ${journey.required} matches and ${journey.wins} of ${journey.requiredWins} wins for ${journey.next}`);
- }else if(target){
-  progress.max=Math.max(1,target.points-target.from);
-  progress.value=Math.max(0,Math.min(progress.max,points-target.from));
-  $('tier-next').textContent=`↑ ${target.name}`;
-  $('tier-count').textContent=`${elo(points)} / ${elo(target.points)}`;
-  progress.setAttribute('aria-label',`${elo(points)} of ${elo(target.points)} Elo for ${target.name}`);
- }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
+ updatePromotionStrip(next);
  renderClaimButton();
  if(next.receipt?.type!=='match-gold'||previous?.goldClaimRevision===next.goldClaimRevision
    ||matchMedia('(prefers-reduced-motion: reduce)').matches||page!=='home')return;
@@ -537,11 +535,12 @@ function leagueTableMarkup(table,compact=false){
  return header+rows.map(r=>`<span class="table-row${r.you?' is-you':''}"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
 }
 function renderLeagueCard(){
- const j=state.journey,season=j?.season,table=state.leagueTable;
+ const p=state.journey?.promotion,season=state.journey?.season,table=state.leagueTable;
  const index=state.divisions.findIndex(d=>d.name===state.division);
  $('league-badge').innerHTML=leagueBadge(index);
  $('league-name').textContent=state.division;
- $('league-sub').textContent=season?`season ${season.number} · ${season.played} / ${season.total} matches`:j&&!j.complete?`${j.played} / ${j.required} matches · ${j.wins} / ${j.requiredWins} wins`:'division standings';
+ const form=p?.requirements.find(r=>r.key==='points'||r.key==='wins');
+ $('league-sub').textContent=p?`${form.value}/${form.target} ${form.key==='points'?'pts':'wins'} · ${promotionCount(p)}/${p.requirements.length} targets met`:season?'highest division':'division standings';
  $('league-standing').textContent=table?.rank?`#${table.rank} · ${table.self.points} pts`:'0 pts';
  $('league-table').innerHTML=leagueTableMarkup(table,true);
 }
