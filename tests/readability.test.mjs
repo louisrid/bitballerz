@@ -81,8 +81,8 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1\.5px/);
- assert.match(tokens,/--edge:\s*#e6e6e6/);assert.match(tokens,/--text-small:\s*13px/);
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1px/);
+ assert.match(tokens,/--edge:\s*#383838/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
@@ -104,16 +104,27 @@ test('v119 Utendo is the only font and weights are exactly regular or bold',()=>
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert([400,700].includes(Number(m[1])),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(read(path).includes('Utendo-Regular.ttf?v=119'));assert(read(path).includes('Utendo-Bold.ttf?v=119'));
+  assert(read(path).includes('Utendo-Regular.ttf?v=120'));assert(read(path).includes('Utendo-Bold.ttf?v=120'));
  }
 });
-test('v119 white rounded cards, straight dividers, green gems and white accessible text',()=>{
+test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#e6e6e6','edge-strong':'#fff',hairline:'#383838',divider:'#383838','edge-width':'1.5px','edge-width-strong':'2px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#383838','edge-strong':'#383838',hairline:'#383838',divider:'#383838','edge-width':'1px','edge-width-strong':'1px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:1px'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
  const lum=hex=>hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  assert(1.05/(lum('#008530')+.05)>=4.5);
+});
+
+test('v120 neutral outlines use one solid divider colour',()=>{
+ const tokens=read('src/typography.css');
+ assert.match(tokens,/--edge:\s*#383838;/);
+ assert.match(tokens,/--edge-strong:\s*#383838;/);
+ assert.match(tokens,/--edge-width:\s*1px;/);
+ assert.match(tokens,/--edge-width-strong:\s*1px;/);
+ for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
+  assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
+ }
 });

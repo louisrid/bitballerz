@@ -14,7 +14,7 @@ button, select {
   min-height: 44px; max-width: 100%;
 }
 button { padding: 9px 12px; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button:disabled { opacity: .65; cursor: default; }
 a { color: #fff; }
 small { font-size: var(--text-small); letter-spacing: .02em; line-height: 1.4; }
@@ -140,7 +140,7 @@ small, .dim, .preview-sub { letter-spacing: 0; }
 .back{background:#000;border:var(--edge-width) solid var(--hairline);box-shadow:none;}
 
 /* V115: readable monochrome match controls. */
-button:disabled{opacity:1;border-style:dashed;}
+button:disabled{opacity:1;border-style:solid;}
 
 /* V116 exhibition follows the same outlined secondary control system. */
 .shortcuts button,.club-link{background:#000;color:#fff;border:var(--edge-width-strong) solid var(--edge-strong);opacity:1;box-shadow:none;}
@@ -154,3 +154,7 @@ button:disabled{opacity:1;border-style:dashed;}
 /* V119: match cards share the white outline and two-weight typography. */
 .item,.cards div,.match-stats div,.select,.shortcuts button,.club-link{border:var(--edge-width) solid var(--edge);border-radius:var(--radius-m);padding:8px;}
 .metric strong,.score b,.cards strong,.match-stats strong,.shortcuts button,.preview-sub,.dim{font-weight:700;}
+
+/* V120: shared dark-grey solid outlines. */
+.item,.cards div,.match-stats div,.select,.shortcuts button,.club-link{border:var(--edge-width) solid var(--divider);}
+button:disabled{border-color:var(--divider);}

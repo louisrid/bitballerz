@@ -10,5 +10,5 @@
 }
 
 @media (min-width: 480px) {
-  .phone-frame { outline: 1px solid #fff; }
+  .phone-frame { outline: 1px solid var(--divider); }
 }

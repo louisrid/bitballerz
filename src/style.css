@@ -42,7 +42,7 @@ button {
 }
 button:disabled { cursor: default; }
 button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
-  outline: 2px solid var(--black);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--white);
 }
@@ -199,7 +199,7 @@ html[data-screen="loading"] .screen {
 }
 .primary img { width: 1.16em; height: 1.16em; flex: 0 0 auto; }
 .secondary { flex: 1; min-height: 44px; font-size: var(--text-small); }
-.small-btn { min-height: 36px; font-size: var(--text-small); border-width: 2px; }
+.small-btn { min-height: 36px; font-size: var(--text-small); border-width: var(--edge-width); }
 .primary:disabled, .secondary:disabled, .small-btn:disabled { background: #fff; }
 [aria-busy="true"] button[aria-busy="true"] { cursor: wait; }
 .link-btn { display: grid; place-items: center; min-height: 32px; font-size: var(--text-small); text-align: center; }
@@ -227,7 +227,7 @@ input {
   font-size: var(--text-small);
 }
 input[readonly] { background: #fff; }
-input[aria-invalid="true"] { border-style: dashed; }
+input[aria-invalid="true"] { border-style: solid; }
 .input-prefix { position: relative; min-width: 0; flex: 1; }
 .input-prefix > span {
   position: absolute;
@@ -308,7 +308,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   place-items: center;
   width: min(23%, 39px);
   aspect-ratio: 1;
-  border: 2px solid transparent;
+  border: var(--edge-width) solid transparent;
   border-radius: 5px;
   padding: 3px;
 }
@@ -318,7 +318,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   display: flex;
   width: 100%;
   aspect-ratio: 1.2;
-  border: 1.5px solid #000;
+  border: var(--edge-width) solid #000;
   border-radius: 3px;
   overflow: hidden;
 }
@@ -331,7 +331,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   min-width: 0;
   padding: 6px;
   aspect-ratio: 1;
-  border: 2px solid transparent;
+  border: var(--edge-width) solid transparent;
   border-radius: 7px;
 }
 .option.selected { border-color: var(--green); }
@@ -370,7 +370,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   text-align: left;
   font-size: var(--text-small);
 }
-.menu-pop button + button { border-top: 2px solid #000; }
+.menu-pop button + button { border-top: var(--edge-width) solid #000; }
 .menu-pop button img { width: 24px; height: 24px; flex: 0 0 auto; }
 .menu-pop button:focus-visible { outline-offset: -4px; }
 @media (hover: hover) { .menu-pop button:hover { background: #fff; } }
@@ -404,7 +404,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   align-content: center;
   min-width: 0;
   padding: 2px;
-  border: 2px solid transparent;
+  border: var(--edge-width) solid transparent;
   border-radius: 6px;
   font-size: var(--text-small);
 }
@@ -454,7 +454,7 @@ input[aria-invalid="true"] { border-style: dashed; }
 .info-panel strong { font-size: var(--text-body); }
 .info-panel p { overflow-wrap: anywhere; }
 .code-box { padding: 8px; overflow-wrap: anywhere; user-select: all; background: #fff; border: var(--border); border-radius: 7px; font-size: var(--text-small); }
-.account-details { width: 100%; padding: 10px 2px; border-top: 2px solid #000; }
+.account-details { width: 100%; padding: 10px 2px; border-top: var(--edge-width) solid #000; }
 .account-details summary { cursor: pointer; margin-bottom: 6px; }
 .notice {
   position: absolute;
@@ -567,7 +567,7 @@ input[aria-invalid="true"] { border-style: dashed; }
 .primary:active { filter:none; }
 .secondary:active, .small-btn:active, .surface-icon:active, .home-tile:active { background: #000; }
 button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
-  outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none;
+  outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none;
 }
 
 /* icons read as white glyphs on the dark surfaces */
@@ -634,7 +634,7 @@ html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
 .settings-fields{gap:18px;}
 .field label,.section-label{color:#fff;font-weight:var(--weight-bold);}
 input,.input-prefix{background:#000;color:#fff;border:var(--edge-width-strong) solid var(--edge-strong);box-shadow:none;}
-input:focus,.input-prefix:focus-within{border-color:#fff;}
+input:focus,.input-prefix:focus-within{border-color:var(--accent);}
 .input-prefix input{border:0;}
 .primary{--ink:#000;background:#fff;color:var(--ink);border:var(--edge-width) solid var(--hairline);box-shadow:none;}
 .secondary,.small-btn,.home-tile,.player,.info-panel,.menu-pop,.badge-category,.category-options,.option{background:#000;border:var(--edge-width-strong) solid var(--edge-strong);box-shadow:none;}
@@ -714,7 +714,7 @@ html[data-screen="loading"] .loading-group{display:none;}
 /* V115 monochrome surfaces and electric-blue primary actions. */
 #game :is(.tile-description,.header-handle,.body-text,.subtle,.empty-state,.welcome-tag,.loading-status){color:#fff;font-weight:var(--weight-thin);opacity:1;}
 #game :is(.section-label,.tile-label,.field label,.primary,.secondary,.small-btn){font-weight:var(--weight-bold);}
-#game :is(.primary,.secondary,.small-btn):disabled{--ink:#fff;background:#000;color:#fff;border:var(--edge-width-strong) dashed var(--edge-strong);opacity:1;}
+#game :is(.primary,.secondary,.small-btn):disabled{--ink:#fff;background:#000;color:#fff;border:var(--edge-width-strong) solid var(--edge-strong);opacity:1;}
 .progress-dots i{background:#000;border:var(--edge-width) solid var(--hairline);}.progress-dots .done{background:#fff;}.progress-dots .active{background:var(--accent);border-color:var(--accent);}
 
 /* V116: secondary controls share the pure black and white outline treatment. */
@@ -741,3 +741,12 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game .input-prefix input,#game #header-back{border:0;}
 #game .primary:not(:disabled){border-color:var(--accent-button);}
 #game-dialog,.notice{border:var(--edge-width-strong) solid var(--edge-strong);border-radius:var(--radius-l);}
+
+/* V120: consistent dark neutral control outlines, no broken borders. */
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options,.option,.surface-icon,input,.input-prefix,.menu-pop){border-color:var(--divider);border-width:var(--edge-width);}
+#game :is(.primary,.secondary,.small-btn):disabled{border:var(--edge-width) solid var(--divider);}
+#game :is(.secondary,.small-btn,.surface-icon,.home-tile):hover{border-color:var(--divider);}
+#game input[aria-invalid="true"]{border:var(--edge-width) solid #ef4444;}
+#game :is(input,.input-prefix):focus-within{border-color:var(--accent);}
+#game .input-prefix input,#game #header-back{border:0;}
+#game-dialog,.notice{border:var(--edge-width) solid var(--divider);}
