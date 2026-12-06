@@ -1730,7 +1730,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app :is(.shop-navigation,.ranking-filters,.manage-controls,.formation-options,.segmented,.tactic-menu,.friend-actions) button:not([aria-pressed="true"]){background:#000;border-color:var(--edge-strong);color:#fff;filter:none;opacity:1;}
 .career-app :is(.shop-navigation,.ranking-filters,.manage-controls,.formation-options,.segmented,.tactic-menu,.friend-actions) button[aria-pressed="true"]{background:#000;border:var(--edge-width) solid var(--divider);color:#fff;box-shadow:none;filter:none;opacity:1;}
 .career-app :is(.career-action,.reward-claim,.tactic-menu button):disabled{background:#000;border:var(--edge-width-strong) solid var(--edge-strong);color:#fff;opacity:1;}
-.career-app .formation-player.sheet-dim{opacity:1;outline:var(--edge-width) solid var(--hairline);outline-offset:-1px;}
+.career-app .formation-player.sheet-dim{opacity:1;outline:0;}
 .career-app .team-sheet .formation-player.sheet-dim :is(.player-kit,.player-rating,.tile-role){opacity:1;}
 .career-app #elo-progress{background:var(--inactive-track);outline:0;}
 .career-app #elo-progress::-webkit-progress-bar{background:var(--inactive-track);}
@@ -1814,7 +1814,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app :is(.career-action,.reward-claim,.tactic-menu button):disabled,
 .career-app :is(#shop-packs button[data-pack],#shop-store button[data-buy],#reward-inbox button.reward-claim,.free-pack button.reward-claim):disabled,
 .career-app button.action.claim:disabled{border:var(--edge-width) solid var(--divider);}
-.career-app .formation-player.sheet-dim{outline:var(--edge-width) solid var(--divider);}
+
 .career-app :is(.team-sheet .formation-player,.bench-strip .formation-player):not([aria-pressed="true"]):not(.out-of-position){border-color:var(--divider);}
 .career-app .primary-actions .action:not(.claim):hover,.career-app #manage-action:hover{border-color:var(--divider);}
 .career-app :is(.shop-navigation,.ranking-filters,.manage-controls,.formation-options,.segmented,.tactic-menu,.friend-actions) button[aria-pressed="true"]{border-color:var(--divider);border-width:var(--edge-width);}
@@ -2656,3 +2656,9 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .coach{box-shadow:none;}
 .career-app #home .section-head[data-page="leaderboards"]{border-top:0;}
 .career-app :is(.settings-collapse,.shop-disclosure)>summary{border:0;box-shadow:none;}
+
+/* Keep keyboard focus visible without adding a second concentric white box. */
+.career-app :is(button,a,input,select,summary):focus-visible{outline-offset:calc(0px - var(--edge-width));text-decoration:underline;text-underline-offset:3px;}
+.career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}
+.career-app .bench-strip .formation-player.sheet-dim:focus-visible .player-name{text-decoration:underline;}
+.career-app .app-header>#career-refresh:focus-visible{outline-offset:0;}

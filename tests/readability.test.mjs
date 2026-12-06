@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=139'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=140'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -331,4 +331,12 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(!js.includes("awayDialog.addEventListener('wheel'"));
  assert(!js.includes('awayTimer='));
  assert(js.includes('&&!awayDialog.open)location.replace'));
+});
+
+test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench outlines',()=>{
+ const tokens=read('src/typography.css'),css=read('src/career-preview.css');
+ for(const [name,val] of [['edge-width','2px'],['edge-width-strong','2px'],['radius-s','8px'],['radius-m','10px'],['radius-l','12px']])assert(tokens.includes('--'+name+': '+val+';'));
+ assert(!/\.formation-player\.sheet-dim\{[^}]*outline:var\(--edge-width\)/.test(css));
+ assert(css.includes('.career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}'));
+ assert(css.includes('outline-offset:calc(0px - var(--edge-width))'));
 });
