@@ -52,7 +52,7 @@ export function recruitmentPlayers(catalogue){
  }
  return data.all;
 }
-export const MARKET_SLOTS=Object.freeze([['Diamond',1],['Super',4],['Rare',4],['Uncommon',3],['Base',3]].map(Object.freeze));
+export const MARKET_SLOTS=Object.freeze([['Diamond',1],['Super',1],['Rare',1],['Uncommon',1],['Base',1]].map(Object.freeze));
 export function worldShopPreview(catalogue,slot,excluded=new Set()){
  recruitmentPlayers(catalogue);
  const {decks}=cache.get(catalogue),result=[];

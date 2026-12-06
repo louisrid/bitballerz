@@ -24,27 +24,29 @@ test('168 two-hour slates: all five price tiers, mixed origins, stable quotes an
  const first=Math.floor(PROGRESSION_START_MS/SHOP_ROTATION_MS);
  for(let i=0;i<168;i++){
   const slot=first+i,offers=worldShopPreview(cat,slot);
-  assert.equal(offers.length,15);assert.equal(new Set(offers.map(p=>p.id)).size,15);
+  assert.equal(offers.length,5);assert.equal(new Set(offers.map(p=>p.id)).size,5);
   for(const [tier,n] of MARKET_SLOTS)assert.equal(offers.filter(p=>p.rarity===tier).length,n);
-  assert(new Set(offers.map(p=>p.sourceLeague)).size>=3);
-  assert(offers.some(p=>p.sourceCountry!=='England'));
+  // Smaller slates need not include three leagues or a continental card every time.
   assert(!offers.some(p=>previous.has(p.id)));
   assert.deepEqual(offers,worldShopPreview(cat,slot));
   previous=new Set(offers.map(p=>p.id));
   for(const p of offers){seen.add(p.id);leagues.add(p.sourceLeague);}
  }
- assert(seen.size>800);assert.equal(leagues.size,10);
+ assert(seen.size>300);assert.equal(leagues.size,10);
  const firstOffers=worldShopPreview(cat,first),owned=new Set(firstOffers.map(p=>p.id));
- const next=worldShopPreview(cat,first,owned);assert.equal(next.length,15);assert(!next.some(p=>owned.has(p.id)));
+ const next=worldShopPreview(cat,first,owned);assert.equal(next.length,5);assert(!next.some(p=>owned.has(p.id)));
 });
 test('cross-league purchase is server-priced, persistent, legal in a lineup and not duplicated',()=>{
- const now=PROGRESSION_START_MS+1,s=newCareer(account,cat,now),shop=shopFor(cat,now,s);
+ let now=PROGRESSION_START_MS+1;
+ while(!shopFor(cat,now).players.some(x=>x.sourceCountry!=='England'&&['GK','CB','CM','ST','RB','LB','LW','RW'].includes(x.position)))now+=SHOP_ROTATION_MS;
+ const s=newCareer(account,cat,now),shop=shopFor(cat,now,s);
+ assert.equal(shop.capacity,5);assert.equal(shop.players.length,5);assert(shop.players.every((p,i,a)=>i===0||a[i-1].price>=p.price));
  s.gold=30000;const p=shop.players.find(x=>x.sourceCountry!=='England'&&['GK','CB','CM','ST','RB','LB','LW','RW'].includes(x.position));
  assert(p);assert.equal(p.price,priceFor(p,true,true));
  const receipt=applyCommand(s,account,cat,{action:'buy-player',playerId:p.id,shopSlot:shop.slot,expectedPrice:p.price},now);
  assert.equal(s.gold,30000-p.price);assert.equal(receipt.players[0].id,p.id);assert(!shopFor(cat,now,s).players.some(x=>x.id===p.id));
  assert.deepEqual(shopFor(cat,now,s).players.map(x=>x.id),shop.players.filter(x=>x.id!==p.id).map(x=>x.id));
- assert.equal(shopFor(cat,shop.nextRefresh,s).players.length,15);
+ assert.equal(shopFor(cat,shop.nextRefresh,s).players.length,5);
  assert.throws(()=>applyCommand(s,account,cat,{action:'buy-player',playerId:p.id,shopSlot:shop.slot,expectedPrice:p.price},now));
  applyCommand(s,account,cat,{action:'set-lineup',auto:true},now);
  const v=publicCareer(s,account,cat,now);assert(v.inventory.some(x=>x.id===p.id&&x.sourceLeague===p.sourceLeague));assert(v.lineup.includes(p.id));

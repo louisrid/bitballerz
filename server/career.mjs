@@ -294,9 +294,12 @@ export function shopFor(catalogue,now,state=null){
   let offers;
   if(state){
    if(state.worldMarket?.slot!==slot||!Array.isArray(state.worldMarket.ids))state.worldMarket={slot,ids:worldShopPreview(catalogue,slot,owned).map(p=>p.id)};
-   const index=catalogueIndex(catalogue);offers=state.worldMarket.ids.map(id=>index.get(id)).filter(p=>p&&!owned.has(p.id));
+   const index=catalogueIndex(catalogue),tiers=new Set();
+   // Migrate existing 15-card slates without restocking previously purchased cards.
+   state.worldMarket.ids=state.worldMarket.ids.filter(id=>{const p=index.get(id);if(!p||tiers.has(p.rarity))return false;tiers.add(p.rarity);return true;});
+   offers=state.worldMarket.ids.map(id=>index.get(id)).filter(p=>p&&!owned.has(p.id));
   }else offers=worldShopPreview(catalogue,slot,owned);
-  return {slot:`world:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,poolSize:recruitmentPlayers(catalogue).length,capacity:15,players:offers.map(p=>offerSummary(p,true,true))};
+  return {slot:`world:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,poolSize:recruitmentPlayers(catalogue).length,capacity:5,players:offers.map(p=>offerSummary(p,true,true)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id))};
  }
  if(now>=ECONOMY_V10_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v10:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v10:${slot}`,new Set(state?.ownedIds??[]),true,true).map(p=>offerSummary(p,true,true))};}
  if(now>=ECONOMY_V9_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v9:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v9:${slot}`,new Set(state?.ownedIds??[]),true).map(p=>offerSummary(p,true))};}
