@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the approved semantic typography scale',()=>{
  const css=read('src/typography.css');
- const roles={display:30,title:28,header:23,subheader:18,body:16,subtitle:14,small:13,tiny:12};
+ const roles={display:30,title:28,header:23,subheader:18,body:16,subtitle:14,small:13,tiny:12,version:10};
  for(const [role,size] of Object.entries(roles))assert(css.includes('--text-'+role+': '+size+'px;'));
  assert.match(css,/text-transform:\s*lowercase/);
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
@@ -56,7 +56,7 @@ test('rewards live inside shop and match gold is claimed directly on home',()=>{
  assert(js.includes("command('claim-gold'"));assert(js.includes("rewards:'shop'"));
 });
 
-test('away summary is dismissible and uses settled career stats',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="away-summary"'));assert(js.includes('checkpoint.played>before.played'));assert(js.includes('next.pendingMatches'));assert(js.includes("awayDialog.addEventListener('touchmove'"));});
+test('away summary is dismissible and uses settled career stats',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="away-summary"'));assert(js.includes('visit.inactiveFor(before.at)>=AWAY_MIN_MS'));assert(js.includes('next.pendingMatches'));assert(js.includes("$('away-continue').onclick=closeAwaySummary"));});
 
 test('club history shows all-time leaders with responsive records rather than XI-only top scorer',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('Club history'));assert(js.includes('All-time leaders'));assert(js.includes('clubHistoryMarkup(state.history,true,stats.played)'));assert(!js.includes('xi top scorer'));assert(css.includes('.record-leader'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));assert(css.includes('[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }'));});
 
@@ -82,7 +82,7 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2\.5px/);
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
  assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
@@ -95,22 +95,22 @@ test('career navigation occupies the final visible viewport row without duplicat
 test('launch gate hides incomplete UI and never replays cached HTML',()=>{for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(path);assert(html.includes('data-launch="pending"'));assert(html.includes('window.bbLaunch'));assert(html.includes('bb-reveal'));}const sw=read('sw.js');assert(!sw.includes("cache.match('./index.html')"));assert(sw.includes("request.mode === 'navigate'"));assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));});
 
 
-test('v121 Utendo Bold is the sole UI font',()=>{
+test('Utendo Bold remains the UI font except the thin version label',()=>{
  const css=read('src/typography.css');
  assert(css.includes("--face: 'Utendo';"));assert(css.includes("--face-display: 'Utendo';"));
  assert.equal((css.match(/@font-face\s*\{/g)||[]).length,1);
  assert.match(css,/--weight-thin:\s*700;/);assert.match(css,/--weight-heavy:\s*700;/);
  for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','sw.js','src/vendor/match-sim/dist/pitch.js','src/vendor/match-sim/dist/style.css']){
   const content=read(path);assert(!/BarlowCondensed|font-family:\s*system-ui|font-family:\s*Inter|px system-ui|ui-monospace/.test(content),path);
-  for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
+  for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=138'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=139'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2.5px','edge-width-strong':'2.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
@@ -123,8 +123,8 @@ test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
  assert.match(tokens,/--edge:\s*#fff;/);
  assert.match(tokens,/--edge-strong:\s*#fff;/);
- assert.match(tokens,/--edge-width:\s*2\.5px;/);
- assert.match(tokens,/--edge-width-strong:\s*2\.5px;/);
+ assert.match(tokens,/--edge-width:\s*2px;/);
+ assert.match(tokens,/--edge-width-strong:\s*2px;/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
   assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
  }
@@ -143,7 +143,7 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
 test('v122 common control rhythm and balanced icon-label groups',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--control-gap:10px;'));
- assert(tokens.includes('--edge-width: 2.5px;'));assert(tokens.includes('--divider: #fff;'));
+ assert(tokens.includes('--edge-width: 2px;'));assert(tokens.includes('--divider: #fff;'));
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
@@ -157,7 +157,7 @@ test('v123 short fade and only one render-frame delay after font readiness',()=>
  }
  assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));
 });
-test('v123 away summary uses a separate foreground-activity clock with a 15-minute threshold',()=>{
+test('v123 away summary uses a separate foreground-activity clock with a 10-second threshold',()=>{
  const html=read('career-preview.html'),js=read('src/career-preview.mjs');
  const source=html.match(/<script id="away-activity">([\s\S]*?)<\/script>/)[1];
  const key='bb.away.lastActive.v2',storage=new Map();
@@ -178,7 +178,7 @@ test('v123 away summary uses a separate foreground-activity clock with a 15-minu
  assert.equal(b.visit.inactiveFor(now-30*60000),15*60000);
  const id=b.visit.id;b.events.pageshow();assert.equal(b.visit.id,id);
  now+=30000;heartbeat();assert.equal(storage.get(key),String(now));
- assert(js.includes('const AWAY_MIN_MS=15*60*1000;'));
+ assert(js.includes('const AWAY_MIN_MS=10000;'));
  assert(js.includes('visit.inactiveFor(before.at)>=AWAY_MIN_MS'));
  assert(js.includes('checkedAwaySession!==visit.id'));
  assert(!js.includes('checkpoint.at-before.at>=60000'));
@@ -196,7 +196,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
 
 test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
- assert(tokens.includes('--edge-width: 2.5px;'));
+ assert(tokens.includes('--edge-width: 2px;'));
  assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider: #fff;'));
  assert(tokens.includes('--section-gap:24px;'));
@@ -274,15 +274,17 @@ test('v133 objective cards share centred geometry and visible progress tracks',(
  assert(css.includes('background:var(--gem-button);color:#000;border:0;box-shadow:none;'));
 });
 
-test('v136 preserves page scroll, slides one dock indicator and scopes the temporary away preview',()=>{
+test('v136 preserves page scroll, slides one dock indicator and queues the away summary on return',()=>{
  const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
  assert(js.includes('pageScrollPositions.set(previous,oldY)'));
  assert(js.includes('pageScrollPositions.get(next)??oldY'));
  assert(!js.includes("document.querySelector('.phone').scrollTop=0"));
  assert(!js.includes('window.scrollTo(0,0)'));
- assert(js.includes('const AWAY_PREVIEW_MS=10000;'));
- assert(js.includes('!AWAY_PREVIEW_MS&&before&&visit.inactiveFor'));
- assert(js.includes('showAwaySummary(checkpoint,awayPreviewBaseline||checkpoint)'));
+ assert(js.includes('const AWAY_MIN_MS=10000;'));
+ assert(js.includes('visit.inactiveFor(before.at)>=AWAY_MIN_MS'));
+ assert(js.includes('showAwaySummary(checkpoint,before)'));
+ assert(!js.includes('setTimeout(()=>closeAwaySummary'));
+ assert(!js.includes('AWAY_PREVIEW_MS'));
  assert(css.includes('.career-app #away-summary[open]:not(.closing)'));
  assert(css.includes('.career-app #away-summary.closing{box-shadow:none;}'));
  assert(css.includes('.career-app .dock-inner::before'));
@@ -290,7 +292,7 @@ test('v136 preserves page scroll, slides one dock indicator and scopes the tempo
  assert(css.includes('translateX(calc(200% + var(--dock-gap) + var(--dock-gap)))'));
 });
 
-test('v137 neutral borders and dividers use the identical white 2.5px design tokens',()=>{
+test('v137 neutral borders and dividers use the identical white 2px design tokens',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css');
  for(const name of ['edge','edge-strong','hairline','divider'])assert(tokens.includes('--'+name+': #fff;'));
  assert(tokens.includes('--section-rule:#fff;'));
@@ -312,4 +314,21 @@ test('v138 no blue or grey outline overrides and claim geometry is stable',()=>{
  assert(css.includes('box-shadow:none;transform:none;animation:none;transition:none;'));
  assert(css.includes('width:132px;min-width:132px;max-width:132px;'));
  assert(css.includes('.career-app .phone{overflow-anchor:none;}'));
+});
+
+test('v139 refresh control, borderless green fills and no nested modal frames',()=>{
+ const html=read('career-preview.html'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');
+ assert(html.includes('id="career-refresh"'));assert(html.includes('class="release-label">v1.0</span>'));assert(!html.includes('class="brand-mark"'));
+ assert(css.includes('font-size:var(--text-version)'));assert(tokens.includes('font-weight:300 !important;'));
+ assert(js.includes("$('career-refresh').onclick="));assert(js.includes('if(busy||pendingCommand||lineupWanted||queuedCommand)'));
+ assert(!js.includes('panel.animate([{opacity:.78}'));
+ assert(css.includes('.career-app #home .primary-actions>#claim-gold:not(:disabled),'));
+ assert(css.includes('border-color:transparent;box-shadow:none;'));
+ assert(css.includes('.career-app #pack-moment .pack-contents{border:0;}'));
+ assert(css.includes('.career-app #away-summary .away-grid>div{border:0;box-shadow:none;}'));
+ assert(!css.includes('border-color:#42614d'));
+ assert(!js.includes("awayDialog.addEventListener('touchmove'"));
+ assert(!js.includes("awayDialog.addEventListener('wheel'"));
+ assert(!js.includes('awayTimer='));
+ assert(js.includes('&&!awayDialog.open)location.replace'));
 });

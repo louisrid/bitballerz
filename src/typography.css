@@ -28,6 +28,7 @@
   --text-subtitle: 14px;
   --text-small: 13px;
   --text-tiny: 12px;
+  --text-version: 10px;
 
   --weight-thin: 700;
   --weight-numeral: 700;
@@ -73,11 +74,11 @@
   --tier-diamond: #00cef8;
 
   /* Finish. */
-  --radius-s: 10px;
-  --radius-m: 13px;
-  --radius-l: 16px;
-  --edge-width: 2.5px;
-  --edge-width-strong: 2.5px;
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --radius-l: 12px;
+  --edge-width: 2px;
+  --edge-width-strong: 2px;
   --lift: none;
 
   --ink: #fff;
@@ -210,3 +211,6 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
 
 /* V126: pure white structural rules; ordinary control borders stay grey. */
 :root{--section-rule:#fff;--section-inset:20px;}
+
+/* Only the release label is thin; leave the rest of the UI bold. */
+body .release-label{font-family:'Helvetica Neue',Arial,sans-serif !important;font-weight:300 !important;}

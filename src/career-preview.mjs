@@ -32,38 +32,26 @@ let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,pointerKind
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 
-const AWAY_MIN_MS=15*60*1000;
-// TEMPORARY visual test: set to 0 to restore normal away-summary detection.
-const AWAY_PREVIEW_MS=10000;
-let awayPreviewShown=false,awayPreviewBaseline=null;
-let checkedAwaySession=0,awayTimer=0,awayCloseTimer=0;
+const AWAY_MIN_MS=10000;
+let checkedAwaySession=0,queuedAway=null,awayRetry=0;
 const awayKey=id=>'bb.away.v1.'+id;
 function awayCheckpoint(s){return {at:s.serverNow,played:s.stats.played,won:s.stats.won,drawn:s.stats.drawn,lost:s.stats.lost,goals:s.stats.goalsFor,gold:s.matchGoldEarned??0,division:s.division};}
-function closeAwaySummary(immediate=false){
- const dialog=$('away-summary');clearTimeout(awayTimer);clearTimeout(awayCloseTimer);
- if(!dialog.open)return;
- if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){dialog.close();dialog.classList.remove('closing');return;}
- dialog.classList.add('closing');awayCloseTimer=setTimeout(()=>{dialog.close();dialog.classList.remove('closing');},80);
-}
+function closeAwaySummary(){const dialog=$('away-summary');if(dialog.open)dialog.close();}
 function showAwaySummary(checkpoint,before){
  const delta=name=>Math.max(0,Number(checkpoint[name])-Number(before[name]||0));
  for(const name of ['played','won','drawn','lost','goals','gold'])$('away-'+name).textContent=number(delta(name));
  $('away-division').textContent=before.division!==checkpoint.division?checkpoint.division:'';
- const dialog=$('away-summary');dialog.classList.remove('closing');
- if(!dialog.open){
-  if(document.documentElement.dataset.launch!=='ready')dialog.classList.add('launch-away');
-  dialog.showModal();awayTimer=setTimeout(()=>closeAwaySummary(),9000);
- }
+ const dialog=$('away-summary');
+ if(!dialog.open)dialog.showModal();
 }
-function tryAwayPreview(){
- if(!AWAY_PREVIEW_MS||awayPreviewShown)return;
- // Never cover another active dialog, or display an unsettled report.
- if(!state||document.hidden||state.pendingMatches||pendingCommand||document.querySelector('dialog[open]')||document.documentElement.dataset.launch!=='ready'){
-  setTimeout(tryAwayPreview,400);return;
+function flushAwaySummary(){
+ clearTimeout(awayRetry);
+ if(!queuedAway||document.hidden)return;
+ if(document.querySelector('dialog[open]')||state?.pendingMatches||pendingCommand||document.documentElement.dataset.launch!=='ready'){
+  awayRetry=setTimeout(flushAwaySummary,400);return;
  }
- awayPreviewShown=true;
- const checkpoint=awayCheckpoint(state);
- showAwaySummary(checkpoint,awayPreviewBaseline||checkpoint);
+ const {before,checkpoint}=queuedAway;queuedAway=null;
+ showAwaySummary(checkpoint,before);
 }
 function updateAwaySummary(next){
  const visit=window.bbAwayActivity;
@@ -74,20 +62,16 @@ function updateAwaySummary(next){
  if(checkedAwaySession!==visit.id){
   checkedAwaySession=visit.id;
   let before=null;try{before=JSON.parse(localStorage.getItem(key)||'null');}catch{}
-  if(AWAY_PREVIEW_MS&&!awayPreviewBaseline)awayPreviewBaseline=before||checkpoint;
-  if(!AWAY_PREVIEW_MS&&before&&visit.inactiveFor(before.at)>=AWAY_MIN_MS&&checkpoint.played>before.played&&!$('guide').open&&!pendingCommand&&!$('pack-moment').open){
-   showAwaySummary(checkpoint,before);
+  if(before&&visit.inactiveFor(before.at)>=AWAY_MIN_MS&&!$('away-summary').open){
+   queuedAway={before:queuedAway?.before||before,checkpoint};
   }
  }
+ if(queuedAway){queuedAway.checkpoint=checkpoint;flushAwaySummary();}
  try{localStorage.setItem(key,JSON.stringify(checkpoint));}catch{}
 }
 const awayDialog=$('away-summary');
-awayDialog.addEventListener('close',()=>awayDialog.classList.remove('launch-away'));
-awayDialog.addEventListener('click',()=>closeAwaySummary());
-awayDialog.addEventListener('touchmove',()=>closeAwaySummary(),{passive:true});
-awayDialog.addEventListener('wheel',()=>closeAwaySummary(),{passive:true});
+$('away-continue').onclick=closeAwaySummary;
 awayDialog.addEventListener('cancel',event=>{event.preventDefault();closeAwaySummary();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)closeAwaySummary(true);});
 
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,draftLineup=null,pendingCommand=null;
 const friendGames=mountFriendGames({root,getPage:()=>page,getState:()=>state,openPage:next=>changePage(next),notify:inform});
@@ -276,10 +260,7 @@ function changePage(next){
   const y=pageScrollPositions.get(next)??oldY;
   scroller.scrollTop=Math.min(y,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
  }
- if(previous!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const panel=next==='home'?$('home'):$('detail');
-  panel.animate([{opacity:.78},{opacity:1}],{duration:160,easing:'ease-out'});
- }
+
 }
 // Live match: the score, minute and possession tick live, and your players
 // show overall rating, matches, and goals and assists (career plus this match).
@@ -1046,20 +1027,23 @@ document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dat
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
 // Check for new deployments on resume, without interrupting saved commands.
+$('career-refresh').onclick=()=>{
+ if(busy||pendingCommand||lineupWanted||queuedCommand){inform('finish saving first');return;}
+ location.replace('./career-preview.html?refresh='+Date.now());
+};
 let checkingVersion=false;
 async function checkVersion(){
- if(checkingVersion||busy||pendingCommand||lineupWanted)return;
+ if(checkingVersion||busy||pendingCommand||lineupWanted||awayDialog.open)return;
  checkingVersion=true;
  try{
   const r=await fetch('./career-preview.html?refresh='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;
   const version=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('meta[name="bitballerz-version"]')?.content;
-  if(version&&version!==document.querySelector('meta[name="bitballerz-version"]')?.content&&!busy&&!pendingCommand&&!lineupWanted)location.replace('./career-preview.html?refresh='+Date.now());
+  if(version&&version!==document.querySelector('meta[name="bitballerz-version"]')?.content&&!busy&&!pendingCommand&&!lineupWanted&&!awayDialog.open)location.replace('./career-preview.html?refresh='+Date.now());
  }catch{}finally{checkingVersion=false;}
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 window.addEventListener('focus',checkVersion);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden){sync();if(!frameId)tick();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-if(AWAY_PREVIEW_MS)setTimeout(tryAwayPreview,Math.max(0,AWAY_PREVIEW_MS-performance.now()));
 renderTactics();sync().then(()=>{const target=new URLSearchParams(location.search).get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');});tick();

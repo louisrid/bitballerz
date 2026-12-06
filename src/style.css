@@ -4,7 +4,7 @@
   --white: #fff;
   --paper-hover: #fff;
   --radius: 10px;
-  --border: 2.5px solid var(--black);
+  --border: var(--edge-width) solid var(--black);
   --app-height: 100vh;
   --app-top: 0px;
   --surface-height: max(100%, calc(var(--app-height) + var(--app-top)));
@@ -558,7 +558,7 @@ input[aria-invalid="true"] { border-style: solid; }
 .secondary, .small-btn { font-weight: var(--weight-text); }
 .small-btn, .secondary, .link-btn { min-height: 48px; }
 .home-tile { box-shadow: var(--lift); }
-.primary:disabled, .secondary:disabled, .small-btn:disabled { background: var(--surface); border-color: var(--edge); opacity: .45; }
+.primary:disabled, .secondary:disabled, .small-btn:disabled { background: var(--surface); border-color: var(--edge); opacity: 1; }
 @media (hover: hover) {
   .primary:hover { background: linear-gradient(165deg, #0067ff 0%, #005ad8 100%); }
   .secondary:hover, .small-btn:hover, .surface-icon:hover, .home-tile:hover { background: #000; border-color: var(--edge-strong); }
@@ -746,7 +746,7 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options,.option,.surface-icon,input,.input-prefix,.menu-pop){border-color:var(--divider);border-width:var(--edge-width);}
 #game :is(.primary,.secondary,.small-btn):disabled{border:var(--edge-width) solid var(--divider);}
 #game :is(.secondary,.small-btn,.surface-icon,.home-tile):hover{border-color:var(--divider);}
-#game input[aria-invalid="true"]{border:var(--edge-width) solid #ef4444;}
+#game input[aria-invalid="true"]{border:var(--edge-width) solid var(--divider);}
 #game :is(input,.input-prefix):focus-within{border-color:var(--divider);}
 #game .input-prefix input,#game #header-back{border:0;}
 #game-dialog,.notice{border:var(--edge-width) solid var(--divider);}

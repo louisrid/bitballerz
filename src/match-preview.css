@@ -15,7 +15,7 @@ button, select {
 }
 button { padding: 9px 12px; }
 button:focus-visible, select:focus-visible, a:focus-visible { outline: var(--edge-width) solid var(--divider); outline-offset: 2px; }
-button:disabled { opacity: .65; cursor: default; }
+button:disabled { opacity: 1; cursor: default; }
 a { color: #fff; }
 small { font-size: var(--text-small); letter-spacing: .02em; line-height: 1.4; }
 strong, b, h1, h2 { font-weight: var(--weight-heavy); letter-spacing: -.025em; }
