@@ -63,3 +63,9 @@ export function sortPackPlayers(players){
  const tier=p=>rank[String(p.rarity??'base').toLowerCase()]??0;
  return [...players].sort((a,b)=>tier(b)-tier(a)||b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
 }
+
+/* Pack cards have a prominent rating, outlined club shirt, clear surname and compact position. */
+export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
+ const name=escapeText(surname(player)),rating=escapeText(player.ovr??'–');
+ return `<strong class="player-rating">${rating}</strong>${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${escapeText(player.name)}">${name}</strong><span class="tile-role">${escapeText(role)}</span>`;
+}
