@@ -161,11 +161,10 @@ function openGuide(auto=false){
  const better=compareFormationScores(ownedProfile,savedProfile)>0;
  const items=[
   {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are waiting in rewards.'},
-  {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
-  {done:j.welcomeClaimed&&!state.freePacks&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
+  {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open welcome packs',text:'each pack adds three players to your squad.'},
+  {done:j.welcomeClaimed&&j.packsOpened>=10&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
   {done:state.stats.played>0,title:'let the matches play',text:'matches continue every 3 minutes. collect match gold before your bank fills.'},
-  j.complete?{done:true,title:'starter journey complete',text:'promotion now comes from recent results and squad strength.'}
-   :{done:false,title:`reach ${j.next}`,text:`${j.played} / ${j.required} minimum matches · ${j.wins} / ${j.requiredWins} wins in the last 10`}
+  {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'open the league to see points, starting XI strength and recent form. meet every target to promote.':'keep building your team and earn mastery rewards.'}
  ];
  const current=items.findIndex(item=>!item.done);
  $('guide-title').textContent=auto?'welcome to bitballerz.':'how to play';
@@ -307,9 +306,9 @@ function masteryPanel(m){
 function renderLeague(){
  const j=state.journey,s=j.season,p=j.promotion;
  const strength=state.divisions.find(d=>d.name===state.division)?.strength;
- const progress=p?promotionPanel(p):state.premierMastery?masteryPanel(state.premierMastery):`<div class="journey-panel"><h2>${s?'Highest division reached':'Division standings'}</h2></div>`;
- const form=s?`<p>${s.formPoints} points in ${s.formPlayed} of the last ${s.formMatches} matches</p>${s.relegation?`<p>Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:''}`:'';
- root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${strength?`opponents ${strength[0]}–${strength[1]} ovr`:eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">${state.leagueTable?.rows?.length??0} clubs · your results decide progression</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2>${form}<div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
+ const progress=p?promotionPanel(p):state.premierMastery?masteryPanel(state.premierMastery):'';
+ const relegation=s?.relegation?`<p class="league-footnote">Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:'';
+ root.innerHTML=`<h2 class="page-heading">${p?'Promotion':e(state.division)}</h2>${progress}<div class="league-detail-heading"><h3 class="page-section-heading">Standings</h3>${strength?`<small>${strength[0]}–${strength[1]} opponent OVR</small>`:''}</div><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><div class="league-form-row"><small>last five</small><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div></div>${relegation}`;
 }
 function updatePromotionStrip(next){
  const progress=$('elo-progress'),p=next.journey?.promotion;
@@ -400,9 +399,9 @@ function renderRewards(){
    ${supply?rewardTile('supply','Supply drop',`<span id="supply-countdown">${supplyReady?'ready now':supplyCountdown(supply)}</span> · ${gold(supply.gold)}`,`<button type="button" class="career-action reward-claim" id="claim-supply"${supplyEnabled?'':' disabled'}>claim</button>`):''}
    ${rewardTile('daily','Daily reward',daily,`<button type="button" class="career-action reward-claim" id="claim-daily"${ready&&login&&!login.claimed?'':' disabled'}>${login&&!login.claimed?'claim':'claimed'}</button>`)}
   </section>
-  <h3 class="page-section-heading">Career rewards</h3><section class="reward-section">${promotions.length?promotions.map(claim).join(''):'<p class="reward-empty">no division rewards waiting</p>'}</section>
-  <h3 class="page-section-heading">Player packs</h3><section class="reward-section">${stacks.length?stacks.map((s,i)=>rewardTile('packs',s.name,`<strong class="reward-value">${number(s.count)}</strong> left · 3 players each`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,`pack-${e(s.key)}`)).join(''):'<p class="reward-empty">no unopened packs</p>'}</section>
-  <h3 class="page-section-heading">Objectives</h3><section class="reward-section">${milestones.map(claim).join('')}${state.division==='Premier League'?masteryPanel(state.premierMastery):''}${objectives||'<p class="reward-empty">no objectives waiting</p>'}</section>
+  ${promotions.length?`<h3 class="page-section-heading">Career rewards</h3><section class="reward-section">${promotions.map(claim).join('')}</section>`:''}
+  ${stacks.length?`<h3 class="page-section-heading">Player packs</h3><section class="reward-section">${stacks.map((s,i)=>rewardTile('packs',s.name,`<strong class="reward-value">${number(s.count)}</strong> left · 3 players each`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,`pack-${e(s.key)}`)).join('')}</section>`:''}
+  ${milestones.length||objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section">${milestones.map(claim).join('')}${objectives}</section>`:''}
  </div>`;
  $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldClaimRevision});
  $('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
@@ -537,7 +536,7 @@ function renderStats(){
 }
 
 function renderClaimButton(){
- const available=!!state&&(Boolean(state.claimableGold&&(!state.supply||!state.pendingMatches))||Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
+ const available=!!state&&(Boolean(state.claimableGold&&(!state.supply||!state.pendingMatches))||(!state.pendingMatches&&(Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)))||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
  const shortcut=$('rewards-action'),tab=document.querySelector('.dock-tab[data-tab=rewards]');
  shortcut.classList.toggle('reward-ready',available);
  tab?.classList.toggle('reward-ready',available);
@@ -592,12 +591,10 @@ function leagueTableMarkup(table,compact=false){
  return header+rows.map(r=>`<span class="table-row${r.you?' is-you':''}"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
 }
 function renderLeagueCard(){
- const p=state.journey?.promotion,season=state.journey?.season,table=state.leagueTable;
- const index=state.divisions.findIndex(d=>d.name===state.division);
- $('league-badge').innerHTML=leagueBadge(index);
- $('league-name').textContent=state.division;
- const progress=p?.requirements.find(r=>r.key==='divisionPoints')??p?.requirements.find(r=>r.key==='points'||r.key==='wins');
- $('league-sub').textContent=p&&progress?`${number(progress.value)}/${number(progress.target)} ${progress.key==='wins'?'wins':'pts'} · ${promotionCount(p)}/${p.requirements.length} targets met`:state.premierMastery?.next?`${number(state.premierMastery.points)}/${number(state.premierMastery.next.target)} mastery pts`:season?'highest division':'division standings';
+ const table=state.leagueTable;
+ // Home already has a promotion strip. This card is standings only.
+ $('league-name').textContent='Standings';
+ $('league-sub').textContent=table?.rows?.length?`${table.rows.length} clubs`:'';
  $('league-standing').textContent=table?.rank?`#${table.rank} · ${table.self.points} pts`:'0 pts';
  $('league-table').innerHTML=leagueTableMarkup(table,true);
 }

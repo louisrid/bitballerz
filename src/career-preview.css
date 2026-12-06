@@ -1193,3 +1193,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* One visual language for milestone and promotion progress. */
 .mastery-panel{min-width:0;margin:0;}.mastery-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}.mastery-heading small{font-size:var(--type-small);color:#c5b5ff;}.mastery-heading strong{font-size:var(--type-large);font-variant-numeric:tabular-nums;}.reward-copy .bank-progress{display:block;width:100%;height:5px;margin-top:5px;border:0;border-radius:3px;accent-color:var(--reward-tone);}.promotion-target.met progress{accent-color:#88e3b3;}.promotion-target.met progress::-webkit-progress-value{background:#88e3b3;}.promotion-target.met progress::-moz-progress-bar{background:#88e3b3;}
+
+/* Home standings and league form share the compact visual system. */
+#league-card .league-head{display:flex;align-items:center;justify-content:space-between;gap:8px;} .league-detail-heading,.league-form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.league-detail-heading small,.league-form-row>small,.league-footnote{font-size:var(--type-tiny);color:#bdbdbd;}.league-form-row{margin:10px 0;}.league-footnote{margin:6px 0 12px;}.career-app .promotion-card{gap:8px;}.career-app .promotion-current,.career-app .promotion-next{padding:9px;}

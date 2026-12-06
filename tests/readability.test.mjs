@@ -58,8 +58,10 @@ test('club history shows all-time leaders with responsive records rather than XI
 
 test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes('Supply drop'));assert(js.includes('supply-countdown'));});
 
-test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-page="league"'));assert(read('src/career-preview.mjs').includes("p?.requirements.find(r=>r.key==='divisionPoints')"));});
+test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-page="league"'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
 
 test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
 
 test('the same milestone language is used on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('premier league mastery'));assert(js.includes('Match gold bank'));assert(js.includes('collect match gold before your bank fills'));});
+
+test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(js.includes("$('league-name').textContent='Standings'"));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});
