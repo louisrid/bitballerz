@@ -26,7 +26,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 .career-app button:not(:disabled):hover { border-color: var(--edge-strong); }
 .career-app .career-action {
-  background: linear-gradient(165deg, var(--accent) 0%, var(--accent-violet) 100%);
+  background: var(--ink);
   color: var(--ink); border-color: var(--accent); font-weight: var(--weight-bold);
 }
 .career-app .career-action:not(:disabled):hover { border-color: var(--accent); filter: brightness(1.1); }
@@ -83,10 +83,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .strip-elo:not(:disabled):hover { border-color: transparent; opacity: .85; }
 .strip-elo strong { font-size: var(--type-numeral); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; line-height: 1; }
 .strip-elo small { font-size: var(--type-small); font-weight: var(--weight-tiny); line-height: 1; }
-#elo-progress { width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--divider); overflow: hidden; }
+#elo-progress { width: 100%; height: 3px; border: 0; border-radius: 4px; background: var(--divider); overflow: hidden; }
 #elo-progress::-webkit-progress-bar { background: var(--divider); border-radius: 4px; }
-#elo-progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-light), var(--accent)); border-radius: 4px; }
-#elo-progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
+#elo-progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; }
+#elo-progress::-moz-progress-bar { background: var(--ink); border-radius: 4px; }
 
 /* ---------- 03 live match ---------- */
 #home { display: flex; flex-direction: column; gap: 7px; flex: 1 0 auto; }
@@ -111,6 +111,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .score b { font-size: var(--type-large); font-weight: var(--weight-wordmark); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .career-app .clock { display: flex; align-items: center; gap: 6px; padding: 0; font-size: var(--type-small); font-weight: var(--weight-tiny); color: var(--ink); }
 .score-core .live-dot { display: none; }
+.career-app .live-flag[data-playing="false"] .live-dot { background: #777; }
 .live-dot { width: 8px; height: 8px; flex: none; background: #3ddc84; border-radius: 50%; }
 /* The pitch box always has the 124:81 shape of the drawing, and the renderer
    uses one scale on both axes, so the pitch can never be stretched. */
@@ -127,8 +128,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 .career-app .tactic-pill {
   position: relative; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 32px; padding: 0 12px 0 14px; border-radius: 999px;
-  background: rgb(8 8 10 / .9); border: var(--edge-width) solid var(--accent); color: var(--ink);
+  min-height: 32px; padding: 0 12px 0 14px; border-radius: var(--radius-s);
+  background: #090d0b; border: var(--edge-width) solid #34463c; color: var(--ink);
   font-size: var(--type-small); font-weight: var(--weight-text); white-space: nowrap; cursor: pointer;
 }
 .career-app .tactic-pill::after {
@@ -137,17 +138,17 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 /* Invisible padding gives the small pill a full 44px touch target. */
 .career-app .tactic-pill::before { content: ""; position: absolute; inset: -8px -6px; }
-.career-app .tactic-pill:not(:disabled):hover { border-color: var(--accent); }
+.career-app .tactic-pill:not(:disabled):hover { border-color: #a0b4a8; }
 .tactic-menu {
-  display: flex; gap: 3px; padding: 3px; border-radius: 999px;
-  background: rgb(8 8 10 / .94); border: var(--edge-width) solid var(--accent);
+  display: flex; gap: 3px; padding: 3px; border-radius: var(--radius-s);
+  background: #090d0b; border: var(--edge-width) solid #34463c;
 }
 .tactic-menu[hidden], .career-app .tactic-pill[hidden] { display: none; }
 .career-app .tactic-menu button {
-  min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+  min-height: 40px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent;
   font-size: var(--type-small); font-weight: var(--weight-text); white-space: nowrap; cursor: pointer;
 }
-.career-app .tactic-menu button[aria-pressed="true"] { background: var(--accent); }
+.career-app .tactic-menu button[aria-pressed="true"] { background: #fff; color: #000; }
 .career-app .tactic-menu button:disabled { opacity: .5; cursor: default; }
 .career-app button.score { width: 100%; background: none; border: 0; border-radius: 0; padding: 0 2px; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .career-app button.score:not(:disabled):hover { border-color: transparent; }
@@ -162,15 +163,14 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 .career-app .ball-carrier {
   min-height: 2.1em; font-size: var(--type-small); font-weight: var(--weight-text); color: var(--ink);
-  background: var(--surface); border: 1px solid var(--divider);
-  border-radius: var(--radius-s); padding: 4px 9px;
+  background: transparent; border: 0; padding: 3px 0;
 }
 .live-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
 .live-flag { display: flex; align-items: center; gap: 7px; font-size: var(--type-small); font-weight: var(--weight-text); color: var(--ink); flex: none; }
 .possession-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .possession-wrap small { font-size: var(--type-small); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; flex: none; }
 .possession { display: flex; height: 8px; min-width: 0; flex: 0 1 140px; border-radius: 4px; overflow: hidden; background: var(--divider); }
-.possession-home { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--accent-light), var(--accent)); transition: width .4s linear; }
+.possession-home { display: block; height: 100%; width: 50%; background: var(--ink); transition: width var(--motion-feedback) linear; }
 #goal-flash {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 8px; padding: 10px;
@@ -179,8 +179,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 #goal-flash strong { font-size: var(--type-large); font-weight: var(--weight-heavy); }
 #goal-flash span { font-size: var(--type-medium); font-weight: var(--weight-text); }
-#goal-flash.goal-active { animation: goal-in .24s ease-out both; }
-@keyframes goal-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+#goal-flash.goal-active { animation: goal-in var(--motion-feedback) ease-out both; }
+@keyframes goal-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- 04 three actions ---------- */
 .primary-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; flex-shrink: 0; }
@@ -190,7 +190,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   border-width: var(--edge-width); border-radius: var(--radius-l); box-shadow: var(--lift); min-width: 0;
 }
 .action-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: none; }
-.action-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.action-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.15; stroke-linecap: round; stroke-linejoin: round; }
 .action-icon > svg + svg, .action-icon svg[viewBox] { display: block; }
 .action span { font-size: var(--type-small); font-weight: var(--weight-text); color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .action small { font-size: var(--type-tiny); font-weight: var(--weight-tiny); color: var(--ink); line-height: 1.2; overflow-wrap: anywhere; opacity: .85; }
@@ -265,10 +265,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   gap: 2px; width: 100%; min-height: 52px; border-radius: var(--radius-m);
   border: var(--edge-width) solid transparent;
 }
-.dock-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dock-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .dock-tab span { font-size: var(--type-small); font-weight: var(--weight-tiny); }
 .dock-tab[aria-current="true"] .dock-pill {
-  background: linear-gradient(165deg, var(--accent) 0%, var(--accent-violet) 100%);
+  background: var(--ink);
   border-color: var(--accent); box-shadow: var(--lift);
 }
 .dock-tab[aria-current="true"] span { font-weight: var(--weight-text); }
@@ -319,24 +319,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .rarity-uncommon { --r: var(--tier-uncommon); }
 .career-app .rarity-diamond { --r: var(--tier-diamond); }
 .player-tier { color: var(--r); font-size: var(--type-small); font-weight: var(--weight-heavy); }
-
-/* profile silhouette keeps its own shirt placement */
-.player-avatar { width: 50px; aspect-ratio: 1; position: relative; display: block; flex: none; isolation: isolate; background: #0b0c0f; border-radius: var(--radius-s); overflow: hidden; }
-.player-avatar .player-shirt { position: absolute; inset: 52% 1% 0; z-index: 0; }
-.avatar-neck { position: absolute; width: 22%; height: 22%; top: 41%; left: 39%; background: hsl(0 0% calc(var(--skin) - 12%)); border-radius: 0 0 45% 45%; }
-.avatar-head { position: absolute; top: 9%; bottom: 45%; left: 50%; width: var(--head-width); transform: translateX(-50%); border-radius: 43% 43% var(--jaw) var(--jaw); background: linear-gradient(108deg, hsl(0 0% calc(var(--skin) + 11%)) 0 51%, hsl(0 0% var(--skin)) 51% 100%); box-shadow: -3px 1px 0 -1px #777, 3px 1px 0 -1px #555; }
-.avatar-head::before { content: ''; position: absolute; top: -8%; left: -2%; right: -2%; height: 36%; border-radius: 45% 45% 12% 16%; background: #282828; }
-.hair-0 .avatar-head::before { height: 17%; background: #464646; }
-.hair-1 .avatar-head::before { height: 46%; clip-path: polygon(0 0, 100% 0, 100% 100%, 52% 45%, 0 76%); }
-.hair-2 .avatar-head::before { top: -20%; height: 49%; border-radius: 48% 60% 16% 23%; background: #303030; }
-.hair-3 .avatar-head::before { left: -10%; right: -10%; height: 51%; background: #292929; border-radius: 50% 60% 32% 19%; }
-.hair-4 .avatar-head::before { height: 25%; background: repeating-linear-gradient(105deg, #515151 0 3px, #353535 3px 6px); }
-.avatar-head i, .avatar-head b { position: absolute; top: 47%; width: 15%; height: 8%; border-radius: 50%; background: #272727; }
-.avatar-head i { left: 20%; }
-.avatar-head b { right: 20%; }
-.avatar-head::after { content: ''; position: absolute; bottom: 13%; left: 35%; width: 30%; height: 8%; border-radius: 30%; background: #585858; }
-.facial-hair-1 .avatar-head::after { left: 20%; width: 60%; height: 24%; bottom: 1%; background: #4a4a4a; border-radius: 20% 20% 40% 40%; }
-.facial-hair-2 .avatar-head::after { left: 28%; width: 44%; height: 13%; bottom: 21%; background: #414141; }
 
 /* ---------- manage game: vertical near-black formation pitch ---------- */
 .formation-pitch {
@@ -402,8 +384,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .journey-panel p { font-size: var(--type-small); }
 .journey-panel progress { width: 100%; height: 9px; border: 0; border-radius: 5px; background: var(--divider); }
 .journey-panel progress::-webkit-progress-bar { background: var(--divider); border-radius: 5px; }
-.journey-panel progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-light), var(--accent)); border-radius: 5px; }
-.journey-panel progress::-moz-progress-bar { background: var(--accent); border-radius: 5px; }
+.journey-panel progress::-webkit-progress-value { background: var(--ink); border-radius: 5px; }
+.journey-panel progress::-moz-progress-bar { background: var(--ink); border-radius: 5px; }
 .reward-balance strong { font-size: var(--type-large); color: var(--gold); }
 .reward-card strong { font-size: var(--type-medium); }
 .section-title { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -433,7 +415,9 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .ranking-row > strong:last-child { font-size: var(--type-numeral); font-weight: var(--weight-numeral); font-variant-numeric: tabular-nums; }
 .filter-row { display: flex; flex-wrap: wrap; gap: 9px; }
 .filter-row select { flex: 1 1 125px; min-width: 0; }
-.career-app .filter-row button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.career-app .ranking-filters { margin-bottom: 16px; }
+.career-app .ranking-filters button { min-height: 44px; padding: 0 16px; }
+.career-app .ranking-filters button[aria-pressed="true"] { border-color: #fff; background: #fff; color: #000; }
 .career-input {
   display: block; width: 100%; font: inherit; font-size: var(--type-medium);
   color: var(--ink); background: var(--surface); border: 1px solid var(--edge);
@@ -448,7 +432,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* profiles and attributes */
 .player-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 0; }
-.player-hero .player-avatar { width: 100%; max-width: 190px; justify-self: center; grid-column: 1 / -1; }
 .player-hero .player-name { font-size: var(--type-large); line-height: 1.1; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; }
 .player-hero .player-rating { font-size: var(--type-large); }
 .player-hero .player-tier { grid-column: 1 / -1; text-align: center; }
@@ -485,11 +468,11 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .player-card-entry .player-kit-tile { width: 46px; }
 .player-card-entry .player-name { font-size: var(--type-small); }
 @media (prefers-reduced-motion: no-preference) {
-  .pack-reveal .player-card-entry { animation: reveal .32s ease-out both; }
-  .pack-reveal .player-card-entry:nth-child(2) { animation-delay: .06s; }
-  .pack-reveal .player-card-entry:nth-child(3) { animation-delay: .12s; }
+  .pack-reveal .player-card-entry { animation: reveal var(--motion-feedback) ease-out both; }
+  .pack-reveal .player-card-entry:nth-child(2) { animation-delay: 40ms; }
+  .pack-reveal .player-card-entry:nth-child(3) { animation-delay: 80ms; }
 }
-@keyframes reveal { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .career-app details { margin: 12px 0; }
 .career-app summary { min-height: 48px; padding: 13px 0; cursor: pointer; font-weight: var(--weight-text); }
 .recruit-focus, .recruit-gain { display: grid; gap: 10px; padding: 14px; }
@@ -632,7 +615,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 /* first-run guidance: a quiet outline on the next thing to tap, no pulsing */
 .career-app .coach { box-shadow: 0 0 0 1px #fff; }
 .career-app .dock-tab.coach { box-shadow: none; }
-.career-app .dock-tab.coach .dock-pill { box-shadow: 0 0 0 1px #fff; }
+.career-app .dock-tab.coach .dock-pill { color:#fff; }
 .guide-hint {
   display: grid; gap: 3px; margin: 6px 0 12px; padding: 12px 14px;
   border: var(--edge-width) solid var(--accent); border-radius: var(--radius-m);
@@ -660,7 +643,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   font-size: var(--type-small); font-weight: var(--weight-numeral);
 }
 .guide-steps li.is-current { border-color: var(--accent); background: var(--accent-soft); }
-.guide-steps li.is-current::before { border-color: var(--accent); background: var(--accent); }
+.guide-steps li.is-current::before { border-color: #fff; background: #fff; color: #000; }
 .guide-steps li.is-done::before { content: '\2713'; border-color: var(--tier-uncommon); color: var(--tier-uncommon); }
 .guide-steps strong { display: block; font-size: var(--type-medium); line-height: 1.25; }
 .guide-steps small { display: block; font-size: var(--type-small); line-height: 1.4; margin-top: 3px; opacity: .9; }
@@ -703,7 +686,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   .progress-strip { gap: 8px; }
   .currency { padding: 4px 10px; }
   .team-crest { width: 22px; height: 22px; }
-  .career-app .score b { font-size: var(--type-medium); }
+  .career-app .team-name { font-size: var(--type-small); }
 }
 @media (prefers-reduced-motion: reduce) {
   #goal-flash.goal-active { animation: none; }
@@ -787,7 +770,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .manage-style button { min-height: 44px; }
 .career-dashboard[data-page="squad"] .sheet-hint { flex: none; margin: 0; min-height: 44px; display: flex; align-items: center; }
 .career-dashboard[data-page="squad"] .sheet-bar { flex: none; margin: 0; min-height: 44px; padding: 3px 5px 3px 10px; }
-.sheet-bar .sheet-picked span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-bar .sheet-picked span { white-space: normal; overflow-wrap: anywhere; }
 @media (max-height: 720px) {
   .team-sheet .tile-role { display: none; }
 }
@@ -859,7 +842,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .team-sheet .formation-player .player-name,.career-app .bench-strip .formation-player .player-name{display:block;flex:0 0 auto;width:100%;min-width:0;color:#fff;font-size:var(--type-tiny);font-weight:800;line-height:1.12;text-align:center;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
 .career-app .team-sheet .player-kit-tile{width:clamp(18px,27%,25px);}
 .career-app .team-sheet .tile-role,.career-app .team-sheet .player-rating{flex:0 0 auto;line-height:1;}
-.career-app .team-sheet .formation-player.sheet-dim{opacity:1;background:#0a0a0a;border-color:#242424;}
+.career-app .team-sheet .formation-player.sheet-dim{opacity:1;background:transparent;border-color:transparent;}
 .career-app .team-sheet .formation-player.sheet-dim .player-kit,.career-app .team-sheet .formation-player.sheet-dim .player-rating,.career-app .team-sheet .formation-player.sheet-dim .tile-role{opacity:.35;}
 .career-app .bench-strip .formation-player{min-height:82px;}
 .career-dashboard[data-page="squad"] .phone{overflow-y:auto;}
@@ -1011,7 +994,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .reward-packs.pack-recruit5 { --reward-tone: #ff91b6; }
 .reward-packs.pack-standard, .reward-packs.pack-premier { --reward-tone: #c5b5ff; }
 .reward-art { display: grid; place-items: center; width: 46px; height: 46px; color: var(--reward-tone); border-radius: 12px; background: color-mix(in srgb,var(--reward-tone) 12%,#111); }
-.reward-art svg { width: 27px; height: 27px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.reward-art svg { width: 27px; height: 27px; stroke: currentColor; fill: none; stroke-width: 2.15; stroke-linecap: round; stroke-linejoin: round; }
 .reward-art .coin { width: 30px; height: 30px; stroke: none; }
 .reward-art .pack-icon { width: 39px; height: 39px; }
 .reward-art .pack-back { fill: #222; stroke: var(--reward-tone); }
@@ -1162,10 +1145,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .market-meta p,.market-meta small { margin:0; font-size:var(--type-tiny); }
 .market-player { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; min-width:0; }
 .market-player .player-entry { min-width:0; }
-.market-player .career-action { grid-column:2; grid-row:1 / span 2; align-self:center; min-height:44px; }
-.market-origin { grid-column:1; min-width:0; padding:0 0 5px 8px; color:#bdbdbd; font-size:var(--type-tiny); overflow-wrap:anywhere; }
+.market-player .career-action { grid-column:2; align-self:center; min-height:44px; }
+.market-origin { min-width:0; color:var(--muted); font-size:var(--type-tiny); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .player-origin { margin:8px 0; color:#bdbdbd; font-size:var(--type-small); overflow-wrap:anywhere; }
-@media(max-width:359px) { .market-player { gap:0 5px; } .market-origin { padding-left:5px; } }
+@media(max-width:359px) { .market-player { gap:0 5px; } }
 
 /* Keep long names, prices and progress labels inside narrow mobile pages. */
 .career-app .player-info,.career-app .promotion-target>div>span,.career-app .reward-copy,.career-app .store-pack-copy{min-width:0;overflow-wrap:anywhere;}
@@ -1179,7 +1162,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .reward-copy .bank-progress{display:block;width:100%;height:5px;margin-top:5px;border:0;border-radius:3px;accent-color:var(--reward-tone);}.promotion-target.met progress{accent-color:#88e3b3;}.promotion-target.met progress::-webkit-progress-value{background:#88e3b3;}.promotion-target.met progress::-moz-progress-bar{background:#88e3b3;}
 
 /* Home standings and league form share the compact visual system. */
-#league-card .league-head{display:flex;align-items:center;justify-content:space-between;gap:8px;} .league-detail-heading,.league-form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.league-detail-heading small,.league-form-row>small,.league-footnote{font-size:var(--type-tiny);color:#bdbdbd;}.league-form-row{margin:10px 0;}.league-footnote{margin:6px 0 12px;}.career-app .promotion-card{gap:8px;}.career-app .promotion-current,.career-app .promotion-next{padding:9px;}
+.league-detail-heading,.league-form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.league-detail-heading small,.league-form-row>small,.league-footnote{font-size:var(--type-tiny);color:#bdbdbd;}.league-form-row{margin:10px 0;}.league-footnote{margin:6px 0 12px;}.career-app .promotion-card{gap:8px;}.career-app .promotion-current,.career-app .promotion-next{padding:9px;}
 
 /* v99: compact shop sections and a single, direct home gold action. */
 .career-app button.action.claim{background:#ffd160;border:1px solid #ffd160;color:#080808;box-shadow:none;}
@@ -1228,6 +1211,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .shop-disclosure>summary small{color:#bdbdbd;font-size:var(--type-small);white-space:nowrap;}
 .career-app .shop-disclosure>summary::after{content:"";width:8px;height:8px;border-right:2px solid #bdbdbd;border-bottom:2px solid #bdbdbd;transform:rotate(-45deg);margin-right:4px;flex:none;}
 .career-app .shop-disclosure[open]>summary::after{transform:rotate(45deg);}
+@media(prefers-reduced-motion:no-preference){
+ .career-app .shop-disclosure>summary::after{transition:transform var(--motion-feedback) ease-out;}
+ .career-app .shop-disclosure[open]>div{animation:section-in var(--motion-feedback) ease-out both;}
+ .career-app .career-action:not(:disabled):active{transform:translateY(1px);}
+}
+@keyframes section-in{from{opacity:.75;transform:translateY(-2px);}to{opacity:1;transform:none;}}
 .career-app .shop-disclosure .disclosure-rows,.career-app .shop-disclosure .store-players{padding-bottom:6px;}
 .career-app #reward-inbox .page-section-heading{margin:15px 0 7px;}
 .career-app .objective-card{background:transparent;border:0;border-bottom:1px solid #292929;border-radius:0;min-height:62px;padding:8px 0;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;}
@@ -1238,12 +1227,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .objective-ready .objective-progress{color:#a6e7b9;}
 @media(max-width:359px){.career-app .reward-tile,.career-app .store-pack{grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:7px;}.career-app .objective-ready{gap:4px;}.career-app .objective-card.objective-ready .reward-claim{min-width:54px;padding-inline:6px;}}
 
-/* V101: one calm mobile system, with space between sections rather than boxes. */
+/* Screen spacing and hierarchy. */
 .career-app{--dock:62px;background:#000;}
 .career-app .phone{gap:11px;padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));min-width:0;scroll-padding-top:12px;scrollbar-width:none;}
 .career-app #content,.career-app #detail,.career-app #home{min-width:0;max-width:100%;}
 .career-app #content{padding-bottom:10px;}
-.career-app #content>h2:first-child,.career-app .page-heading{margin:8px 0 20px;font-weight:var(--weight-heavy);letter-spacing:-.04em;}
+.career-app #content>h2:first-child,.career-app .page-heading{margin:8px 0 22px;font-size:var(--type-title);font-weight:var(--weight-heavy);letter-spacing:-.04em;}
 .career-app .page-section-heading,.career-app #detail .career-heading{margin:24px 0 10px;font-size:var(--type-medium);font-weight:var(--weight-bold);letter-spacing:-.02em;}
 .career-app button,.career-app select,.career-app .career-input{box-shadow:none;border-width:1px;}
 .career-app .career-action{min-height:44px;border-radius:var(--radius-s);background:#fff;border-color:#fff;color:#080808;font-weight:var(--weight-bold);}
@@ -1252,7 +1241,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app :is(.career-input,select){background:#080808;border:1px solid #292929;color:#fff;}
 .career-app .career-input{min-height:48px;}
 .career-app .dim,.career-app .manage-status,.career-app .history-coverage{color:#b5b5b5;font-weight:var(--weight-small);}
-.career-app .manage-status:empty,.career-app #colour-status:empty,.career-app #league-sub:empty{display:none;}
+.career-app .manage-status:empty,.career-app #colour-status:empty{display:none;}
 .career-app .app-header{min-height:38px;gap:8px;}
 .career-app .career-brand{gap:5px;font-size:var(--type-large);font-style:normal;letter-spacing:-.045em;}
 .career-app .brand-mark{height:22px;}
@@ -1286,9 +1275,9 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .section-head{margin-top:4px;min-height:32px;padding:3px 0;background:transparent;border:0;}
 .career-app .section-head h2{font-size:var(--type-medium);font-weight:var(--weight-bold);}
 .career-app .info-card{background:#000;border:0;border-radius:0;padding:0;gap:5px;box-shadow:none;}
-.career-app #league-card .league-head{padding:0 0 4px;}
-.career-app .league-title strong{font-size:var(--type-small);font-weight:var(--weight-bold);}
-.career-app .league-standing{font-size:var(--type-medium);color:#fff;}
+.career-app .section-head.league-summary{min-height:44px;margin-top:12px;border-block:1px solid var(--hairline);border-radius:0;}
+.league-summary .section-title{margin-inline-end:auto;font-weight:var(--weight-bold);}
+.career-app .league-summary .league-standing{font-size:var(--type-small);color:var(--muted);font-variant-numeric:tabular-nums;}
 .career-app .table-row,.career-app .friend-row,.career-app .ranking-row{border:0;border-bottom:1px solid #1d1d1d;border-radius:0;background:#000;box-shadow:none;}
 .career-app .table-row.table-head{color:#b5b5b5;border:0;}
 .career-app .table-row.is-you,.career-app .friend-row.is-you,.career-app .ranking-row.is-you{background:#0d0d0d;border-left:0;border-bottom:1px solid #242424;}
@@ -1296,17 +1285,27 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .dock{background:#000;border-top:1px solid #1d1d1d;}
 .career-app .dock-inner{padding-block:4px;gap:8px;}
 .career-app .dock-pill{min-height:50px;border:1px solid transparent;border-radius:var(--radius-m);gap:2px;}
-.career-app .dock-tab svg{width:22px;height:22px;}
-.career-app .dock-tab[aria-current="true"] .dock-pill{border-color:#292929;background:#0d0d0d;color:#fff;}
+.career-app .dock-tab{border:0;background:transparent;}
+.career-app .dock-tab svg{width:22px;height:22px;color:#fff;}
+.career-app .dock-tab .dock-pill{background:transparent;border-color:transparent;color:var(--muted);}
+.career-app .dock-tab[aria-current="true"] .dock-pill{border-color:transparent;background:#101010;color:#fff;}
 .career-app .dock-tab span{font-size:var(--type-small);}
 .career-app .back{min-height:44px;border-radius:var(--radius-s);padding:0 14px;background:#000;border:1px solid #353535;box-shadow:none;}
 .career-app .shop-navigation{margin:0 0 20px;gap:8px;}
 .career-app .shop-navigation button{border:1px solid #242424;border-radius:var(--radius-s);min-height:44px;}
 .career-app .shop-navigation button[aria-pressed="true"]{background:#fff;border-color:#fff;color:#000;}
 .career-app .shop-featured:not(:empty){margin-bottom:16px;}
-.career-app .reward-section,.career-app .store-packs,.career-app .disclosure-rows{gap:5px;}
-.career-app .reward-tile,.career-app .store-pack{background:#080808;border:1px solid #242424;min-height:66px;padding:9px;gap:9px;box-shadow:none;}
-.career-app .reward-art,.career-app .store-pack-art{background:#111;border-radius:var(--radius-s);}
+.career-app .reward-section,.career-app .store-packs,.career-app .disclosure-rows{gap:0;}
+.career-app .reward-tile,.career-app .store-pack{background:#000;border:0;border-bottom:1px solid var(--hairline);border-radius:0;min-height:72px;padding:8px 0;gap:12px;grid-template-columns:56px minmax(0,1fr) auto;box-shadow:none;}
+.career-app .reward-art{width:56px;height:56px;color:#fff;background:var(--art-colour,#384353);border-radius:5px;}
+.career-app .reward-art svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;}
+.reward-art[data-art="welcome"]{--art-colour:#6745bb;}
+.reward-art[data-art="daily"]{--art-colour:#2858c4;}
+.reward-art[data-art="supply"]{--art-colour:#087b74;}
+.reward-art[data-art="promotion"]{--art-colour:#91552e;}
+.reward-art[data-art="squad"]{--art-colour:#237a4d;}
+.reward-art[data-art="premier"]{--art-colour:#a43d69;}
+.reward-art[data-art="packs"]{--art-colour:#3e5487;}
 .career-app .reward-copy>strong,.career-app .store-pack-copy strong{font-size:var(--type-medium);font-weight:var(--weight-bold);}
 .career-app .reward-copy>small,.career-app .store-pack-copy small{color:#b5b5b5;}
 .career-app .shop-disclosure{margin-top:20px;border-top:1px solid #242424;}
@@ -1391,9 +1390,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .settings-card{background:#000;border:0;border-bottom:1px solid #242424;border-radius:0;padding:10px 0 14px;gap:10px;box-shadow:none;}
 .career-app .settings-collapse summary{min-height:44px;padding:8px 4px 8px 0;}
 .career-app .settings-collapse{margin-bottom:3px;}
-.career-app .club-colours{gap:9px;padding:4px 0;}
-.career-app .club-swatch{min-height:38px;border:1px solid #333;}
-.career-app .account-links{margin:14px 0;gap:5px;}
+.career-app .club-colours{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:4px 0;}
+.career-app .club-swatch{min-height:38px;border:1px solid #333;border-radius:4px;}
+.career-app .account-links{margin:14px 0;gap:0;}
+.career-app .account-links :is(a,button){min-height:48px;padding-inline:0;background:#000;border:0;border-bottom:1px solid var(--hairline);border-radius:0;}
+.career-app .settings-logout{min-height:44px;margin-top:14px;background:#080808;border-color:var(--edge);color:#fff;}
+.career-app .settings-logout[data-armed]{background:#080808;border-color:#653b3b;color:#ff9f9f;}
 .career-app .club-record-panel{background:#000;border:0;border-radius:0;padding:0;margin:18px 0;}
 .career-app .club-profile-overview,.career-app .club-profile-goals,.career-app .club-profile-record{gap:7px;margin:4px 0 14px;}
 .career-app .club-profile-record .club-stat strong,.career-app .club-profile-goals .club-stat strong{font-size:var(--type-numeral);}
@@ -1421,15 +1423,16 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .guide-steps li.is-current{background:#0c0c0c;border-color:#333;}
 .career-app .guide-steps small{color:#b5b5b5;}
 .career-app .away-grid>div{background:#000;border:0;border-bottom:1px solid #242424;border-radius:0;}
-.career-app .pack-moment-inner{gap:18px;}
+.career-app .pack-moment-inner{gap:20px;}
+.career-app .pack-moment .player-card-entry{background:#080808;border:1px solid var(--hairline);border-radius:var(--radius-s);box-shadow:none;}
 .career-app .pack-moment-kicker{color:#b5b5b5;}
 /* Small phones and short/landscape screens can scroll without covering controls. */
 @media(max-width:359px){
  .career-app .phone{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));}
  .career-app .career-brand{font-size:var(--type-numeral);}
- .career-app .reward-tile,.career-app .store-pack{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding:7px;}
- .career-app .reward-art,.career-app .store-pack-art{width:32px;height:32px;}
- .career-app .store-pack-art .pack-icon{width:28px;height:28px;}
+ .career-app .reward-tile,.career-app .store-pack{grid-template-columns:48px minmax(0,1fr) auto;gap:9px;padding:7px 0;}
+ .career-app .reward-art{width:48px;height:48px;}
+ .career-app .reward-art svg{width:30px;height:30px;}
  .career-app .reward-claim,.career-app .store-pack .career-action{min-width:54px;padding-inline:6px;}
  .career-app .player-hero{grid-template-columns:58px minmax(0,1fr) auto;gap:6px 9px;}
  .career-app .player-hero .player-kit{width:58px;}
@@ -1450,7 +1453,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
  .career-app .action{min-height:58px;}
  .career-app .action-icon{width:20px;height:20px;}
 }
-@media(prefers-reduced-motion:reduce){.career-app .action.claim.is-full{animation:none;}}
+@media(prefers-reduced-motion:reduce){.career-app .action.claim.is-full,.career-app #goal-flash.defence-event.goal-active{animation:none;}}
 
 .career-app .collection-filters{margin:8px 0 20px;}
 .career-app #collection-more{min-height:44px;margin:12px 0;}

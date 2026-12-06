@@ -1,6 +1,7 @@
 import { FORMATIONS, KEEPER_ATTRIBUTES, MENTALITIES, OUTFIELD_ATTRIBUTES } from '../dist/engine/config.js';
 import { Match, makeSetup } from '../dist/engine/match.js';
 import { BROWSER_DEFAULTS } from '../dist/engine/presets.js';
+import { snapshot } from '../dist/pitch.js';
 import { makeScheduledMatch, SCHEDULE, LIVE_GAMEPLAY_BALANCE } from '../dist/schedule.js';
 
 export { Pitch, celebrationScene, celebrationSnapshot, snapshot } from '../dist/pitch.js';
@@ -103,6 +104,22 @@ export function advanceScheduledPlayback(match, elapsedMs) {
   const tick = Math.floor(progress * match.endTicks);
   if (tick > match.tick) advanceToTick(match, tick);
   return match;
+}
+
+// The display blends two consecutive simulation ticks. Scores and the
+// fixture clock still use the current tick, including after catch-up.
+export function createPitchPlayback() {
+  let previousMatch = null;
+  let previous = null;
+  return (match, elapsedMs) => {
+    const preciseTick = Math.min(elapsedMs / SCHEDULE.slotMs, 1) * match.endTicks;
+    const ahead = Math.floor(preciseTick) - match.tick;
+    if (match !== previousMatch || ahead < 0 || ahead > 1) previous = null;
+    else if (ahead === 1) previous = snapshot(match);
+    previousMatch = match;
+    advanceScheduledPlayback(match, elapsedMs);
+    return { previous, alpha: previous && !match.finished ? preciseTick - match.tick : 1 };
+  };
 }
 
 const scoreOf = match => match.stats.teams.map(team => team.goals);

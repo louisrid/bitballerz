@@ -5,6 +5,13 @@ const WORLD = { width: 124, height: 81, x: 9.5, y: 6.5 };
 const KEEPER_COLOURS = ['#53e4f5', '#ffc857'];
 const MARKER_RIM = 0.28;
 
+function markerOutline(colour) {
+  if (!/^#[0-9a-f]{6}$/i.test(colour)) return '#080b09';
+  const rgb = Number.parseInt(colour.slice(1), 16);
+  const brightness = ((rgb >> 16) * .2126 + ((rgb >> 8) & 255) * .7152 + (rgb & 255) * .0722);
+  return brightness < 77 ? '#adc4b7' : '#080b09';
+}
+
 // Allow close challenges in the simulation while keeping the drawn roles legible.
 function markerLayout(positions, radius, focus) {
   const minGap = radius * 2 + MARKER_RIM + 0.14;
@@ -120,20 +127,12 @@ function interpolated(previous, current, amount) {
 
 function pitchBackground(ctx) {
   const { length, width, goal, boxDepth, boxHalfWidth, centreCircle } = PITCH;
-  ctx.fillStyle = '#08472d';
+  ctx.fillStyle = '#0c3324';
   ctx.fillRect(-WORLD.x, -WORLD.y, WORLD.width, WORLD.height);
   for (let i = 0; i < 14; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#0d633b' : '#117245';
+    ctx.fillStyle = i % 2 === 0 ? '#155437' : '#185e3e';
     ctx.fillRect(i * length / 14, 0, length / 14 + 0.04, width);
   }
-  // Floodlit look: brighter in the middle, falling off to the touchlines.
-  const light = ctx.createRadialGradient(CENTRE.x, CENTRE.y, width * 0.12, CENTRE.x, CENTRE.y, length * 0.62);
-  light.addColorStop(0, 'rgba(255,255,255,0.07)');
-  light.addColorStop(0.55, 'rgba(255,255,255,0)');
-  light.addColorStop(1, 'rgba(0,0,0,0.26)');
-  ctx.fillStyle = light;
-  ctx.fillRect(-WORLD.x, -WORLD.y, WORLD.width, WORLD.height);
-
   ctx.strokeStyle = '#e3f2ddc9';
   ctx.lineWidth = 0.17;
   ctx.strokeRect(0, 0, length, width);
@@ -298,7 +297,7 @@ export class Pitch {
       layer.width = canvas.width;
       layer.height = canvas.height;
       const paint = layer.getContext('2d');
-      paint.fillStyle = '#08472d';
+      paint.fillStyle = '#0c3324';
       paint.fillRect(0, 0, layer.width, layer.height);
       paint.setTransform(scale, 0, 0, scale, offsetX + WORLD.x * scale, offsetY + WORLD.y * scale);
       pitchBackground(paint);
@@ -324,6 +323,7 @@ export class Pitch {
       ctx.ellipse(x + radius * 0.22, y + radius * 0.62, radius * 0.92, radius * 0.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+    const outlines = match.teams.map(team => markerOutline(team.club.colour));
     for (const player of match.players) {
       const { x, y } = positions[player.id];
       const { colour, ink } = match.teams[player.team].club;
@@ -339,15 +339,7 @@ export class Pitch {
       }
       ctx.fillStyle = isKeeper && !match.uniformColours ? KEEPER_COLOURS[player.team] : colour;
       ctx.fill();
-      if (!isKeeper) {
-        const sheen = ctx.createLinearGradient(x, y - radius, x, y + radius);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.26)');
-        sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
-        sheen.addColorStop(1, 'rgba(0,0,0,0.16)');
-        ctx.fillStyle = sheen;
-        ctx.fill();
-      }
-      ctx.strokeStyle = '#080b09';
+      ctx.strokeStyle = isKeeper && !match.uniformColours ? '#080b09' : outlines[player.team];
       ctx.lineWidth = MARKER_RIM;
       ctx.lineJoin = 'round';
       ctx.stroke();

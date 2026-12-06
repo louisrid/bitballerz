@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createScheduledMatch} from '../src/vendor/match-sim/integration/index.mjs';
+import {advanceScheduledPlayback,createPitchPlayback,createScheduledMatch} from '../src/vendor/match-sim/integration/index.mjs';
 import {RUNNING_PASS_START_MS,SCHEDULE} from '../src/vendor/match-sim/dist/schedule.js';
 import {advanceFlight,handleEncounter} from '../src/vendor/match-sim/dist/engine/play.js';
 import {launchPass,passOptions} from '../src/vendor/match-sim/dist/engine/passing.js';
@@ -56,4 +56,24 @@ test('a recovering team cannot be intercepted in flight or tackled on receipt in
   handleEncounter(match,receiver);
   assert.equal(match.ball.owner,opponent.id);
  }
+});
+
+test('pitch interpolation keeps the current tick and leaves deterministic match results intact',()=>{
+ const fixture={slot,seed:791};
+ const match=createScheduledMatch(fixture);
+ const direct=createScheduledMatch(fixture);
+ const playback=createPitchPlayback();
+ const msPerTick=SCHEDULE.slotMs/match.endTicks;
+
+ assert.equal(playback(match,0).previous,null);
+ const frame=playback(match,1.5*msPerTick);
+ assert.equal(match.tick,1);
+ assert(frame.previous?.players.length===22);
+ assert.equal(frame.alpha,.5);
+ assert.equal(playback(match,12*msPerTick).previous,null);
+
+ playback(match,SCHEDULE.slotMs);
+ advanceScheduledPlayback(direct,SCHEDULE.slotMs);
+ assert.equal(match.tick,direct.tick);
+ assert.deepEqual(match.events,direct.events);
 });

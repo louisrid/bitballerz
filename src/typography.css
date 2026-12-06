@@ -25,7 +25,10 @@
   --canvas: #000;
   --surface: #080808;
   --edge: #242424;
-  --edge-strong: #3b3b3b;
+  --edge-strong: #353535;
+  --hairline: #191919;
+  --type-title: 26px;
+  --motion-feedback: 160ms;
   --divider: #1d1d1d;
   --accent: #fb0095;
   /* the logo swoosh: pink into violet */
@@ -83,9 +86,9 @@ body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
 .wordmark, .gallery-brand { font-weight: var(--weight-wordmark); letter-spacing: -.045em; }
 input, textarea, code, kbd, .code-box { text-transform: none; }
 input::placeholder { color: #8b8f97; opacity: 1; text-transform: lowercase; }
-input::selection { color: #fff; background: var(--accent); }
+input::selection { color: #000; background: #fff; }
 
-/* v101: fewer visual accents and compact, clearly separated text roles. */
+/* Compact type and a visible keyboard focus across screens. */
 h1,h2,h3{line-height:1.14;letter-spacing:-.035em;}
 button{letter-spacing:-.012em;}
 small{line-height:1.3;}

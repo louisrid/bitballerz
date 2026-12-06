@@ -584,7 +584,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-style: solid; }
 .progress-dots .done { background: var(--ink); }
 .progress-dots .active { background: var(--accent); outline: 0; }
 .loader { background: var(--surface); border: var(--edge-width) solid var(--edge); }
-.loader-fill { background: linear-gradient(90deg, var(--accent-light), var(--accent)); }
+.loader-fill { background: #fff; }
 
 /* selection is pink, never green */
 .category-sample.selected, .option.selected, .kit[aria-pressed="true"] { border-color: var(--accent); }
@@ -627,6 +627,7 @@ html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
 :root{color-scheme:dark;--border:1px solid #242424;--radius:9px;}
 #game{--gap:16px;--title-height:82px;--button-height:50px;}
 .page-title{place-items:end start;text-align:left;padding-bottom:12px;}
+.page-title h1{font-size:var(--type-title);font-weight:var(--weight-heavy);}
 .content{padding-top:12px;gap:16px;}
 .footer{gap:8px;padding-top:14px;background:#000;}
 .field,.settings-fields{gap:8px;}
@@ -644,9 +645,9 @@ input:focus,.input-prefix:focus-within{border-color:#aaa;}
 .home-tile{min-height:62px;padding:12px 10px;}
 .tile-label{font-weight:var(--weight-bold);}
 .tile-description,.header-handle,.body-text,.subtle,.empty-state{color:#b5b5b5;}
-.info-panel{padding:12px 0;border-width:0 0 1px;border-radius:0;gap:12px;}
+.info-panel{padding:14px 0;border-width:0 0 1px;border-color:var(--hairline);border-radius:0;gap:12px;}
 .player-list{gap:4px;}
-.player{padding:9px;min-height:54px;}
+.player{padding:10px 0;min-height:54px;background:var(--canvas);border-width:0 0 1px;border-color:var(--hairline);border-radius:0;}
 .account-details{padding:12px 0;}
 .play-career{background:#fff;border:1px solid #fff;color:#000;box-shadow:none;}
 .play-career img{filter:none;}

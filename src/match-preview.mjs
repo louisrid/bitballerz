@@ -1,13 +1,14 @@
-import {mountMatchFocus} from './match-focus.mjs?v=102';
+import {mountMatchFocus} from './match-focus.mjs?v=103';
 let matchFocus=null;
-import { createScheduledMatch, advanceScheduledPlayback, readState, Pitch, snapshot, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
+import { createScheduledMatch, createPitchPlayback, readState, Pitch, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
 import { makePreview, divisionClubs } from './preview-fixtures.mjs';
 const $=id=>document.getElementById(id);
 import {escapeText as e, rarityClass, playerMarkup, attributeBars} from './player-design.mjs';
 const catalogueURL=new URL('./vendor/match-sim/catalogue/catalogue.json',import.meta.url);
+const advancePitch=createPitchPlayback();
 let catalogue,fixtureInfo,match,pitch,lastState,frameId,selectedClub,page='home',previewClock=null,detailSecond=-1,activePlayer=null,profileBack='squad';
 function reset(now){fixtureInfo=makePreview(catalogue,selectedClub,now);match=createScheduledMatch(fixtureInfo.fixture);lastState=null;detailSecond=-1;$('home-code').textContent=fixtureInfo.fixture.teams[0].code;$('away-code').textContent=fixtureInfo.fixture.teams[1].code;if(!$('match-focus').open)$('fixture-view').setAttribute('aria-label',`Expand ${fixtureInfo.home.name} against ${fixtureInfo.away.name}`);}
-function update(){const now=previewClock??Date.now();if(!match||Math.floor(now/SCHEDULE.slotMs)!==fixtureInfo.fixture.slot)reset(now);const old=snapshot(match);advanceScheduledPlayback(match,Math.max(0,now-fixtureInfo.kickoffMs));pitch.draw(match,old,1);lastState=readState(match,{eventCursor:match.events.length,scoreboardMinutes:90});$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'ball out of play':'ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const min=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=match.finished?'full time':`${min}'`;
+function update(){const now=previewClock??Date.now();if(!match||Math.floor(now/SCHEDULE.slotMs)!==fixtureInfo.fixture.slot)reset(now);const {previous,alpha}=advancePitch(match,Math.max(0,now-fixtureInfo.kickoffMs));pitch.draw(match,previous,alpha);lastState=readState(match,{eventCursor:match.events.length,scoreboardMinutes:90});$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'ball out of play':'ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const min=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=match.finished?'full time':`${min}'`;
 if(page==='match'){const sec=Math.floor(lastState.scoreboardSeconds);if(sec!==detailSecond){detailSecond=sec;matchDetails();}}}
 function loop(){try{update()}catch(err){$('error').hidden=false;$('error').textContent=err.message;return}frameId=requestAnimationFrame(loop)}
 function row(p){

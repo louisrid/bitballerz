@@ -1,14 +1,15 @@
 import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
-import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
-import {bestFormation,bestLineup} from './squad-tools.mjs?v=102';
-import {careerPaint} from './badges.mjs?v=102';
+import {Pitch,createPitchPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
+import {bestFormation,bestLineup} from './squad-tools.mjs?v=103';
+import {careerPaint} from './badges.mjs?v=103';
 import {escapeText as e} from './player-design.mjs';
-import {selectMatchNotice} from './match-notices.mjs?v=102';
+import {selectMatchNotice} from './match-notices.mjs?v=103';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 export function mountFriendGames({root,getPage,getState,openPage,notify}){
  let rooms=[],selected=null,view=null,loading=false,mutating=false,clock=0,anchor=0,nextPoll=0,engine=null,recipe='',pitch=null,drawAt=0,autoOpened=new Set(),invitesNotified=new Set(),kickoffOpened=new Set(),edit=null,lastMarkup='',message='',requestEpoch=0,lastListPoll=0;
+ const advancePitch=createPitchPlayback();
  const now=()=>clock?clock+performance.now()-anchor:Date.now();
  async function api(action,payload={}){
   const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),12000),begin=performance.now();
@@ -145,7 +146,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   if(getPage()!=='friend-match'||!engine||!view?.fixture||!pitch||!$('friend-pitch'))return;
   if(performance.now()-drawAt<40)return;drawAt=performance.now();
   const remaining=view.kickoffAt-now(),elapsed=Math.max(0,now()-view.kickoffAt-1500);
-  const before=snapshot(engine);advanceScheduledPlayback(engine,elapsed);pitch.draw(engine,before,1);
+  const {previous,alpha}=advancePitch(engine,elapsed);pitch.draw(engine,previous,alpha);
   const live=readState(engine,{eventCursor:engine.events.length,scoreboardMinutes:90});
   $('friend-score').textContent=(view.score??live.score).join(' : ');
   $('friend-match-clock').textContent=remaining>0?'kickoff in '+timer(remaining):view.phase==='finished'||live.finished?'full time':Math.floor(live.scoreboardSeconds/60)+"'";

@@ -158,6 +158,16 @@ def career_flow(page, url, suffix):
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
+    expect(page.locator('#market-section')).to_have_attribute('open', '')
+    expect(page.locator('#shop-packs [data-art=squad]')).to_be_visible()
+    expect(page.locator('#shop-packs [data-art=premier]')).to_be_visible()
+    page.locator('#market-section summary').click()
+    expect(page.locator('#market-section')).not_to_have_attribute('open', '')
+    page.locator('[data-shop-tab=rewards]').click()
+    page.locator('[data-shop-tab=shop]').click()
+    expect(page.locator('#market-section')).not_to_have_attribute('open', '')
+    page.locator('#market-section summary').click()
+    expect(page.locator('#market-section')).to_have_attribute('open', '')
     assert page.locator('#claim-daily, #claim-supply, #open-free-pack, [data-claim]').count() == 0
     page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
@@ -233,7 +243,7 @@ def career_flow(page, url, suffix):
     best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    page.locator('#market-section > summary').click()
+    expect(page.locator('#market-section')).to_have_attribute('open', '')
     expect(page.locator('#shop-store [data-profile]')).to_have_count(len(career_api(page, url)['shop']['players']))
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'shop-{suffix}.png'))
@@ -330,12 +340,13 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 1
         assert page.locator('[data-colour]').count() == 20
-        page.locator('[data-setting=club]').evaluate('d => d.open = true')
+        page.locator('[data-setting=club] summary').click()
         page.locator('#settings-club').fill(f'Career Renamed {suffix}')
         page.locator('#settings-save-club').click()
         expect(page.locator('#settings-message')).to_have_text('Saved.')
+        expect(page.locator('[data-setting=club]')).to_have_attribute('open', '')
         assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
-        page.locator('[data-setting=password]').evaluate('d => d.open = true')
+        page.locator('[data-setting=password] summary').click()
         page.locator('#settings-password').fill('new-career-pass')
         page.locator('#settings-save-password').click()
         expect(page.locator('#settings-message')).to_contain_text('Password saved')

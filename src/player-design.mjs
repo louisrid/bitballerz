@@ -1,5 +1,3 @@
-import { hash32 } from './preview-fixtures.mjs';
-
 export const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 export const primaryPosition = player => player.primaryPosition || player.position;
@@ -32,25 +30,12 @@ export function playerKit(player, paint, trim, size = '') {
     ${shirt(kit.shirt, kit.trim)}${number === null ? '' : `<b class="kit-number">${number}</b>`}</span>`;
 }
 
-/* Portrait is retained as the silhouette used on the player profile. */
-export function portrait(player, paint, trim) {
-  const seed = hash32(`portrait:${player.id}`);
-  const width = 46 + seed % 9;
-  const light = 45 + ((seed >>> 5) % 7) * 5;
-  const hair = (seed >>> 11) % 5;
-  const jaw = 17 + (seed >>> 17) % 12;
-  const facialHair = (seed >>> 22) % 3;
-  const kit = kitFor(player, paint, trim);
-  return `<span class="player-avatar hair-${hair} facial-hair-${facialHair}" aria-hidden="true"
-    style="--head-width:${width}%;--skin:${light}%;--jaw:${jaw}%">${shirt(kit.shirt, kit.trim)}
-    <span class="avatar-neck"></span><span class="avatar-head"><i></i><b></b></span></span>`;
-}
-
 /* Row density: kit left, white name, right-aligned OVR. Rarity colours the
    OVR only; the name, kit and every other label stay white. */
-export function playerMarkup(player, paint, trim, {position = true} = {}) {
+export function playerMarkup(player, paint, trim, {position = true, origin = ''} = {}) {
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(player.name)}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>`;
+  const source = origin ? `<small class="market-origin">${escapeText(origin)}</small>` : '';
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(player.name)}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>`;
 }
 
 /* Tile density: OVR above, number centred on the kit, surname below. */

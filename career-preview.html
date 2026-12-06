@@ -9,20 +9,20 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="102" />
-    <link rel="manifest" href="./manifest.webmanifest?v=102" />
+    <meta name="bitballerz-version" content="103" />
+    <link rel="manifest" href="./manifest.webmanifest?v=103" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=102" />
-    <link rel="stylesheet" href="./src/typography.css?v=102" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=102" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=102" />
+    <link rel="stylesheet" href="./src/viewport.css?v=103" />
+    <link rel="stylesheet" href="./src/typography.css?v=103" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=103" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=103" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=102" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=103" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -99,7 +99,7 @@
             </div>
             <div id="ball-carrier" class="ball-carrier">match loading</div>
             <div class="live-row">
-              <span class="live-flag"><span class="live-dot"></span>live</span>
+              <span class="live-flag" id="live-flag" data-playing="false"><span class="live-dot"></span><span id="live-status">next</span></span>
               <span class="possession-wrap">
                 <small id="possession-home-value">50%</small>
                 <span class="possession" id="possession" role="img" aria-label="Possession">
@@ -127,21 +127,11 @@
           </button>
         </nav>
 
-        <!-- 05 League -->
-        <button class="section-head" data-page="league" aria-label="Open the league">
-          <h2>league</h2>
+        <button class="section-head league-summary" id="league-card" data-page="league" aria-label="Open the league">
+          <span class="section-title">league</span>
+          <span class="league-standing" id="league-standing"></span>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </button>
-        <div class="info-card" id="league-card">
-          <div class="league-head">
-            <span class="league-title">
-              <strong id="league-name">loading</strong>
-              <small id="league-sub"></small>
-            </span>
-            <strong class="league-standing" id="league-standing"></strong>
-          </div>
-          <div class="mini-table" id="league-table"></div>
-        </div>
 
         <!-- 06 Friends -->
         <button class="section-head" data-page="leaderboards" aria-label="Open the friends ranking">
@@ -235,6 +225,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=102"></script>
+    <script type="module" src="./src/career-preview.mjs?v=103"></script>
   </body>
 </html>
