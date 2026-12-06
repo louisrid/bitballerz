@@ -207,7 +207,7 @@ function shapeTarget(match, player, active, stepWithPress, context) {
     }
   }
   const plannedRun = context.attackRuns?.get(player.id);
-  const priorityRun = plannedRun && (player.role === 'ST' || ((context.crossing || context.counter) && winger(player)));
+  const priorityRun = plannedRun && (match.gameplayRevision >= 6 || player.role === 'ST' || ((context.crossing || context.counter) && winger(player)));
   if (plannedRun) {
     const weight = priorityRun ? (context.crossing ? 0.94 : 0.84)
       : player.role === 'CM' || player.role === 'CAM' ? 0.56 : 0.48;
@@ -435,7 +435,7 @@ function extraPresser(match, team, primary) {
   return best;
 }
 
-function supportLanes(match, team, excluded, reach, limit, defending = false) {
+function supportLanes(match, team, excluded, reach, limit, defending = false, runners = null) {
   const targets = new Map();
   const settings = match.settings.movement;
   if (!excluded || reach === 0 || limit === 0) return targets;
@@ -459,7 +459,7 @@ function supportLanes(match, team, excluded, reach, limit, defending = false) {
     for (const [index, target] of lanes.entries()) {
       const laneDistance = distance(target, match.ball);
       for (const player of team.players) {
-        if (keeper(player) || player === excluded || targets.has(player.id)) continue;
+        if (keeper(player) || player === excluded || targets.has(player.id) || runners?.has(player.id)) continue;
         const travel = distance(player, target);
         if (defending ? match.tick < match.bypassedUntil[player.id]
           : travel > 3 && distance(player, match.ball) <= laneDistance + 0.5) continue;
@@ -511,7 +511,7 @@ export function looseBallPursuit(match, team) {
 }
 
 export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
-  const owner = match.players[match.ball.owner];
+  const owner = match.players[match.ball.owner] ?? (match.gameplayRevision >= 6 && match.ball.flight?.category === 'pass' ? match.players[match.ball.flight.actor] : null);
   if (!owner || owner.team !== team.id) return new Map();
   const dir = team.direction;
   const ball = teamPoint(match.ball, dir);
@@ -527,6 +527,29 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
   const teammates = team.players.filter(player => !keeper(player));
   const assigned = new Map();
   const crossing = match.settings.passBias.cross > 0 && crossingPosition(ball, match.settings.pass);
+
+  if (match.gameplayRevision >= 6 && ball.x >= 23) {
+    // Keep both flanks occupied, a central threat and a staggered midfield runner.
+    // Do not sacrifice centre-backs or the holding midfielder for attacking runs.
+    const available = teammates.filter(p => p !== owner && p.role !== 'CB' && p.role !== 'CDM');
+    const used = new Set();
+    const ceiling = Math.max(1, Math.min(PITCH.length - 2, onsideLimit - 1));
+    const add = (player, y, depth) => {
+      if (!player || used.has(player.id) || assigned.size >= 5) return;
+      used.add(player.id);
+      const x = clamp(Math.max(ball.x + depth, teamPoint(player, dir).x + 2), 1, ceiling);
+      assigned.set(player.id, point(x, clamp(y, 3, PITCH.width - 3)));
+    };
+    const flank = side => available.filter(p => !used.has(p.id) && (p.anchor.y - CENTRE.y) * side > 3 && (winger(p) || (ball.x >= 35 && fullBack(p))))
+      .sort((a,b) => Number(winger(b)) - Number(winger(a)) || b.ability.attacking - a.ability.attacking || a.id - b.id)[0];
+    add(flank(-1), 7, counter ? 16 : 10);
+    add(flank(1), PITCH.width - 7, counter ? 16 : 10);
+    const forwards = available.filter(p => !used.has(p.id) && p.role === 'ST').sort((a,b) => a.anchor.y - b.anchor.y || a.id-b.id);
+    forwards.forEach((p,i) => add(p, CENTRE.y + (forwards.length>1?(i===0?-7:7):0), crossing ? Math.max(3,94-ball.x) : 12));
+    const mids = available.filter(p => !used.has(p.id) && ['CM','CAM'].includes(p.role)).sort((a,b) => b.ability.attacking-a.ability.attacking || a.id-b.id);
+    add(mids[0], CENTRE.y + (ball.y < CENTRE.y ? 11 : -11), 6);
+    return assigned;
+  }
 
   const findRunSpot = (player, preferredY, depth, scoringRun = false) => {
     const ceiling = Number.isFinite(onsideLimit) ? onsideLimit - 1.1 : PITCH.length - 2;
@@ -646,7 +669,7 @@ export function updateObjectives(match) {
     const supportingCarrier = owner?.team === team.id && settings.comeToBall > 0;
     const support = supportingCarrier ? settings.comeToBall : pressSupport;
     const lanes = supportingCarrier
-      ? supportLanes(match, team, owner, 15 + settings.supportRadius * support, settings.supportPlayers)
+      ? supportLanes(match, team, owner, 15 + settings.supportRadius * support, settings.supportPlayers, false, match.gameplayRevision >= 6 ? attackRuns : null)
       : supportLanes(match, team, extraPress?.player.team === team.id ? null : presser, coverReach, settings.pressCoverPlayers, true);
     const pressDepth = teamPoint(ball, team.direction).x;
     const step = settings.pressStepUp;
@@ -691,7 +714,7 @@ export function updateObjectives(match) {
       } else {
         target = shapeTarget(match, player, nearby.includes(player), stepWithPress, context);
         const supportTarget = lanes.get(player.id);
-        const priorityRun = attackRuns.has(player.id) && (player.role === 'ST' || ((crossing || counter) && winger(player)));
+        const priorityRun = attackRuns.has(player.id) && (match.gameplayRevision >= 6 || player.role === 'ST' || ((crossing || counter) && winger(player)));
         if (supportTarget && !priorityRun) {
           const start = supportingCarrier && distance(target, ball) > distance(player, ball) ? player : target;
           target = point(mix(start.x, supportTarget.x, support), mix(start.y, supportTarget.y, support));
@@ -722,7 +745,7 @@ export function updateObjectives(match) {
       const gap = distance(player, player.target);
       const advances = (player.target.x - player.x) * team.direction;
       const runner = attackRuns.has(player.id);
-      const priorityRun = runner && (player.role === 'ST' || ((crossing || counter) && winger(player)));
+      const priorityRun = runner && (match.gameplayRevision >= 6 || player.role === 'ST' || ((crossing || counter) && winger(player)));
       if (priorityRun) player.pace = Math.max(player.pace, crossing ? 1.06 : 0.92);
       else if (supportingCarrier && lanes.has(player.id)) player.pace *= settings.shortSupportPace;
 

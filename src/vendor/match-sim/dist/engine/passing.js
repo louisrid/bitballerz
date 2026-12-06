@@ -46,7 +46,7 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
     if (advance > 0) appeal += Math.min(advance, 30) * settings.forwardWeight * tactic.attack;
     if (advance < 0) appeal *= local.x > 58 ? 0.36 : 0.61;
     if (keeper(teammate)) appeal *= local.x > 40 ? 0.06 : 0.22;
-    if (returns !== null) appeal *= returns === 0 ? 0.48 : 0.2;
+    if (returns !== null) appeal *= returns === 0 ? (match.gameplayRevision >= 6 && gap <= 19 && obstruction >= 1.5 ? 1.25 : 0.48) : 0.2;
     if (gap <= settings.shortDistance && (forcedType === null || forcedType === 'short')) {
       const lane = 0.38 + 0.62 * clamp(obstruction / 4, 0, 1);
       const vision = 0.74 + passer.ability.passing / 300;
@@ -90,11 +90,18 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
     }
     option.weight *= passStyle[option.type] * passBias.forward ** advance * passBias.crossField ** lateral * length;
     option.completionProbability = passCompletionProbability(match, passer, option, restart);
+    if (match.gameplayRevision >= 6 && !restart && forcedType === null) {
+      const metres = distance(origin, option.destination);
+      if (option.type === 'short') option.weight *= metres <= 21 ? 1.65 : 1.18;
+      else if (option.type === 'long') option.weight *= local.x < 76 ? .48 : .74;
+      else if (option.type === 'through' && local.x < 58) option.weight *= .72;
+      if (option.type === 'short' && dx < 0 && metres <= 17) option.weight *= 1.2;
+    }
     return option.weight > 0;
   });
   // Prefer a third player over immediately recycling the ball to the passer.
   // Retain a genuine safety outlet when no reasonable alternative exists.
-  if (match.gameplayRevision >= 4 && !restart && forcedType === null) {
+  if (match.gameplayRevision >= 4 && match.gameplayRevision < 6 && !restart && forcedType === null) {
     const previous = match.passPair?.to === passer.id ? match.passPair.from : null;
     if (previous !== null && available.some(option => option.teammate.id !== previous &&
         option.completionProbability >= 0.50 &&

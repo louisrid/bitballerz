@@ -9,7 +9,26 @@ export const OBJECTIVE_TRACKS=Object.freeze([
 const label=(key,target)=>key==='wins'?`${target} wins`:key==='goals'?`${target} goals`:`${target} signings`;
 const rewardId=(key,target)=>key==='wins'?`wins:${target}`:`objective:${key}:${target}`;
 const tracks=modern=>modern?OBJECTIVE_TRACKS.map(track=>({...track,levels:V10_OBJECTIVE_LEVELS[track.key]})):OBJECTIVE_TRACKS;
-export function unlockObjectives(state,division,modern=false){
+export const COMPACT_OBJECTIVES_START_MS=Date.UTC(2026,11,6,4,0);
+const objectiveStep={wins:40,goals:100,signings:30};
+const metricValue=(track,state)=>Math.max(0,Number(track.metric(state))||0);
+function newSlot(track,state,round){
+ return {round,base:metricValue(track,state),target:objectiveStep[track.key]*Math.min(4,round+1),packs:round<2?2:3};
+}
+const slotId=(track,slot)=>`objective:v2:${track.key}:${slot.round}`;
+function unlockCompact(state,division){
+ state.objectiveSlots??=Object.fromEntries(OBJECTIVE_TRACKS.map(track=>[track.key,newSlot(track,state,0)]));
+ for(const track of OBJECTIVE_TRACKS){
+  let slot=state.objectiveSlots[track.key];
+  const existing=state.rewards.find(r=>r.id===slotId(track,slot));
+  if(existing?.claimed)slot=state.objectiveSlots[track.key]=newSlot(track,state,slot.round+1);
+  if(!state.rewards.some(r=>r.id===slotId(track,slot))&&metricValue(track,state)-slot.base>=slot.target){
+   state.rewards.push({id:slotId(track,slot),title:label(track.key,slot.target),gold:0,packs:slot.packs,packType:rewardPackKey(division,true),claimed:false,objective:track.key});
+  }
+ }
+}
+export function unlockObjectives(state,division,modern=false,compact=false){
+ if(compact||state.objectiveSlots){unlockCompact(state,division);return;}
  for(const track of tracks(modern)){
   const value=Number(track.metric(state))||0;
   for(const [target,gold,packs] of track.levels){
@@ -21,6 +40,10 @@ export function unlockObjectives(state,division,modern=false){
  }
 }
 export function objectivesView(state,modern=false){
+ if(state.objectiveSlots)return OBJECTIVE_TRACKS.map(track=>{
+  const slot=state.objectiveSlots[track.key],reward=state.rewards.find(r=>r.id===slotId(track,slot)&&!r.claimed);
+  return {key:track.key,title:track.title,value:Math.min(slot.target,Math.max(0,metricValue(track,state)-slot.base)),next:{target:slot.target,gold:0,packs:slot.packs},rewardId:reward?.id??null};
+ });
  return tracks(modern).map(track=>{
   const value=Number(track.metric(state))||0;
   const next=track.levels.find(([target])=>value<target&&!state.rewards?.some(r=>r.id===rewardId(track.key,target)));

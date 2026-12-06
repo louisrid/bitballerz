@@ -128,7 +128,15 @@ function selectAction(match, player, options) {
     const preference = Math.log1p(Math.max(0, option.weight)) * 0.032;
     const noise = (match.random() * 2 - 1) * uncertainty;
     const expected = expectedActionValue(match, player, option, originValue);
-    const value = (Number.isFinite(expected) ? expected : -1) + preference + noise;
+    // Reward safe, short combinations without overriding genuine shooting chances.
+    let build = 0;
+    if (match.gameplayRevision >= 6) {
+      const localX = (match.ball.x - CENTRE.x) * match.teams[player.team].direction + CENTRE.x;
+      if (option.type === 'short' && distance(match.ball, option.destination) <= 21 && (option.completionProbability ?? 0) >= .55) build = localX < 76 ? .045 : .022;
+      if (option.type === 'long' && localX < 78) build = -.026;
+      if (option.type === 'through' && localX < 55) build = -.012;
+    }
+    const value = (Number.isFinite(expected) ? expected : -1) + preference + noise + build;
     if (value > bestValue) {
       best = option;
       bestValue = value;
@@ -140,6 +148,7 @@ function selectAction(match, player, options) {
 export function handleEncounter(match, attacker) {
   const { core, duel } = match.settings;
   const dt = match.dt;
+  if (match.gameplayRevision >= 6 && match.possession === attacker.team && match.tick < match.possessionProtectedUntil) return;
   if ((match.tick - match.ball.since) * dt < duel.protectionSeconds || keeper(attacker) ||
       (match.gameplayRevision >= 4 && match.tick < (match.ball.protectedUntil ?? 0))) return;
   const canTackle = core.tackleRate > 0 && duel.encounterBase + duel.encounterPressure > 0;
@@ -190,7 +199,7 @@ export function handleEncounter(match, attacker) {
       match.record('tackle', defender.team, defender.id, { against: attacker.id });
       // Prevent the dispossessed player immediately winning the same duel back.
       if (match.gameplayRevision >= 4) {
-        const retry = match.tick + Math.ceil(6 / dt);
+        const retry = match.tick + Math.ceil((match.gameplayRevision >= 6 ? 10 : 6) / dt);
         match.encounters[key] = retry;
         match.encounters[defender.id * match.players.length + attacker.id] = retry;
       }
@@ -225,6 +234,7 @@ function contacts(match, flight, before, after, progress, height) {
     pass.collectRadius, pass.keeperCollectRadius);
   const possible = [];
   for (const player of match.players) {
+    if (match.gameplayRevision >= 6 && match.tick < match.possessionProtectedUntil && player.team !== flight.team) continue;
     if (player.id === flight.actor) continue;
     const contact = segmentContact(before, after, player);
     if (contact.distance <= radius) possible.push({ player, ...contact });
@@ -348,6 +358,7 @@ export function advanceLoose(match) {
   if ((match.tick - ball.since) * dt >= pass.loosePickupDelay || edge) {
     let closest = null;
     for (const player of match.players) {
+      if (match.gameplayRevision >= 6 && match.tick < match.possessionProtectedUntil && player.team !== match.possession) continue;
       const gap = segmentContact(before, stop, player).distance;
       if (gap <= collectRadius(match, player, stop) && (!closest || gap < closest.gap)) closest = { player, gap };
     }

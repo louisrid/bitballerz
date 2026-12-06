@@ -57,6 +57,7 @@ export const GAMEPLAY_BALANCE = Object.freeze({
 export const LIVE_GAMEPLAY_START_MS=Date.UTC(2026,11,4,21,30);
 export const POSSESSION_GAMEPLAY_START_MS=Date.UTC(2026,11,6,0,18);
 export const RATING_GAMEPLAY_START_MS=Date.UTC(2026,11,6,1,48);
+export const TEAM_PLAY_START_MS=Date.UTC(2026,11,6,4,0);
 // Revision 3: ratings matter more, defenders read passes and win the ball more
 // often, quick counters and cleaner finishing of easy chances. Calibrated over
 // simulated career fixtures: about 2.8 goals a match within a division, about
@@ -66,6 +67,11 @@ export const LIVE_GAMEPLAY_BALANCE=Object.freeze({...GAMEPLAY_BALANCE,
  'core.attributeImpact':60,'core.pressRate':46,'core.tackleRate':62,
  'core.tackleSuccess':55,'core.interceptionRate':85,'pass.interceptionRadius':2.6,
  'duel.radius':2.05,'core.shotRate':88,'core.conversion':70,'core.throughBalls':64});
+export const TEAM_PLAY_BALANCE=Object.freeze({...LIVE_GAMEPLAY_BALANCE,
+ 'core.passRate':83,'core.passAccuracy':75,'core.forwardPassing':38,'core.passLength':20,
+ 'core.passSpeed':52,'core.dribbleRate':28,'core.throughBalls':50,'core.supportPlayers':5,
+ 'core.comeToBall':82,'core.shortSupportDistance':55,'core.attackingWidth':72,'core.midfieldRuns':78,
+ 'core.tackleRate':48,'core.interceptionRate':65,'pass.interceptionRadius':2.1,'duel.radius':1.85});
 export function scheduledFixture(now) {
   const slot = Math.floor(now / SCHEDULE.slotMs);
   const elapsed = now - slot * SCHEDULE.slotMs;
@@ -81,8 +87,8 @@ export const fixtureSeed = slot => slot >>> 0;
 
 export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot), gameplayRevision } = {}) {
   const revised = slot * SCHEDULE.slotMs >= SCHEDULED_BALANCE_START_MS;
-  const revision=gameplayRevision??(slot*SCHEDULE.slotMs>=RATING_GAMEPLAY_START_MS?5:slot*SCHEDULE.slotMs>=POSSESSION_GAMEPLAY_START_MS?4:slot*SCHEDULE.slotMs>=LIVE_GAMEPLAY_START_MS?3:slot*SCHEDULE.slotMs>=GAMEPLAY_BALANCE_START_MS?2:1);
-  const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(revision>=3?LIVE_GAMEPLAY_BALANCE:revision===2?GAMEPLAY_BALANCE:{}) } : BROWSER_DEFAULTS;
+  const revision=gameplayRevision??(slot*SCHEDULE.slotMs>=TEAM_PLAY_START_MS?6:slot*SCHEDULE.slotMs>=RATING_GAMEPLAY_START_MS?5:slot*SCHEDULE.slotMs>=POSSESSION_GAMEPLAY_START_MS?4:slot*SCHEDULE.slotMs>=LIVE_GAMEPLAY_START_MS?3:slot*SCHEDULE.slotMs>=GAMEPLAY_BALANCE_START_MS?2:1);
+  const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(revision>=6?TEAM_PLAY_BALANCE:revision>=3?LIVE_GAMEPLAY_BALANCE:revision===2?GAMEPLAY_BALANCE:{}) } : BROWSER_DEFAULTS;
   const setup = makeSetup(seed, { ...profile, 'clock.halfSeconds': SCHEDULE.matchMinutes * 30 }, clubs);
   if (revision>=2) { setup.gameplayRevision = revision; setup.scheduledGameplay = true; }
   return revised ? new ScheduledMatch(setup) : new Match(setup);

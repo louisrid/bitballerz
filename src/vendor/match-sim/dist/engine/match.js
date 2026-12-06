@@ -55,6 +55,7 @@ export class Match {
     this.possession = null;
     this.pressingPlayer = null;
     this.possessionChangedAt = 0;
+    this.possessionProtectedUntil = 0;
     this.possessionStart = null;
     this.lastPass = null;
     this.passPair = null;
@@ -121,7 +122,12 @@ export class Match {
   trackPossession(team) {
     if (this.possession !== team || this.possessionStart == null) {
       this.closePossessionSegment();
-      if (this.possession !== team) this.possessionChangedAt = this.tick;
+      if (this.possession !== team) {
+        if (this.gameplayRevision >= 6 && this.possession != null && this.ball.state !== 'dead') {
+          this.possessionProtectedUntil = this.tick + Math.ceil(5 / this.dt);
+        }
+        this.possessionChangedAt = this.tick;
+      }
       this.possession = team;
       this.possessionStart = this.tick;
     }
@@ -137,6 +143,7 @@ export class Match {
     this.ball = { state, x: position.x, y: position.y, height: 0, since: this.tick, ...details };
     if (state === 'dead') {
       this.closePossessionSegment();
+      this.possessionProtectedUntil = 0;
       this.passPair = null;
     }
     if (changedOwner || state !== 'controlled') this.pressingPlayer = null;
@@ -144,7 +151,10 @@ export class Match {
   }
 
   launch(flight) {
-    if (flight.category === 'shot') this.passPair = null;
+    if (flight.category === 'shot') {
+      this.passPair = null;
+      this.possessionProtectedUntil = 0;
+    }
     flight.progress = 0;
     this.trackPossession(flight.team);
     this.setBall('travelling', flight.start, {
@@ -173,8 +183,8 @@ export class Match {
     }
     if (this.possession !== player.team || this.lastPass?.to !== player.id) this.lastPass = null;
     this.trackPossession(player.team);
-    const recoveryUntil = recovered ? this.tick + Math.ceil(1.8 / this.dt) : 0;
-    const protectedUntil = recovered ? this.tick + Math.ceil(2.2 / this.dt) : 0;
+    const recoveryUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 1.2 : 1.8) / this.dt) : 0;
+    const protectedUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 5 : 2.2) / this.dt) : 0;
     this.setBall('controlled', player, { owner: player.id, lastTouch: player.team, lastPlayer: player.id,
       carryUntil: recovered && player.role !== 'GK' ? recoveryUntil : 0,
       ...(recovered ? { recoveryUntil, protectedUntil } : {}) });

@@ -3,7 +3,7 @@ import {createCareerMatch,managerRecipe,saveTactics,DEFAULT_TACTICS} from '../sr
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
-import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, POSSESSION_GAMEPLAY_START_MS, RATING_GAMEPLAY_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
+import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, POSSESSION_GAMEPLAY_START_MS, RATING_GAMEPLAY_START_MS, TEAM_PLAY_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
 import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection, ECONOMY_V9_START_MS } from './pack-balance.mjs';
@@ -11,7 +11,7 @@ import { fitsRole, canField, cardPosition, bestFormation, effectiveOvr, roleAttr
 import { managerProgress } from '../src/manager-elo.mjs';
 import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards, unlockEloMilestones, UTC_DAY_MS, supplyOffer, claimSupply } from './wave-rewards.mjs';
 import { ensureSeason } from './seasons.mjs';
-import {unlockObjectives,objectivesView,recordPremierPoints,unlockPremierMastery,premierMasteryView} from './objectives.mjs';
+import {unlockObjectives,objectivesView,recordPremierPoints,unlockPremierMastery,premierMasteryView,COMPACT_OBJECTIVES_START_MS} from './objectives.mjs';
 import {buildClubHistory} from './club-history.mjs';
 import {recruitmentPlayers,worldShopPreview,packPlayerPool} from './world-market.mjs';
 import {PROGRESSION_START_MS,DIVISION_STRENGTH,CAREER_STORAGE,CAREER_EARNINGS,CAREER_GOAL_GOLD,CAREER_GOAL_CAP,opponentTarget,divisionOpponentIndex,upgradeOpponent} from './progression-balance.mjs';
@@ -76,7 +76,7 @@ function prepareCareer(state,slot=state.lastSettledSlot+1){
  ensureSeason(state,slot,eloDivisionIndex);
  initialiseWaveRewards(state);
  const division=DIVISIONS.indexOf(careerDivision(state));
- if(slot*SCHEDULE.slotMs>=ECONOMY_V9_START_MS)unlockObjectives(state,division,slot*SCHEDULE.slotMs>=ECONOMY_V10_START_MS);else unlockEloMilestones(state,division);
+ if(slot*SCHEDULE.slotMs>=ECONOMY_V9_START_MS)unlockObjectives(state,division,slot*SCHEDULE.slotMs>=ECONOMY_V10_START_MS,slot*SCHEDULE.slotMs>=COMPACT_OBJECTIVES_START_MS);else unlockEloMilestones(state,division);
  if(slot*SCHEDULE.slotMs>=PROGRESSION_START_MS)unlockPremierMastery(state,division);
 }
 export function fictionalRoster(key,ovr){
@@ -236,7 +236,7 @@ export function createFixture(account,state,catalogue,slot){
  const management=managerRecipe(state.tactics);
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  opponentEloMilli??=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
- return {slot,...(ladder?{difficultyRevision:1}:{}),earnings:ladder?[...CAREER_EARNINGS[divisionIndex]]:modern?[...V10_MATCH_EARNINGS[divisionIndex]]:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(modern?{economyRevision:9,goalGold:ladder?CAREER_GOAL_GOLD:V10_GOAL_GOLD,goalGoldCap:ladder?CAREER_GOAL_CAP:V10_GOAL_CAP,goldStorage:ladder?CAREER_STORAGE[divisionIndex]:V10_STORAGE}:storedEarnings(slot)?{economyRevision:8}:reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=RATING_GAMEPLAY_START_MS?{gameplayRevision:5}:slot*RULES.slotMs>=POSSESSION_GAMEPLAY_START_MS?{gameplayRevision:4}:slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
+ return {slot,...(ladder?{difficultyRevision:1}:{}),earnings:ladder?[...CAREER_EARNINGS[divisionIndex]]:modern?[...V10_MATCH_EARNINGS[divisionIndex]]:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(modern?{economyRevision:9,goalGold:ladder?CAREER_GOAL_GOLD:V10_GOAL_GOLD,goalGoldCap:ladder?CAREER_GOAL_CAP:V10_GOAL_CAP,goldStorage:ladder?CAREER_STORAGE[divisionIndex]:V10_STORAGE}:storedEarnings(slot)?{economyRevision:8}:reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=TEAM_PLAY_START_MS?{gameplayRevision:6}:slot*RULES.slotMs>=RATING_GAMEPLAY_START_MS?{gameplayRevision:5}:slot*RULES.slotMs>=POSSESSION_GAMEPLAY_START_MS?{gameplayRevision:4}:slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
  const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);
@@ -406,7 +406,7 @@ export function publicCareer(state,account,catalogue,now){
   return {...playerSummary({...p,...player,position:player?.position??p.role,rarity:player?.rarity??'Base',attributes:p.attributes,...(i===1&&state.active.difficultyRevision===1&&Number.isFinite(p.ovr)?{ovr:p.ovr}:{})}),attributes:{...p.attributes}};
  }));
  const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,balanced=now>=ECONOMY_V9_START_MS,modern=now>=ECONOMY_V10_START_MS;
- if(modern)unlockObjectives(state,DIVISIONS.indexOf(division),true);
+ if(modern)unlockObjectives(state,DIVISIONS.indexOf(division),true,now>=COMPACT_OBJECTIVES_START_MS);
  const offer=packOffer(state,DIVISIONS.indexOf(division),null,false,premierOnly,premierPrice,balanced,modern);
  const pool=o=>packPlayerPool(catalogue,o,now>=PROGRESSION_START_MS);
  offer.odds=packOdds(offer,pool(offer),players);

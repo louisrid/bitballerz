@@ -164,7 +164,7 @@ function openGuide(auto=false){
   {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open welcome packs',text:'each pack adds three players to your squad.'},
   {done:j.welcomeClaimed&&j.packsOpened>=10&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
   {done:state.stats.played>0,title:'let the matches play',text:'matches continue every 3 minutes. collect match gold before your bank fills.'},
-  {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'open the league to see points, starting XI strength and recent form. meet every target to promote.':'keep building your team and earn mastery rewards.'}
+  {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'open the league to see points, starting XI strength and recent form. meet every target to promote.':'keep building your team and earn league rewards.'}
  ];
  const current=items.findIndex(item=>!item.done);
  $('guide-title').textContent=auto?'welcome to bitballerz.':'how to play';
@@ -301,7 +301,7 @@ function promotionPanel(p){
 }
 function masteryPanel(m){
  if(!m)return '';
- return `<section class="journey-panel mastery-panel"><div class="mastery-heading"><small>premier league mastery</small><strong>${number(m.points)} pts</strong></div>${m.next?`<div class="promotion-target"><div><span>next milestone</span><strong>${number(m.next.target)} pts</strong></div><progress value="${Math.min(m.points,m.next.target)}" max="${m.next.target}" aria-label="Premier League mastery progress"></progress><small>${number(m.next.target-m.points)} points remaining · ${m.next.packs} packs + ${gold(m.next.gold)}</small></div>`:'<p>all mastery milestones achieved</p>'}<p class="promotion-help">Earn points in the Premier League. Milestones stay completed if you are relegated.</p></section>`;
+ return `<section class="journey-panel mastery-panel"><div class="mastery-heading"><small>Premier League points</small><strong>${number(m.points)} pts</strong></div>${m.next?`<div class="promotion-target"><div><span>next milestone</span><strong>${number(m.next.target)} pts</strong></div><progress value="${Math.min(m.points,m.next.target)}" max="${m.next.target}" aria-label="Premier League points progress"></progress><small>${number(m.next.target-m.points)} points remaining · ${m.next.packs} packs + ${gold(m.next.gold)}</small></div>`:'<p>all league targets completed</p>'}<p class="promotion-help">Earn points in the Premier League. Milestones stay completed if you are relegated.</p></section>`;
 }
 function renderLeague(){
  const j=state.journey,s=j.season,p=j.promotion;
@@ -321,7 +321,7 @@ function updatePromotionStrip(next){
   $('tier-next').textContent=`↑ ${p.next}`;
   $('tier-count').textContent=points?`${number(points.value)}/${number(points.target)} pts`:`${count}/${total} targets met`;
   progress.setAttribute('aria-label',points?`${points.value} of ${points.target} division points; ${count} of ${total} targets met for ${p.next}`:`${count} of ${total} promotion targets met for ${p.next}`);
- }else if(next.premierMastery?.next){const m=next.premierMastery;progress.hidden=false;progress.max=m.next.target;progress.value=Math.min(m.points,m.next.target);$('tier-next').textContent='mastery';$('tier-count').textContent=`${number(m.points)}/${number(m.next.target)} pts`;progress.setAttribute('aria-label','Premier League mastery progress');}else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
+ }else if(next.premierMastery?.next){const m=next.premierMastery;progress.hidden=false;progress.max=m.next.target;progress.value=Math.min(m.points,m.next.target);$('tier-next').textContent='league points';$('tier-count').textContent=`${number(m.points)}/${number(m.next.target)} pts`;progress.setAttribute('aria-label','Premier League points progress');}else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
 }
 function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create your club or log in to start your career.</p><a class="club-link career-action" href="./?club=1">create your club or log in</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
@@ -390,8 +390,9 @@ function renderRewards(){
  const summary=r=>[r.packs?`${number(r.packs)} player ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' · ');
  const claim=r=>rewardTile(r.id==='welcome'?'welcome':r.id.startsWith('promotion:')?'promotion':r.objective?'objective':'milestone',r.title,summary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`);
  const promotions=waiting.filter(r=>r.id==='welcome'||r.id.startsWith('promotion:'));
- const milestones=waiting.filter(r=>r.id!=='welcome'&&!r.id.startsWith('promotion:'));
- const objectives=(state.objectives||[]).map(o=>o.next?`<article class="objective-card"><div><strong>${e(o.title)}</strong><small>${summary(o.next)}</small></div><strong class="objective-progress">${number(o.value)} / ${number(o.next.target)}</strong><progress value="${Math.min(o.value,o.next.target)}" max="${o.next.target}" aria-label="${e(o.title)} progress"></progress></article>`:`<article class="objective-card"><div><strong>${e(o.title)}</strong><small>all targets completed</small></div><strong class="objective-progress">done</strong></article>`).join('');
+ const activeObjectiveIds=new Set((state.objectives||[]).map(o=>o.rewardId).filter(Boolean));
+ const milestones=waiting.filter(r=>r.id!=='welcome'&&!r.id.startsWith('promotion:')&&!activeObjectiveIds.has(r.id));
+ const objectives=(state.objectives||[]).slice(0,3).map(o=>{const reward=waiting.find(r=>r.id===o.rewardId);return reward?claim(reward):o.next?`<article class="objective-card"><div><strong>${e(o.title)}</strong><small>${summary(o.next)}</small></div><strong class="objective-progress">${number(o.value)} / ${number(o.next.target)}</strong><progress value="${Math.min(o.value,o.next.target)}" max="${o.next.target}" aria-label="${e(o.title)} progress"></progress></article>`:'';}).join('');
  const daily=login&&!login.claimed?summary(login):'claimed today';
  root.innerHTML=`<h2 class="page-heading">Rewards</h2><div id="reward-inbox">
   <section class="reward-section" aria-label="Daily rewards and match earnings">
@@ -401,7 +402,8 @@ function renderRewards(){
   </section>
   ${promotions.length?`<h3 class="page-section-heading">Career rewards</h3><section class="reward-section">${promotions.map(claim).join('')}</section>`:''}
   ${stacks.length?`<h3 class="page-section-heading">Player packs</h3><section class="reward-section">${stacks.map((s,i)=>rewardTile('packs',s.name,`<strong class="reward-value">${number(s.count)}</strong> left · 3 players each`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,`pack-${e(s.key)}`)).join('')}</section>`:''}
-  ${milestones.length||objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section">${milestones.map(claim).join('')}${objectives}</section>`:''}
+  ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section">${objectives}</section>`:''}
+  ${milestones.length?`<details class="reward-section"><summary>Other earned rewards</summary>${milestones.map(claim).join('')}</details>`:''}
  </div>`;
  $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldClaimRevision});
  $('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
