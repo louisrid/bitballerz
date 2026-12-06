@@ -197,7 +197,7 @@ function pitchBackground(ctx) {
 function drawCarrierName(ctx, name, player, radius, canvasWidth) {
   const unit = WORLD.width / canvasWidth;
   const textSize = (canvasWidth < 460 ? 10 : 12) * unit;
-  ctx.font = '680 ' + textSize + 'px system-ui, sans-serif';
+  ctx.font = '700 ' + textSize + 'px Utendo';
   const width = ctx.measureText(name).width + 10 * unit;
   const height = textSize + 5 * unit;
   const gap = 3 * unit;
@@ -235,10 +235,10 @@ function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   const lineGap = 2 * unit;
   const gap = 4 * unit;
   const maxText = WORLD.width - 2 * gap - 2 * padX;
-  ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';
+  ctx.font = '700 ' + nameSize + 'px Utendo';
   const name = fitText(ctx, tag.name, maxText);
   const nameWidth = ctx.measureText(name).width;
-  ctx.font = '650 ' + teamSize + 'px system-ui, sans-serif';
+  ctx.font = '700 ' + teamSize + 'px Utendo';
   const team = fitText(ctx, tag.team, maxText);
   const teamWidth = ctx.measureText(team).width;
   const width = Math.max(nameWidth, teamWidth) + 2 * padX;
@@ -254,9 +254,9 @@ function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '800 ' + nameSize + 'px system-ui, sans-serif';
+  ctx.font = '700 ' + nameSize + 'px Utendo';
   ctx.fillText(name, left + width / 2, top + padY + nameSize / 2);
-  ctx.font = '650 ' + teamSize + 'px system-ui, sans-serif';
+  ctx.font = '700 ' + teamSize + 'px Utendo';
   ctx.fillText(team, left + width / 2, top + padY + nameSize + lineGap + teamSize / 2);
   ctx.restore();
 }
@@ -345,7 +345,7 @@ export class Pitch {
       ctx.stroke();
       if (this.showLabels) {
         const labelSize = (isKeeper ? 0.98 : compact ? 1.48 : 1.35) * markerScale;
-        ctx.font = '850 ' + labelSize + 'px system-ui, sans-serif';
+        ctx.font = '700 ' + labelSize + 'px Utendo';
         ctx.fillStyle = isKeeper && !match.uniformColours ? '#080b09' : ink;
         ctx.fillText(player.role, x, isKeeper ? y - radius * 0.11 : y + 0.06, radius * (isKeeper ? 1.12 : 1.76));
       }

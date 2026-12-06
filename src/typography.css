@@ -1,18 +1,25 @@
 @font-face {
- font-family: 'Barlow Condensed Black';
- src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=118') format('truetype');
- font-weight: 900;
+ font-family: 'Utendo';
+ src: url('../assets/fonts/Utendo-Regular.ttf?v=119') format('truetype');
+ font-weight: 400;
  font-style: normal;
- font-display: swap;
+ font-display: block;
+}
+@font-face {
+ font-family: 'Utendo';
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=119') format('truetype');
+ font-weight: 700;
+ font-style: normal;
+ font-display: block;
 }
 
 /* bitballerz design system V3.0 — tokens.
    Shared by the club app, the gallery and both preview pages.
    V3.0 replaces the conflicting older visual rules; gameplay is untouched. */
 :root {
-  /* The native system sans-serif keeps metrics and weight consistent on each device. */
-  --face-display: 'Barlow Condensed Black', 'HelveticaNeue-CondensedBlack', 'Arial Narrow', system-ui, sans-serif;
-  --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  /* Utendo Regular and Bold are the sole sitewide font faces. */
+  --face-display: 'Utendo';
+  --face: 'Utendo';
 
   /* Typography contract: eight approved semantic roles. All font sizes
      across first-party screens must reference one of these tokens.
@@ -20,46 +27,46 @@
      or score; subheader = section heading or metric; body = primary text;
      subtitle = secondary descriptive text; small = compact labels/actions;
      tiny = dense tables and metadata. Responsive changes use these same roles. */
-  --text-display: 32px;
-  --text-title: 30px;
-  --text-header: 24px;
-  --text-subheader: 20px;
+  --text-display: 30px;
+  --text-title: 28px;
+  --text-header: 23px;
+  --text-subheader: 18px;
   --text-body: 16px;
   --text-subtitle: 14px;
   --text-small: 13px;
   --text-tiny: 12px;
 
   --weight-thin: 400;
-  --weight-numeral: 800;
-  --weight-tiny: 600;
-  --weight-small: 650;
+  --weight-numeral: 700;
+  --weight-tiny: 700;
+  --weight-small: 700;
   --weight-text: 700;
-  --weight-bold: 800;
-  --weight-heavy: 900;
-  --weight-wordmark: 900;
+  --weight-bold: 700;
+  --weight-heavy: 700;
+  --weight-wordmark: 700;
 
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
   --surface: #000;
-  --edge: #303030;
-  --edge-strong: #5a5a5a;
-  --hairline: #242424;
+  --edge: #e6e6e6;
+  --edge-strong: #fff;
+  --hairline: #383838;
   --motion-feedback: 160ms;
-  --divider: #242424;
-  --accent: #00c8ff;
+  --divider: #383838;
+  --accent: #00b5f5;
   /* the logo swoosh: light blue into saturated blue */
-  --accent-light: #00e0ff;
+  --accent-light: #00c9f8;
   --accent-blue: #0067ff;
   --accent-mid: #007bff;
   --accent-deep: #001e30;
   --accent-soft: #000;
-  --accent-button: #00c8ff;
-  --accent-button-hover: #00e0ff;
-  --gold: #fff000;
-  --gold-mid: #fff000;
-  --gold-deep: #fff000;
-  --gold-fill: #fff000;
-  --diamond: #00e5ff;
+  --accent-button: #00b5f5;
+  --accent-button-hover: #00c9f8;
+  --gold: #39ff68;
+  --gold-mid: #008530;
+  --gold-deep: #008530;
+  --gold-fill: #008530;
+  --diamond: #00cef8;
   --muted: #fff;
 
   /* Rarity carries on the OVR only, never on names, kits or general text.
@@ -67,16 +74,16 @@
      defined and reserved until the fifth tier is calibrated. */
   --tier-base: #fff;
   --tier-uncommon: #22c55e;
-  --tier-rare: #fff000;
+  --tier-rare: #fff45c;
   --tier-super: #ef4444;
-  --tier-diamond: #00e5ff;
+  --tier-diamond: #00cef8;
 
   /* Finish. */
-  --radius-s: 7px;
-  --radius-m: 9px;
-  --radius-l: 12px;
-  --edge-width: 0.5px;
-  --edge-width-strong: 0.75px;
+  --radius-s: 10px;
+  --radius-m: 13px;
+  --radius-l: 16px;
+  --edge-width: 1.5px;
+  --edge-width-strong: 2px;
   --lift: none;
 
   --ink: #fff;
@@ -150,4 +157,13 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 .text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
 
 /* V118: subtle dark-grey separators, stronger interactive edges. */
-:root{--line:var(--hairline);}
+:root{--line:var(--hairline);--separator-width:1px;--gem:var(--gold);--gem-button:var(--gold-fill);}
+
+/* V119: bold-first typography and independent card/divider styles. */
+:root{font-synthesis:none;}
+:where(body,button,input,textarea,select,option,dialog,pre,code,kbd,samp,output){font-family:var(--face);font-style:normal;}
+:where(h1,h2,h3,h4,h5,h6,b,strong,button,label,summary,small){font-weight:700;}
+:where(.text-thin,.text-subtitle){font-weight:400;}
+:where(input,textarea){font-size:var(--text-body);}
+input::placeholder,textarea::placeholder{font-weight:400;}
+:is(h1,h2,h3,.wordmark,.gallery-brand,.text-display,.text-title,.text-header,.text-subheader){letter-spacing:-.025em;line-height:1.12;}

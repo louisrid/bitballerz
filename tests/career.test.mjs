@@ -85,7 +85,7 @@ test('exhausted reward packs credit gold once, and exhausted paid packs do not c
  const state=newCareer(account,catalogue,start+1);
  state.gold=300;
  state.ownedIds=[...index.keys()];
- assert.throws(()=>applyCommand(state,account,catalogue,{action:'open-pack'},start+1),/No gold spent/);
+ assert.throws(()=>applyCommand(state,account,catalogue,{action:'open-pack'},start+1),/No gems spent/);
  assert.equal(state.gold,300);
  applyCommand(state,account,catalogue,{action:'claim-reward',rewardId:'welcome'},start+1);
  const receipt=applyCommand(state,account,catalogue,{action:'open-pack'},start+1);

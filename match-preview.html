@@ -22,7 +22,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
   box.querySelector('p').textContent=message;box.hidden=false;
  }
  function hide(){epoch++;clearTimeout(timer);root.dataset.launch='pending';const box=document.getElementById('launch-error');if(box)box.hidden=true;timer=setTimeout(()=>fail(),45000);}
- function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}));}
+ function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;Promise.all([document.fonts.load('400 16px Utendo'),document.fonts.load('700 16px Utendo')]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}))).catch(()=>fail('Unable to load the game font. Try again.'));}
  window.bbLaunch={hide,reveal,fail};hide();
  window.addEventListener('pagehide',()=>{root.dataset.launch='pending';epoch++;clearTimeout(timer);});
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
@@ -36,11 +36,12 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Exhibition</title>
-    <link rel="stylesheet" href="./src/viewport.css?v=118" />
-    <link rel="preload" href="./assets/fonts/BarlowCondensed-Black.ttf?v=118" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=118" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=118" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=118" />
+    <link rel="stylesheet" href="./src/viewport.css?v=119" />
+    <link rel="preload" href="./assets/fonts/Utendo-Regular.ttf?v=119" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=119" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=119" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=119" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=119" />
   </head>
   <body class="career-app exhibition-app">
     <main class="phone phone-frame">
@@ -109,6 +110,6 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/match-preview.mjs?v=118"></script>
+    <script type="module" src="./src/match-preview.mjs?v=119"></script>
   </body>
 </html>

@@ -162,7 +162,7 @@ function update() {
   else if (match.restart) {
     const last = match.events.at(-1);
     overlay = RESTART_LABELS[match.restart.type] +
-      (kickoffPause === 'afterGoal' ? ' · ' + teams[match.restart.team].club.name : last?.kind === 'offside' ? ' · Offside' : '');
+      (kickoffPause === 'afterGoal' ? ' • ' + teams[match.restart.team].club.name : last?.kind === 'offside' ? ' • Offside' : '');
   }
   byId('pitch-message').hidden = !overlay || Boolean(alert);
   value('pitch-message', overlay);
@@ -185,12 +185,12 @@ function update() {
     value('fixture-number', fixture.number + '/' + SCHEDULE.slotsPerDay);
     value('next-kickoff', formatTime(fixture.remainingSeconds));
     value('previous-result', previousFixture.finished
-      ? 'Previous match · Mersey ' + previousFixture.stats.teams[0].goals + '–' +
+      ? 'Previous match • Mersey ' + previousFixture.stats.teams[0].goals + '–' +
         previousFixture.stats.teams[1].goals + ' Madrid'
       : 'Loading previous result…');
   }
   for (const [i, team] of teams.entries()) {
-    value(i === 0 ? 'home-shape' : 'away-shape', team.formation + ' · ' + team.mentality);
+    value(i === 0 ? 'home-shape' : 'away-shape', team.formation + ' • ' + team.mentality);
   }
   tuningPanel.sync(manualMatch.profile, baseline, manualMatch.finished, simulating, storageAvailable, pitch.markerSize, scheduled);
 }
@@ -208,7 +208,7 @@ function showMatchEvents(start) {
   for (let index = start; index < match.events.length; index++) {
     const event = match.events[index];
     if (event.kind === 'goal') {
-      const label = event.ownGoal ? 'Own goal · ' + match.teams[event.team].club.name : 'Goal · ' + playerName(event.player);
+      const label = event.ownGoal ? 'Own goal • ' + match.teams[event.team].club.name : 'Goal • ' + playerName(event.player);
       goalPresentation = { scene: celebrationScene(match, previous, event), elapsed: 0, label };
       matchAlert = null;
       previous = null;
@@ -230,7 +230,7 @@ function showMatchEvents(start) {
     if (label) {
       if (matchAlert?.shot && event.kind !== 'save') continue;
       matchAlert = {
-        text: label + ' · ' + playerName(event.player),
+        text: label + ' • ' + playerName(event.player),
         remaining: watchAlertSeconds(event.kind),
         shot: event.kind === 'shot',
       };

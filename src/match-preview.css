@@ -150,3 +150,7 @@ button:disabled{opacity:1;border-style:dashed;}
 /* V118: exhibition panels and controls share the same subtle separators. */
 .item,.cards div,.match-stats div{border:var(--edge-width) solid var(--hairline);}
 .select,.shortcuts button,.club-link{border:var(--edge-width-strong) solid var(--edge-strong);}
+
+/* V119: match cards share the white outline and two-weight typography. */
+.item,.cards div,.match-stats div,.select,.shortcuts button,.club-link{border:var(--edge-width) solid var(--edge);border-radius:var(--radius-m);padding:8px;}
+.metric strong,.score b,.cards strong,.match-stats strong,.shortcuts button,.preview-sub,.dim{font-weight:700;}

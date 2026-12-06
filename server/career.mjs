@@ -312,7 +312,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  if(body.action==='claim-gold'){
   // Otherwise repeated claims while an old backlog is being settled turn one
   // offline bank into many banks. Wait for the authoritative ledger to catch up.
-  if(now>=PROGRESSION_START_MS&&pendingMatches(state,now)>0)throw err(409,'Finish settling missed matches before collecting match gold.');
+  if(now>=PROGRESSION_START_MS&&pendingMatches(state,now)>0)throw err(409,'Finish settling missed matches before collecting match gems.');
   return claimMatchGold(state,body.expectedRevision);
  }
  if(body.action==='claim-supply')return claimSupply(state,now,DIVISIONS.indexOf(careerDivision(state)),body.expectedRevision);
@@ -351,7 +351,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   if(current.manualRefresh===false)throw err(409,'The shop refreshes free every two hours.');
   if(body.shopSlot!==current.slot)throw err(409,'Store changed.');
   if(body.expectedPrice!==SHOP_REFRESH_PRICE)throw err(409,'Store price changed.');
-  if(state.gold<SHOP_REFRESH_PRICE)throw err(409,'Not enough gold.');
+  if(state.gold<SHOP_REFRESH_PRICE)throw err(409,'Not enough gems.');
   const day=Math.floor(now/UTC_DAY_MS),count=state.shopRotation?.day===day?state.shopRotation.count+1:1;
   state.gold-=SHOP_REFRESH_PRICE;state.shopRotation={day,count};
   return {type:'shop-refresh',spent:SHOP_REFRESH_PRICE,slot:shopFor(catalogue,now,state).slot};
@@ -361,17 +361,17 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   const shop=shopFor(catalogue,now,state);if(body.shopSlot!==shop.slot)throw err(409,'The shop refreshed. Check the new selection.');
   const offer=shop.players.find(p=>p.id===body.playerId);if(!offer)throw err(400,'Player is not in the current shop.');
   if(body.expectedPrice!==undefined&&body.expectedPrice!==offer.price)throw err(409,'Shop price changed.');
-  if(state.ownedIds.includes(offer.id))throw err(409,'You already own this player.');if(state.gold<offer.price)throw err(409,'Not enough gold.');
+  if(state.ownedIds.includes(offer.id))throw err(409,'You already own this player.');if(state.gold<offer.price)throw err(409,'Not enough gems.');
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
   const offer=packOffer(state,division,typeof body.packKey==='string'?body.packKey:null,body.paid===true,now>=FINAL_RULES_START_MS,now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,now>=ECONOMY_V9_START_MS,now>=ECONOMY_V10_START_MS);
   const focus=validatePackSelection(offer,body);
-  if(state.gold<offer.price)throw err(409,'Not enough gold.');
+  if(state.gold<offer.price)throw err(409,'Not enough gems.');
   const owned=inventory(state,index);
   const roles=offer.key==='welcome'?ROLES:rolesFor(state.formation??DEFAULT_FORMATION);
   const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},packPlayerPool(catalogue,offer,now>=PROGRESSION_START_MS),owned,roles,rng);
-  if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
+  if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gems spent.');
   if(offer.free){
    state.freePacks--;const earnedIndex=state.freePackTypes.indexOf(offer.key);state.freePackTypes.splice(Math.max(0,earnedIndex),1);
    if(offer.key==='welcome')state.welcomePacksRemaining=Math.max(0,state.welcomePacksRemaining-1);

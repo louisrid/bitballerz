@@ -27,7 +27,7 @@ const career = createCareerHandler({
 const mime = {
   '.html':'text/html;charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',
   '.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json',
-  '.woff2':'font/woff2','.txt':'text/plain','.json':'application/json'
+  '.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain','.json':'application/json'
 };
 const certPath = process.env.BITBALLERZ_TEST_TLS_CERT;
 const keyPath = process.env.BITBALLERZ_TEST_TLS_KEY;

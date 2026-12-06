@@ -22,7 +22,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
   box.querySelector('p').textContent=message;box.hidden=false;
  }
  function hide(){epoch++;clearTimeout(timer);root.dataset.launch='pending';const box=document.getElementById('launch-error');if(box)box.hidden=true;timer=setTimeout(()=>fail(),45000);}
- function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}));}
+ function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;Promise.all([document.fonts.load('400 16px Utendo'),document.fonts.load('700 16px Utendo')]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}))).catch(()=>fail('Unable to load the game font. Try again.'));}
  window.bbLaunch={hide,reveal,fail};hide();
  window.addEventListener('pagehide',()=>{root.dataset.launch='pending';epoch++;clearTimeout(timer);});
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
@@ -39,15 +39,16 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="118" />
-    <link rel="manifest" href="./manifest.webmanifest?v=118" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=118" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=118" />
-    <link rel="stylesheet" href="./src/viewport.css?v=118" />
-    <link rel="preload" href="./assets/fonts/BarlowCondensed-Black.ttf?v=118" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=118" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=118" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=118" />
+    <meta name="bitballerz-version" content="119" />
+    <link rel="manifest" href="./manifest.webmanifest?v=119" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=119" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=119" />
+    <link rel="stylesheet" href="./src/viewport.css?v=119" />
+    <link rel="preload" href="./assets/fonts/Utendo-Regular.ttf?v=119" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=119" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=119" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=119" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=119" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -82,18 +83,18 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=118" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=119" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path class="money-bag-shape" d="M9 2h6l-1.5 4h-3L9 2ZM9.4 7h5.2C18.5 9.8 21 13.7 21 17.2 21 20.5 18.3 22 12 22S3 20.5 3 17.2C3 13.7 5.5 9.8 9.4 7Z"/><path class="money-bag-dollar" d="M12 10v10m3-8h-4.3a1.7 1.7 0 0 0 0 3.4h2.6a1.7 1.7 0 0 1 0 3.4H9"/>
+              <path class="gem-face" d="M6 3h12l5 7-11 12L1 10 6 3Z"/><path class="gem-facets" d="M1.8 10h20.4M6 3l3 7 3 12 3-12 3-7M9 10l3-7 3 7"/>
             </svg>
             <strong id="gold-amount">...</strong>
-            <span class="visually-hidden">gold</span>
+            <span class="visually-hidden">gems</span>
           </span>
           <span class="currency currency-diamond" id="diamond-cell" hidden>
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path class="gem-face" d="M6 4h12l4 5-10 11L2 9Z" />
+              <path class="diamond-face" d="M6 4h12l4 5-10 11L2 9Z" />
             </svg>
             <strong id="diamond-amount">0</strong>
             <span class="visually-hidden">diamonds</span>
@@ -180,9 +181,9 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
             <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9.5 12 12l4-2.5M12 12v5" /><circle cx="8" cy="8.5" r="1.1" /><circle cx="16" cy="8.5" r="1.1" /></svg></span>
             <span>squad</span><small id="xi-rating">starting xi</small>
           </button>
-          <button id="claim-gold" type="button" class="action claim" aria-label="Claim match gold" disabled>
-            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="money-bag-shape" d="M9 2h6l-1.5 4h-3L9 2ZM9.4 7h5.2C18.5 9.8 21 13.7 21 17.2 21 20.5 18.3 22 12 22S3 20.5 3 17.2C3 13.7 5.5 9.8 9.4 7Z"/><path class="money-bag-dollar" d="M12 10v10m3-8h-4.3a1.7 1.7 0 0 0 0 3.4h2.6a1.7 1.7 0 0 1 0 3.4H9"/></svg></span>
-            <strong id="pending-gold">0</strong><small id="claim-status">claim gold</small>
+          <button id="claim-gold" type="button" class="action claim" aria-label="Claim match gems" disabled>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="gem-face" d="M6 3h12l5 7-11 12L1 10 6 3Z"/><path class="gem-facets" d="M1.8 10h20.4M6 3l3 7 3 12 3-12 3-7M9 10l3-7 3 7"/></svg></span>
+            <strong id="pending-gold">0</strong><small id="claim-status">claim gems</small>
           </button>
         </nav>
 
@@ -239,7 +240,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
             <div><strong id="away-drawn">0</strong><span>draws</span></div>
             <div class="away-loss"><strong id="away-lost">0</strong><span>losses</span></div>
             <div><strong id="away-goals">0</strong><span>goals</span></div>
-            <div class="away-gold"><strong id="away-gold">0</strong><span>gold earned</span></div>
+            <div class="away-gold"><strong id="away-gold">0</strong><span>gems earned</span></div>
           </div>
           <button type="button" class="career-action wide">continue</button>
         </div>
@@ -293,6 +294,6 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=118"></script>
+    <script type="module" src="./src/career-preview.mjs?v=119"></script>
   </body>
 </html>
