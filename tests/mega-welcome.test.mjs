@@ -74,9 +74,9 @@ test('availability uses all three fixed pools, rejects duplicate IDs and never c
 
 test('pack-specific player card markup retains rating, kit number, name and position without rarity caption',()=>{
  const html=packPlayerTile({name:'Example Long-Surname',position:'CB',ovr:78,number:4,rarity:'Rare'},'#ffffff','#000000');
- assert(html.indexOf('class="player-rating"')<html.indexOf('class="player-kit'));
  assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));
- assert(html.indexOf('class="player-name"')<html.indexOf('class="tile-role"'));
+ assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));
+ assert(html.indexOf('class="player-rating"')<html.indexOf('class="tile-role"'));assert(html.includes('<strong class="tile-role">'));
  assert.match(html,/>78</);assert.match(html,/>Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
  assert(packPlayerTile({name:'Unsafe <name>',position:'GK',ovr:70},'#ffffff','#000000').includes('&lt;name&gt;'));
 });
@@ -85,4 +85,11 @@ test('fourth Louis reset grants only the current one-pack welcome career and exa
  const s=JSON.parse(sql.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
  const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
  assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('a4667153-ff82-43fa-9333-af862f8e5949'));
+});
+
+test('fifth Louis reset preserves the current welcome composition and forty thousand gems',()=>{
+ const sql=readFileSync(new URL('../netlify/database/migrations/20261206233500_louis_slim_pack_reset.sql',import.meta.url),'utf8');
+ const s=JSON.parse(sql.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
+ const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
+ assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('594c26f1-1792-4ade-9b04-6d738b6bd686'));
 });
