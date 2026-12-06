@@ -105,7 +105,7 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=126'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=127'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -184,13 +184,13 @@ test('v123 away summary uses a separate foreground-activity clock with a 15-minu
  assert(!js.includes('checkpoint.at-before.at>=60000'));
 });
 
-test('v124 wallet has one neutral frame, green icon and white value',()=>{
+test('v127 symbol-only header and filled green gem counter',()=>{
  const css=read('src/career-preview.css'),html=read('career-preview.html'),tokens=read('src/typography.css');
  assert(tokens.includes('--divider: #787878;'));
- assert(html.includes('class="wallet-copy"><strong id="gold-amount"'));
- assert(css.includes('.career-app .currency-cluster .wallet-copy strong{\n color:#fff;'));
+ assert(html.includes('<strong id="gold-amount">'));assert(!html.includes('class="wallet-copy"'));
+ assert(css.includes('.career-app .currency-cluster .currency strong{\n color:#fff;'));
  assert(css.includes('.career-app .currency-cluster .currency[hidden]{display:none;}'));
- assert(css.includes('.career-app .currency-cluster .gem-face{fill:var(--gem);}'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#fff;}'));assert(!html.includes('<span class="wordmark">bitballerz.</span>'));assert.equal((html.match(/class="gem-sparkle"/g)||[]).length,2);assert(read('src/career-preview.mjs').includes('class="gem-sparkle"'));
  assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*var\(--(?:gold(?:-[\w-]+)?|gem(?:-[\w-]+)?|reward-tone|tier-uncommon)\)/.test(css));
 });
 

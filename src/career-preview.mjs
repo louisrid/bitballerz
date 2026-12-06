@@ -16,7 +16,7 @@ const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFra
 const homeNumber=n=>n>=1000000?compactNumber.format(n):number(n);
 const levelOf=s=>s?.level?.level??managerLevel(s?.stats).level;
 /* One gem treatment everywhere: the header's gem and a tabular number. */
-const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class="gem-face" d="M6 3h12l5 7-11 12L1 10 6 3Z"/><path class="gem-facets" d="M1.8 10h20.4M6 3l3 7 3 12 3-12 3-7M9 10l3-7 3 7"/></svg>';
+const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class="gem-face" d="M9.5 3 18 12 9.5 21 1 12Z"/><path class="gem-sparkle" d="M19.5 1 20.6 4.4 24 5.5 20.6 6.6 19.5 10 18.4 6.6 15 5.5 18.4 4.4Z"/></svg>';
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gems</span></span>`;
 const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
 let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
