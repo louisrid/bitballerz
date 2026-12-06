@@ -204,6 +204,7 @@ def career_flow(page, url, suffix):
     assert page.locator('#claim-daily, #claim-supply, #open-free-pack, [data-claim]').count() == 0
     page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
+    expect(page.locator('[data-shop-disclosure="rewards"]')).to_have_count(0)
     expect(page.locator('#claim-supply')).to_be_visible()
     expect(page.locator('#active-objectives article')).to_have_count(3)
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
@@ -211,6 +212,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('#reward-inbox .reward-tile').first).to_have_css('background-color', 'rgb(255, 255, 255)')
     expect(page.locator('#claim-daily')).to_have_css('background-color', 'rgb(0, 0, 0)')
     expect(page.locator('#claim-daily')).to_have_css('border-top-width', '0px')
+    expect(page.locator('#claim-daily')).to_have_css('color', 'rgb(255, 255, 255)')
     supply_width = page.locator('#claim-supply').bounding_box()['width']
     page.locator('#claim-daily').click()
     expect(page.locator('#claim-daily')).to_have_count(0)
@@ -251,9 +253,9 @@ def career_flow(page, url, suffix):
     page.locator('#manage-action').click()
     page.locator('#auto-lineup').click()
     assert page.locator('#collection-link, .squad-tools, .last-match').count() == 0
-    # Manage game is one screen: no vertical scrolling on phone-sized and larger screens.
-    if page.viewport_size['height'] >= 700:
-        assert page.evaluate("(() => { const p = document.querySelector('.phone'); return p.scrollHeight <= p.clientHeight + 1 })()")
+    # All club players are available inline beneath the pitch.
+    expect(page.locator('.club-roster .club-player')).to_have_count(len(career_api(page, url)['inventory']))
+    expect(page.locator('.team-sheet .player-name').first).to_have_css('color', 'rgb(255, 255, 255)')
     # One team sheet: tap a starter, then tap a substitute to bring them on.
     starters = page.locator('.team-sheet .formation-player')
     expect(starters).to_have_count(11)
@@ -261,7 +263,7 @@ def career_flow(page, url, suffix):
     expect(starters.first).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#sheet-bar')).to_contain_text('choose replacement')
     before_xi = career_api(page, url)['lineup']
-    page.locator('.bench-strip .formation-player:not(.sheet-dim)').first.click()
+    page.locator('.club-roster [data-bench]:not(.sheet-dim)').first.click()
     expect(page.locator('#manage-status')).to_have_text('saved')
     assert career_api(page, url)['lineup'] != before_xi
     assert page.locator('select#bench-slot, #bench-search').count() == 0
@@ -276,6 +278,8 @@ def career_flow(page, url, suffix):
     formation_name = formation_button.get_attribute('data-formation')
     formation_button.click()
     expect(page.locator('[data-formation="'+formation_name+'"]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('.team-sheet')).to_have_attribute('data-formation-shape', formation_name)
+    expect(page.locator('.team-sheet .formation-player')).to_have_count(11)
     expect(page.locator('#manage-status')).to_have_text('saved')
     assert career_api(page, url)['formation'] == formation_name
     page.locator('#auto-lineup').click()

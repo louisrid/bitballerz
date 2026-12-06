@@ -10,7 +10,8 @@ export function shopClaimGroups(state){
  const daily=state.dailyLogin&&!state.dailyLogin.claimed?[{kind:'daily',reward:state.dailyLogin}]:[];
  const current=[...welcome,...daily,...promotions];
  const legacy=pending.filter(r=>!ids.has(r.id)&&r.id!=='welcome'&&!r.id.startsWith('promotion:')).map(wrap);
- return {objectives,activeRewards,ready:current.slice(0,3),more:[...current.slice(3),...legacy]};
+ const queue=[...current,...legacy];
+ return {objectives,activeRewards,ready:queue.slice(0,3),more:queue.slice(3)};
 }
 export function shopFreePacks(state){
  const stacks=state.freePackStacks??(state.freePacks>0&&state.pack?[{key:state.pack.key,name:state.pack.name,count:state.freePacks,available:state.pack.odds?.available!==false}]:[]);

@@ -8,7 +8,7 @@ function shapeRows(positions){
 }
 export const FORMATIONS_ON_PITCH=Object.freeze({
  ...Object.fromEntries(Object.entries(FORMATIONS).map(([name,positions])=>[name,shapeRows(positions)])),
- '4-3-3': [[9],[10,8],[7,5,6],[4,3,2,1],[0]],
+ '4-3-3': [[10,9,8],[7,6,5],[4,3,2,1],[0]],
  '4-2-3-1': [[9],[10,7,8],[6,5],[4,3,2,1],[0]],
  '4-4-2': [[7,9],[10,6,5,8],[4,3,2,1],[0]]
 });

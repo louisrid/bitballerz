@@ -73,7 +73,7 @@ test('home standings does not repeat the promotion strip and guide uses current 
 test('store and claim use concise labels, preserve all offers behind disclosures, and keep a single objective section',()=>{
  const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
  assert(js.includes('>Claim</button>'));assert(js.includes('id="active-objectives"'));assert(js.includes('id="market-section"'));
- assert(js.includes('data-shop-disclosure="rewards"'));assert(js.includes('data-shop-disclosure="packs"'));
+ assert(!js.includes('data-shop-disclosure="rewards"'));assert(js.includes('data-shop-disclosure="packs"'));
  assert(js.includes("shopClaimGroups(state)"));assert(js.includes("shopFreePacks(state)"));
  const nav=html.slice(html.indexOf('<nav class="dock"'));
  assert(nav.indexOf('data-tab="home"')<nav.indexOf('data-tab="shop"'));assert(nav.indexOf('data-tab="shop"')<nav.indexOf('data-tab="account"'));
@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=145'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=146'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -399,5 +399,17 @@ test('v145 shop cards use stable inverted surfaces and in-place command locking'
  assert(js.includes('function replaceShopMarkup(markup)'));
  assert(js.includes('button.focus({preventScroll:true})'));
  assert(js.includes('anchor.tile.getBoundingClientRect().top-anchor.a.rect.top'));
- assert(js.includes('button.disabled=locked||button.hasAttribute'));
+ assert(js.includes("const disabled=locked||button.hasAttribute"));
+});
+
+test('v146 confirmed reward transition and full club roster',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
+ assert(js.includes('beginRewardTransition(body,data);accept(data,claimOrigin)'));
+ assert(js.includes('if(rewardTransition){syncShopControls();return;}'));
+ assert(js.includes('reconcileShopChildren(root,template.content)'));
+ assert(!js.includes('data-shop-disclosure="rewards"'));
+ assert(js.includes('aria-label="All club players"'));
+ assert(js.includes('data-roster-starter'));
+ assert(css.includes('color:#fff!important;opacity:1!important'));
+ assert(css.includes('width:34px;max-width:34px;'));
 });

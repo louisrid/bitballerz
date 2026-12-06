@@ -1,9 +1,9 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,packRevealTiming} from './league-overview.mjs';
-import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=113';
+import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=146';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
-import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
+import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs?v=146';
 import {managerLevel,matchXp} from './manager-elo.mjs';
 import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=113';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
@@ -142,7 +142,7 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  else if(!pendingCommand&&noticePersistent)inform('');
  nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+15000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
- if(next.receipt?.type==='reward'&&next.receipt.rewardId==='welcome'&&page==='rewards')changePage('shop');
+ if(next.receipt?.type==='reward'&&next.receipt.rewardId==='welcome'&&page==='rewards'&&!rewardTransition)changePage('shop');
  else if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
  if(!next.pendingMatches)window.bbLaunch?.reveal();
@@ -151,12 +151,12 @@ async function call(body){if(busy)return false;const claimOrigin=gemClaimOrigin(
   const res=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:abort.signal,body:JSON.stringify(body)});
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();window.bbLaunch?.reveal();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
-  if(body.action!=='sync')clearCommand();accept(data,claimOrigin);return true;
+  if(body.action!=='sync')clearCommand();beginRewardTransition(body,data);accept(data,claimOrigin);return true;
  }catch(error){if(body.auto===true)manageMessage='could not save best xi • try again';setError(error.status?error.message:'Connection lost. Try again.');if(document.documentElement.dataset.launch!=='ready'&&error.status!==401)window.bbLaunch?.fail(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})})}
-function command(action,payload={}){if(!state||(state.pendingMatches&&action!=='claim-supply'&&(action!=='claim-gold'||state.supply)))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
+function command(action,payload={}){if(page==='rewards'&&rewardTransition)return;if(!state||(state.pendingMatches&&action!=='claim-supply'&&(action!=='claim-gold'||state.supply)))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
 let seenPromotion=null;
 /* ---------- first-run guidance ----------
    One next step at a time, worked out from the real career state: claim the
@@ -258,6 +258,7 @@ function changePage(next){
   pageScrollPositions.set(previous,oldY);
   rememberShopDisclosures();if(previous==='club-profile'){clubProfileRequest++;clubProfileLoading=false;}
  }
+ if(previous==='rewards'&&next!=='rewards')cancelRewardTransition();
  page=next;
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
@@ -390,12 +391,40 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
 }
 // Store and Claim share the same reward artwork and atomic commands.
 // Buying requires two taps; claiming uses the existing atomic commands.
-let shopSignature='',rewardSignature='';
+let shopSignature='',rewardSignature='',rewardTransition=null;
+const rewardTiles='.reward-tile,.store-pack,.objective-card,.market-player';
+const reducedRewardMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function cancelRewardTransition(){
+ const run=rewardTransition;if(!run)return;rewardTransition=null;clearTimeout(run.timer);run.animation?.cancel();
+}
+// Start only after the server confirms the claim. Keep the old row in place while gems travel.
+function beginRewardTransition(body,next){
+ if(page!=='rewards'||rewardTransition||reducedRewardMotion())return;
+ const receipt=next.receipt;
+ const button=body.action==='claim-reward'&&receipt?.type==='reward'&&receipt.rewardId===body.rewardId
+  ?Array.from(root.querySelectorAll('[data-claim]')).find(b=>b.dataset.claim===body.rewardId)
+  :body.action==='claim-daily'&&receipt?.type==='daily-login'?$('claim-daily')
+  :body.action==='claim-supply'&&receipt?.type==='supply'?$('claim-supply'):null;
+ const tile=button?.closest(rewardTiles);if(!tile||typeof tile.animate!=='function')return;
+ const key=shopTileKey(tile),welcome=body.action==='claim-reward'&&body.rewardId==='welcome';
+ const run={key,animation:tile.animate([{opacity:1},{opacity:1,offset:.24},{opacity:0}],{duration:950,easing:'ease-in-out',fill:'forwards'}),timer:null};
+ rewardTransition=run;
+ run.timer=setTimeout(()=>{
+  if(rewardTransition!==run)return;
+  rewardTransition=null;
+  if(page!=='rewards'){run.animation.cancel();return;}
+  if(welcome){changePage('shop');run.animation.cancel();return;}
+  rewardSignature='';renderRewards();
+  const nextTile=Array.from(root.querySelectorAll(rewardTiles)).find(t=>shopTileKey(t)===key);
+  run.animation.cancel();
+  if(nextTile)nextTile.animate([{opacity:0},{opacity:1}],{duration:360,easing:'ease-out'});
+ },980);
+}
 const shopActions='[data-claim],[data-free-pack],[data-pack],[data-buy],#claim-daily,#claim-supply,#refresh-store';
 function syncShopControls(){
- const locked=!canChange();
+ const locked=!canChange()||Boolean(rewardTransition);
  root.querySelectorAll(shopActions).forEach(button=>{
-  if(button.id!=='claim-supply')button.disabled=locked||button.hasAttribute('data-unavailable');
+  if(button.id!=='claim-supply'){const disabled=locked||button.hasAttribute('data-unavailable');if(button.disabled!==disabled)button.disabled=disabled;}
  });
  updateSupplyCountdown();
 }
@@ -405,13 +434,52 @@ function shopTileKey(tile){
   button?(button.id==='claim-daily'||button.id==='claim-supply'?button.id:
    ['claim','freePack','pack','buy'].map(key=>button.dataset[key]===undefined?'':key+':'+button.dataset[key]).find(Boolean)||button.id):'';
 }
+const shopMarkupKeys=new WeakMap();
+function shopNodeKey(node){
+ if(node.matches(rewardTiles))return 'tile:'+shopTileKey(node);
+ if(node.id)return 'id:'+node.id;
+ if(node.dataset.shopDisclosure)return 'disclosure:'+node.dataset.shopDisclosure;
+ return node.tagName+':'+(node.getAttribute('aria-label')||node.className||'');
+}
+function shopTileMarkup(tile){
+ const copy=tile.cloneNode(true);
+ copy.querySelectorAll('button').forEach(b=>b.removeAttribute('disabled'));
+ return copy.outerHTML;
+}
+function markShopTiles(node){
+ if(node.matches?.(rewardTiles))shopMarkupKeys.set(node,shopTileMarkup(node));
+ node.querySelectorAll?.(rewardTiles).forEach(tile=>shopMarkupKeys.set(tile,shopTileMarkup(tile)));
+}
+function reconcileShopChildren(parent,desired){
+ const remaining=Array.from(parent.children);
+ let cursor=parent.firstElementChild;
+ for(const target of Array.from(desired.children)){
+  const key=shopNodeKey(target),index=remaining.findIndex(n=>n.tagName===target.tagName&&shopNodeKey(n)===key);
+  let node=index<0?null:remaining.splice(index,1)[0];
+  if(!node){node=target;markShopTiles(node);}
+  else if(target.matches(rewardTiles)){
+   const signature=shopTileMarkup(target);
+   if(shopMarkupKeys.get(node)!==signature){const old=node;node=target;markShopTiles(node);if(cursor===old)cursor=old.nextElementSibling;old.remove();}
+  }else if(target.querySelector(rewardTiles)||target.id==='reward-inbox'||target.id==='shop-store'||target.id==='shop-packs'||target.matches('details,.disclosure-rows')){
+   for(const attr of Array.from(node.attributes))if(attr.name!=='open'&&!target.hasAttribute(attr.name))node.removeAttribute(attr.name);
+   for(const attr of Array.from(target.attributes))if(attr.name!=='open'&&node.getAttribute(attr.name)!==attr.value)node.setAttribute(attr.name,attr.value);
+   reconcileShopChildren(node,target);
+  }else if(node.outerHTML!==target.outerHTML&&node.id!=='store-countdown'){
+   const old=node;node=target;if(cursor===old)cursor=old.nextElementSibling;old.remove();
+  }
+  if(node!==cursor)parent.insertBefore(node,cursor);
+  cursor=node.nextElementSibling;
+ }
+ for(const node of remaining)node.remove();
+}
 function replaceShopMarkup(markup){
  const scroller=document.querySelector('.phone'),oldY=scroller.scrollTop,top=scroller.getBoundingClientRect().top;
- const tiles='.reward-tile,.store-pack,.objective-card,.market-player';
+ const tiles=rewardTiles;
  const anchors=Array.from(root.querySelectorAll(tiles)).map(tile=>({key:shopTileKey(tile),rect:tile.getBoundingClientRect()})).filter(x=>x.key&&x.rect.bottom>top&&x.rect.top<top+scroller.clientHeight);
  const focused=document.activeElement,focusedTile=focused?.closest(tiles);
  const focusKey=focusedTile&&root.contains(focusedTile)?shopTileKey(focusedTile):'';
- root.innerHTML=markup;
+ const template=document.createElement('template');template.innerHTML=markup;
+ reconcileShopChildren(root,template.content);
  const next=Array.from(root.querySelectorAll(tiles));
  const anchor=anchors.map(a=>({a,tile:next.find(t=>shopTileKey(t)===a.key&&t.getClientRects().length)})).find(x=>x.tile);
  let y=oldY;
@@ -420,7 +488,7 @@ function replaceShopMarkup(markup){
  if(focusKey){const button=next.find(t=>shopTileKey(t)===focusKey)?.querySelector(shopActions);if(button&&!button.disabled)button.focus({preventScroll:true});}
 }
 
-const shopDisclosures={market:true,packs:false,rewards:false};
+const shopDisclosures={market:true,packs:false};
 const opened=key=>shopDisclosures[key]?' open':'';
 function rememberShopDisclosures(){
  for(const panel of root.querySelectorAll('details[data-shop-disclosure]')){
@@ -482,10 +550,11 @@ function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
 }
 function supplyCountdown(s){const m=Math.max(0,Math.ceil((s.nextAt-serverTime())/60000));return `${Math.floor(m/60)}h ${m%60}m`;}
-function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||!canChange();if(node.textContent!==label)node.textContent=label;b.toggleAttribute('data-unavailable',!ready);if(b.disabled!==disabled)b.disabled=disabled;}
+function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||!canChange()||Boolean(rewardTransition);if(rewardTransition){if(!b.disabled)b.disabled=true;return;}if(node.textContent!==label)node.textContent=label;b.toggleAttribute('data-unavailable',!ready);if(b.disabled!==disabled)b.disabled=disabled;}
 function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
 function rewardSummary(r){return [r.packs?`${number(r.packs)} ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
 function renderRewards(){
+ if(rewardTransition){syncShopControls();return;}
  const ready=canChange(),off=ready?'':' disabled';
  const groups=shopClaimGroups(state),supply=state.supply;
  const key=JSON.stringify([groups,supply,guideStep()?.id??null]);
@@ -505,8 +574,7 @@ function renderRewards(){
     ${supply?rewardTile('supply','Supply',`${gold(supply.gold)} • <span id="supply-countdown"></span>`,`<button type="button" class="career-action reward-claim" id="claim-supply" disabled>claim</button>`):''}
   </section>`:''}
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
-  ${groups.more.length?`<details class="shop-disclosure reward-section" data-shop-disclosure="rewards"${opened('rewards')}><summary><strong>More</strong><small>${groups.more.length}</small></summary><div class="disclosure-rows">${groups.more.map(row).join('')}</div></details>`:''}
-  ${!supply&&!groups.ready.length&&!objectives&&!groups.more.length?'<p class="dim">Nothing to claim</p>':''}
+  ${!supply&&!groups.ready.length&&!objectives?'<p class="dim">Nothing to claim</p>':''}
  </div>`);
  syncShopControls();
  if($('claim-supply'))$('claim-supply').onclick=()=>command('claim-supply',{expectedRevision:state.supply.revision});
@@ -990,8 +1058,13 @@ function renderSquad(disabled){
   return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(p.name)}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${playerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };
  const bench=state.inventory.filter(p=>!draftLineup.includes(p.id)).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));
- if(pickedRole)bench.sort((a,b)=>Number(fitsRole(b,pickedRole))-Number(fitsRole(a,pickedRole)));
- const benchTile=p=>`<button type="button" class="formation-player bench-player ${colour(p)}${pickedRole&&!canField(p,pickedRole)?' sheet-dim':''}" data-bench="${e(p.id)}" aria-pressed="${sheetPick?.bench===p.id}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
+ // Keep the club order stable as selection changes; every owned player is on this page.
+ const starters=draftLineup.map(id=>byId.get(id)).filter(Boolean);
+ const benchTile=(p,starter=false)=>{
+  const slot=draftLineup.indexOf(p.id),selected=starter?sheetPick?.slot===slot:sheetPick?.bench===p.id;
+  const legal=starter?starterOpen(slot):!pickedRole||canField(p,pickedRole);
+  return `<button type="button" class="formation-player bench-player club-player ${colour(p)}${legal?'':' sheet-dim'}" ${starter?'data-roster-starter="'+slot+'"':'data-bench="'+e(p.id)+'"'} aria-pressed="${selected}" aria-label="${starter?'Starting':'Substitute'} ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerKit(p,kit.colour,kit.ink,'tile')}<span class="club-player-info"><strong class="player-name">${e(p.name)}</strong><small class="tile-role">${e(playerPosition(p))}${starter?' · xi':''}</small></span><strong class="player-rating">${p.ovr}</strong></button>`;
+ };
  const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} • ${picked.ovr} ovr • ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
   :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'tap two players to swap')}</p>`;
  // Keep the formation strip's scroll position while re-rendering the team sheet.
@@ -1001,9 +1074,10 @@ function renderSquad(disabled){
   <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>best xi</button></div>
   ${unitRatings?`<div class="xi-unit-ratings" aria-label="Unit ratings">${[['atk','FWD'],['mid','MID'],['def','DEF'],['gk','GK']].map(([label,key])=>`<span>${label} <strong>${Math.round(unitRatings[key])}</strong></span>`).join('')}</div>`:''}
   <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
-  <div class="formation-pitch team-sheet" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
+  <div class="formation-pitch team-sheet" aria-label="${e(draftFormation)} formation" data-formation-shape="${e(draftFormation)}" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
-  <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
+  <h3 class="page-section-heading club-roster-heading">Club <small>${state.inventory.length} players</small></h3>
+  <div class="bench-strip club-roster" aria-label="All club players">${bench.map(p=>benchTile(p)).join('')}${starters.map(p=>benchTile(p,true)).join('')}</div>
   `;
  const strip=$('formation');strip.scrollLeft=formationScroll;
  const selected=strip.querySelector('[aria-pressed="true"]');if(selected){const r=selected.getBoundingClientRect(),s=strip.getBoundingClientRect();if(r.right>s.right)strip.scrollLeft+=r.right-s.right;else if(r.left<s.left)strip.scrollLeft-=s.left-r.left;}
@@ -1016,6 +1090,7 @@ function renderSquad(disabled){
  });
  root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(canChange())tapStarter(Number(b.dataset.slot));});
  root.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>{if(canChange())tapBench(b.dataset.bench);});
+ root.querySelectorAll('[data-roster-starter]').forEach(b=>b.onclick=()=>{if(canChange())tapStarter(Number(b.dataset.rosterStarter));});
  root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
  if($('sheet-view'))$('sheet-view').onclick=()=>openProfile(picked.id,sheetPick?.slot??null);
  if($('sheet-cancel'))$('sheet-cancel').onclick=()=>{sheetPick=null;renderSquad(disabled);};

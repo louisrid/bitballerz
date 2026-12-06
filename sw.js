@@ -1,4 +1,4 @@
-const VERSION = '145';
+const VERSION = '146';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
   // Never replay a cached document or obsolete application code.
   if (request.mode === 'navigate' || /\.(?:html|mjs|js|css)$/.test(url.pathname) || url.searchParams.has('refresh')) {
     event.respondWith(fetch(request, {cache: 'no-store'}).catch(() => request.mode === 'navigate'
-      ? new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><style>@font-face{font-family:Utendo;src:url(/assets/fonts/Utendo-Bold.ttf?v=145);font-weight:700}html{font-weight:700;background:#000;color:#fff;font-family:Utendo}body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center}button{padding:12px;border:0;border-radius:7px;font:inherit}</style><p>Unable to connect.</p><button onclick="location.reload()">Retry</button>', {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
+      ? new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><style>@font-face{font-family:Utendo;src:url(/assets/fonts/Utendo-Bold.ttf?v=146);font-weight:700}html{font-weight:700;background:#000;color:#fff;font-family:Utendo}body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center}button{padding:12px;border:0;border-radius:7px;font:inherit}</style><p>Unable to connect.</p><button onclick="location.reload()">Retry</button>', {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
       : Response.error()));
     return;
   }

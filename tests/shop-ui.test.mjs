@@ -15,6 +15,9 @@ test('claim inbox shows at most three priority rows and exactly three ongoing ob
  assert.equal(visible.length+Object.keys(grouped.activeRewards).length,rewards.filter(r=>!r.claimed).length);
  assert.equal(grouped.more.length,21);assert(!visible.includes('claimed'));
  assert.equal(state.rewards.length,rewards.length);
+ const onlyLegacy=shopClaimGroups({rewards:[reward('old:1'),reward('old:2'),reward('old:3'),reward('old:4')]});
+ assert.deepEqual(onlyLegacy.ready.map(r=>r.reward.id),['old:1','old:2','old:3']);
+ assert.deepEqual(onlyLegacy.more.map(r=>r.reward.id),['old:4']);
  assert(!shopClaimGroups({...state,dailyLogin:{claimed:true}}).ready.some(r=>r.kind==='daily'));
 });
 test('all distinct earned pack stacks remain available with welcome packs prioritised',()=>{
