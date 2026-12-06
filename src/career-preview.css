@@ -3022,7 +3022,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  font-size:var(--text-body);font-weight:var(--weight-bold);line-height:1.05;color:#fff;
 }
 .career-app[data-page="squad"] #content :is(.formation-pitch.team-sheet .formation-player,.club-roster .club-player) .tile-role{
- display:block;font-family:Arial,sans-serif;font-weight:normal;font-size:var(--text-tiny);line-height:1.1;color:#fff;text-transform:uppercase;
+ display:block;font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny);line-height:1.1;color:#fff;text-transform:uppercase;
 }
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"]{
  background:rgb(0 0 0 / .9)!important;box-shadow:inset 0 0 0 2px #fff!important;
@@ -3043,3 +3043,15 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  font-size:var(--text-tiny);border:var(--edge-width) solid var(--divider);
 }
 .career-app[data-page="squad"] #content .manage-style button[aria-pressed="true"]{background:#fff;color:#000;}
+
+/* V161: keep league details compact without hiding the actual standings. */
+.career-app #league-overview .league-pyramid{border-top:var(--separator-width) solid var(--divider);padding-top:8px;}
+.career-app #league-overview .league-pyramid summary{font-size:var(--text-small);color:#fff;padding-block:8px;cursor:pointer;}
+.career-app #league-overview .league-pyramid:not([open]) ol{display:none;}
+.career-app #league-overview .league-pyramid[open] ol{margin-top:8px;}
+.career-app #league-overview .league-target progress{accent-color:var(--gem);}
+.career-app #league-overview .league-target progress::-webkit-progress-value{background:var(--gem);}
+.career-app #league-overview .league-target progress::-moz-progress-bar{background:var(--gem);}
+.career-app :is(#settings-message,#colour-status):empty{display:none;}
+.career-app #content .club-reserve-empty{font-size:var(--text-small);text-align:center;padding:12px 0;margin:0;color:#fff;}
+.career-app #content #stats-more{width:100%;margin-top:8px;}

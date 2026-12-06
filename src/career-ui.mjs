@@ -34,4 +34,5 @@ export function collectionMatches(players,{query='',role='all',rarity='all'}={})
  return players.filter(p=>(role==='all'||fitsRole(p,role))&&(rarity==='all'||p.rarity.toLowerCase()===rarity)&&(!needle||p.name.toLowerCase().includes(needle))).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));
 }
 
-export function topClubReserves(players,lineup){return players.filter(p=>!lineup.includes(p.id)).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id))).slice(0,10);}
+// Default: the top ten non-starters. When a slot is selected, show its best ten eligible reserves.
+export function topClubReserves(players,lineup,role=null){return players.filter(p=>!lineup.includes(p.id)&&(!role||canField(p,role))).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id))).slice(0,10);}

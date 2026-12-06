@@ -1,9 +1,9 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=157';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=161';
 import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=158';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
-import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=160';
+import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
 import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=113';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
@@ -22,7 +22,7 @@ const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class
 const gemFlight=createGemFlight(document,$('gold-amount').closest('.currency'),$('gold-amount'),homeNumber,COIN);
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gems</span></span>`;
 const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
-let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
+let statSort='goals',statLimit=20, profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
 let draftFormation=null, draftRevision=0;
 let ownedProfile=null,savedProfile=null;
 let squadSlot=9,benchQuery='',benchLimit=12,collectionFilter={query:'',role:'all',rarity:'all'},collectionLimit=30;
@@ -300,9 +300,9 @@ function changePage(next){
  else if(next==='account'&&previous!==next&&state)renderSettings();
  else if(next!=='home')renderPage();
  if(previous!==next){
-  // Restore each screen's last Y; a first visit inherits the previous offset.
+  // Restore each screen's own scroll position. New screens start at the top.
   // Shorter screens clamp naturally instead of creating empty scroll space.
-  const y=pageScrollPositions.get(next)??oldY;
+  const y=pageScrollPositions.get(next)??0;
   scroller.scrollTop=Math.min(y,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
  }
 
@@ -731,8 +731,9 @@ function renderStats(){
  root.innerHTML=`<h2 class="page-heading">Club history</h2><div class="level-progress-detail"><strong>lvl. ${number(levelOf(state))}</strong><small>${number((state.level??managerLevel(stats)).progress)} / 500 xp</small><progress value="${(state.level??managerLevel(stats)).progress}" max="500" aria-label="Next level progress"></progress></div>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
   ${clubHistoryMarkup(state.history,true,stats.played)}
   <h2 class="career-heading">Player stats</h2><label for="stat-sort">Sort by</label><select id="stat-sort" class="select">${sorts.map(([k,v])=>`<option value="${k}"${statSort===k?' selected':''}>${v}</option>`).join('')}</select>
-  <div class="list">${records.map(([id,row])=>item(byId.get(id),`<span class="stat-top"><strong>${number(row[statSort]||0)}</strong><small>${sorts.find(([key])=>key===statSort)[1]}</small></span>`)).join('')||'<p class="dim">No matches played</p>'}</div>`;
- $('stat-sort').onchange=event=>{statSort=event.target.value;renderStats();};
+  <div class="list">${records.slice(0,statLimit).map(([id,row])=>item(byId.get(id),`<span class="stat-top"><strong>${number(row[statSort]||0)}</strong><small>${sorts.find(([key])=>key===statSort)[1]}</small></span>`)).join('')||'<p class="dim">No matches played</p>'}</div>${records.length>statLimit?`<button type="button" id="stats-more" class="career-action">Show more (${records.length-statLimit})</button>`:''}`;
+ $('stat-sort').onchange=event=>{statSort=event.target.value;statLimit=20;renderStats();};
+ $('stats-more')?.addEventListener('click',()=>{statLimit+=20;renderStats();});
 }
 
 function renderClaimButton(){
@@ -797,8 +798,10 @@ let overviewSignature='';
  function renderLeagueOverview(){
   const dialog=$('league-overview');if(!state||!dialog.open)return;
   const markup=leagueOverviewMarkup(state,standingsOptions);if(markup===overviewSignature)return;
-  const body=$('league-overview-body'),top=body.scrollTop;
-  overviewSignature=markup;body.innerHTML=markup;body.scrollTop=top;
+  const body=$('league-overview-body'),top=body.scrollTop,pyramidOpen=!!body.querySelector('#league-pyramid-details')?.open;
+  overviewSignature=markup;body.innerHTML=markup;
+  const pyramid=body.querySelector('#league-pyramid-details');if(pyramid)pyramid.open=pyramidOpen;
+  body.scrollTop=top;
  }
  function openLeagueOverview(){if(!state)return;const dialog=$('league-overview');if(!dialog.open){dialog.showModal();renderLeagueOverview();$('league-overview-body').scrollTop=0;}}
  let leagueSignature='';
@@ -1067,7 +1070,7 @@ function renderSquad(disabled){
   const oop=!fitsRole(p,roles[i]),rating=effectiveOvr(p,roles[i]);
   return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(p.name)}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };
- const bench=topClubReserves(state.inventory,draftLineup);
+ const bench=topClubReserves(state.inventory,draftLineup,pickedRole);
  const benchTile=p=>{
   const selected=sheetPick?.bench===p.id,legal=!pickedRole||canField(p,pickedRole);
   return `<button type="button" class="formation-player bench-player club-player ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerKit(p,kit.colour,kit.ink,'tile')}<span class="club-player-info"><strong class="player-name">${e(p.name)}</strong><small class="tile-role">${e(playerPosition(p))}</small></span><strong class="player-rating">${p.ovr}</strong></button>`;
@@ -1086,7 +1089,7 @@ function renderSquad(disabled){
   ${bar}
   ${waiting?`<div class="setup-actions">${validXI?`<button type="button" class="career-action" id="start-career"${disabled}>start career</button>`:`<button type="button" class="career-action" id="get-players">open player packs</button>`}</div>`:''}
   <h3 class="page-section-heading club-roster-heading">Club</h3>
-  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${waiting?Array.from({length:Math.max(0,7-bench.length)},()=>'<div class="empty-bench"><span class="empty-player-box" aria-hidden="true">+</span><span>empty</span><strong>–</strong></div>').join(''):''}</div>
+  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${pickedRole&&!bench.length?'<p class="club-reserve-empty">No eligible reserves</p>':''}${waiting&&!pickedRole?Array.from({length:Math.max(0,7-bench.length)},()=>'<div class="empty-bench"><span class="empty-player-box" aria-hidden="true">+</span><span>empty</span><strong>–</strong></div>').join(''):''}</div>
   `;
  const strip=$('formation');strip.scrollLeft=formationScroll;
  const selected=strip.querySelector('[aria-pressed="true"]');if(selected){const r=selected.getBoundingClientRect(),s=strip.getBoundingClientRect();if(r.right>s.right)strip.scrollLeft+=r.right-s.right;else if(r.left<s.left)strip.scrollLeft-=s.left-r.left;}
@@ -1160,7 +1163,7 @@ document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=openLeagueO
  $('league-overview-close').onclick=()=>$('league-overview').close();
  $('league-overview').addEventListener('click',event=>{if(event.target===$('league-overview'))$('league-overview').close();});
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
+document.querySelectorAll('button[data-page],a[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
 // Check for new deployments on resume, without interrupting saved commands.
 $('career-refresh').onclick=()=>{

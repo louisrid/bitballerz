@@ -22,3 +22,5 @@ test('league standings display all actual results and goal difference without in
  const modal=leagueOverviewMarkup({...snapshot,leagueTable:{...snapshot.leagueTable,...table}});
  assert.match(modal,/id="league-modal-table"/);assert.match(modal,/Test &amp; Club/);
 });
+
+test('league standings are displayed first and the full pyramid is available in a collapsed detail',()=>{const html=leagueOverviewMarkup(snapshot);assert(html.indexOf('id="league-modal-table"')<html.indexOf('id="league-pyramid-details"'));assert.match(html,/<details class="league-pyramid" id="league-pyramid-details">/);assert(!html.includes('class="league-current-name"'));assert(!html.includes('class="league-points-total"'));assert.match(html,/manager level 8/);});
