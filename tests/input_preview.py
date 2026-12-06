@@ -5,8 +5,8 @@ from browser_support import OUT, assert_type, launch, open_page, preview, screen
 def assert_native(field):
     assert_type(field)
     assert field.evaluate("(element) => element instanceof HTMLInputElement && element.style.display !== 'none'")
-    assert field.evaluate("(element) => getComputedStyle(element).webkitTextFillColor") == 'rgb(0, 0, 0)'
-    assert field.evaluate("(element) => getComputedStyle(element).backgroundColor") == 'rgb(255, 255, 255)'
+    assert field.evaluate("(element) => getComputedStyle(element).webkitTextFillColor") == 'rgb(255, 255, 255)'
+    assert field.evaluate("(element) => getComputedStyle(element).backgroundColor") == 'rgb(8, 8, 8)'
     assert field.get_attribute('spellcheck') == 'false'
 
 

@@ -46,6 +46,7 @@ with preview() as url, sync_playwright() as playwright:
         aligned(reference, geometry(page))
         page.locator('#username-input').fill(f'northbridge_{index}')
         expect(page.locator('#username-message')).to_have_text('Available')
+        page.locator('#password-input').fill('layout-test-password')
         aligned(reference, geometry(page))
         page.locator('#continue').click()
         screen(page, 'friends', '#friend-query')

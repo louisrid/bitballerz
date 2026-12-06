@@ -11,12 +11,12 @@ def pixel_image(page):
     return Image.open(io.BytesIO(page.screenshot())).convert('RGB')
 
 
-def check(page, width, height, desktop=False):
+def check(page, width, height):
     page.wait_for_function("(height) => parseFloat(document.documentElement.style.getPropertyValue('--app-height')) === height", arg=height)
     game = page.locator('#game').bounding_box()
     ui = page.locator('#screen').bounding_box()
     action = page.locator('#continue').bounding_box()
-    expected_width = height * 9 / 19.5 if desktop else width
+    expected_width = min(430, width)
     assert abs(game['width'] - expected_width) < 1.1, game
     assert abs(game['x'] - (width - expected_width) / 2) < 1.1, game
     assert abs(game['y']) < 1.1 and game['height'] >= height - 1.1, game
@@ -28,7 +28,7 @@ def check(page, width, height, desktop=False):
     assert bottom == {(0, 0, 0)}, bottom
     if desktop:
         assert frame.getpixel((0, height - 1)) == frame.getpixel((width - 1, height - 1)) == (0, 0, 0)
-    print(f'{width}×{height}: flat green to the bottom, desktop gutters black where applicable.', flush=True)
+    print(f'{width}×{height}: black canvas and centered phone frame.', flush=True)
 
 
 with preview() as url, sync_playwright() as playwright:
@@ -80,9 +80,9 @@ with preview() as url, sync_playwright() as playwright:
     context, page = open_page(browser, 1440, 900, False)
     page.goto(url)
     screen(page, 'name', '#continue')
-    check(page, 1440, 900, desktop=True)
+    check(page, 1440, 900)
     page.set_viewport_size({'width': 1024, 'height': 440})
-    check(page, 1024, 440, desktop=True)
+    check(page, 1024, 440)
     context.close()
     browser.close()
 print('Viewport resize, simulated keyboard and safe-area recovery passed.', flush=True)

@@ -47,7 +47,7 @@ with preview() as url, sync_playwright() as playwright:
         assert abs(menu['x'] - button['x']) < 1.1
         assert abs(menu['y'] - (button['y'] + button['height'] + 5)) < 1.1
         assert menu['x'] + menu['width'] <= game['x'] + game['width'] + 1
-        expect(panel).to_have_css('background-color', 'rgb(255, 255, 255)')
+        expect(panel).to_have_css('background-color', 'rgb(8, 8, 8)')
         expect(panel.get_by_role('button')).to_have_count(2)
         assert_type(page.locator('#menu-refresh'))
         page.keyboard.press('ArrowDown')

@@ -630,9 +630,9 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app #match-focus.is-landscape .score .clock { white-space: nowrap; }
 
 /* first-run guidance: a quiet outline on the next thing to tap, no pulsing */
-.career-app .coach { box-shadow: 0 0 0 2px var(--accent); }
+.career-app .coach { box-shadow: 0 0 0 1px #fff; }
 .career-app .dock-tab.coach { box-shadow: none; }
-.career-app .dock-tab.coach .dock-pill { box-shadow: 0 0 0 2px var(--accent); }
+.career-app .dock-tab.coach .dock-pill { box-shadow: 0 0 0 1px #fff; }
 .guide-hint {
   display: grid; gap: 3px; margin: 6px 0 12px; padding: 12px 14px;
   border: var(--edge-width) solid var(--accent); border-radius: var(--radius-m);
@@ -721,16 +721,11 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .result-rewards { color: var(--ink); align-items: center; }
 .reward-card small .gold-amount, .career-item small .gold-amount { font-weight: var(--weight-tiny); }
 
-/* back: bottom left, just above the profile tab, easy to reach with a thumb */
+/* Back sits above the detail content so it cannot cover a list or the bench. */
 .career-app .back {
-  position: fixed; z-index: 26;
-  left: max(12px, calc((100vw - var(--phone-width)) / 2 + 12px));
-  bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 10px);
-  display: inline-flex; align-items: center; gap: 10px;
-  min-height: 52px; padding: 0 22px 0 18px; margin: 0;
-  font-size: var(--type-medium); font-weight: var(--weight-text);
-  border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--surface);
-  box-shadow: 0 6px 22px rgb(0 0 0 / .55);
+  display: flex; align-items: center; gap: 9px; width: max-content;
+  min-height: 44px; padding: 0 12px; margin: 0 0 8px;
+  font-size: var(--type-small); font-weight: var(--weight-text);
 }
 .career-app .back::before {
   content: ''; width: 9px; height: 9px; flex: none;
@@ -738,15 +733,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 /* The dock tabs need no back button. */
 .career-dashboard:is([data-page="shop"], [data-page="rewards"], [data-page="account"]) .back { display: none; }
-/* Pages with the back button keep their last row clear of it. */
-.career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="rewards"], [data-page="account"])) .phone {
-  padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 76px);
-  /* Anything scrolled into view (focus, taps, links) stops above the back button. */
-  scroll-padding-bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 76px);
-}
-.career-dashboard:not(:is([data-page="home"], [data-page="shop"], [data-page="rewards"], [data-page="account"])) #career-notice {
-  bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 74px);
-}
+
 
 /* shop: free items, packs and players as plain rows with a gold price */
 .shop-row { flex-wrap: nowrap; }
@@ -765,12 +752,12 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* pack opening moment: the new players in the middle of the screen */
 .pack-moment {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+  position: fixed; inset: 0; margin: 0; border: 0; max-width: none; max-height: none;
+  width: 100%; height: 100%; place-items: center;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: var(--canvas); opacity: 0; transition: opacity .2s ease;
+  background: var(--canvas); color: var(--ink);
 }
-.pack-moment[hidden] { display: none; }
-.pack-moment.is-open { opacity: 1; }
+.pack-moment[open] { display: grid; }
 .pack-moment-inner { width: min(100%, 400px); display: grid; gap: 14px; text-align: center; }
 .pack-moment-kicker { margin: 0; font-size: var(--type-small); font-weight: var(--weight-text); color: var(--gold); }
 .pack-moment h2 { margin: 0; font-size: var(--type-large); }
@@ -780,7 +767,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* manage game: everything on one screen, no vertical scrolling */
 .career-dashboard[data-page="squad"] .app-header,
-.career-dashboard[data-page="squad"] .progress-strip { display: none; }
+.career-dashboard:not([data-page="home"]) .progress-strip { display: none; }
 .career-dashboard[data-page="squad"] #detail { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .career-dashboard[data-page="squad"] #content { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-height: 0; }
 .manage-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; font-size: var(--type-small); font-weight: var(--weight-text); }
@@ -980,12 +967,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   @keyframes claim-full { 50% { filter: brightness(1.14); } }
 }
 .career-app .action.claim:disabled .action-icon { color: var(--gold); opacity: 1; }
-/* Manage game: the style buttons sit beside the back button, never under it. */
-.career-dashboard[data-page="squad"] .manage-style { margin-left: 110px; }
-@media (max-width: 359px) {
-  .career-dashboard[data-page="squad"] .back { width: 52px; padding: 0 0 0 21px; overflow: hidden; white-space: nowrap; }
-  .career-dashboard[data-page="squad"] .manage-style { margin-left: 60px; }
-}
 /* Collapsed settings: one tidy row like the links below, with a chevron. */
 .settings-collapse:not([open]) { display: block; }
 .settings-collapse summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1192,7 +1173,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 @media(max-width:359px){.career-app .promotion-current,.career-app .promotion-next{padding:8px;}.career-app .promotion-target>div{gap:6px;}.career-app .market-meta{gap:3px 6px;}}
 
 /* One visual language for milestone and promotion progress. */
-.mastery-panel{min-width:0;margin:0;}.mastery-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}.mastery-heading small{font-size:var(--type-small);color:#c5b5ff;}.mastery-heading strong{font-size:var(--type-large);font-variant-numeric:tabular-nums;}.reward-copy .bank-progress{display:block;width:100%;height:5px;margin-top:5px;border:0;border-radius:3px;accent-color:var(--reward-tone);}.promotion-target.met progress{accent-color:#88e3b3;}.promotion-target.met progress::-webkit-progress-value{background:#88e3b3;}.promotion-target.met progress::-moz-progress-bar{background:#88e3b3;}
+.career-app .league-points{display:flex;align-items:baseline;gap:8px;padding:0 0 12px;border-bottom:1px solid #242424;}
+.career-app .league-points strong{font-size:var(--type-large);font-variant-numeric:tabular-nums;}
+.career-app .league-points small{font-size:var(--type-small);color:#b5b5b5;}
+.reward-copy .bank-progress{display:block;width:100%;height:5px;margin-top:5px;border:0;border-radius:3px;accent-color:var(--reward-tone);}.promotion-target.met progress{accent-color:#88e3b3;}.promotion-target.met progress::-webkit-progress-value{background:#88e3b3;}.promotion-target.met progress::-moz-progress-bar{background:#88e3b3;}
 
 /* Home standings and league form share the compact visual system. */
 #league-card .league-head{display:flex;align-items:center;justify-content:space-between;gap:8px;} .league-detail-heading,.league-form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.league-detail-heading small,.league-form-row>small,.league-footnote{font-size:var(--type-tiny);color:#bdbdbd;}.league-form-row{margin:10px 0;}.league-footnote{margin:6px 0 12px;}.career-app .promotion-card{gap:8px;}.career-app .promotion-current,.career-app .promotion-next{padding:9px;}
@@ -1405,7 +1389,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .account-identity,.career-app .club-profile-title{background:#000;border:0;box-shadow:none;border-radius:0;padding:10px 0 20px;margin:2px 0 8px;gap:12px;}
 .career-app .account-identity p,.career-app .club-profile-title p{color:#b5b5b5;}
 .career-app .settings-card{background:#000;border:0;border-bottom:1px solid #242424;border-radius:0;padding:10px 0 14px;gap:10px;box-shadow:none;}
-.career-app .settings-collapse summary{min-height:44px;padding:8px 0;}
+.career-app .settings-collapse summary{min-height:44px;padding:8px 4px 8px 0;}
 .career-app .settings-collapse{margin-bottom:3px;}
 .career-app .club-colours{gap:9px;padding:4px 0;}
 .career-app .club-swatch{min-height:38px;border:1px solid #333;}
@@ -1468,17 +1452,18 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 @media(prefers-reduced-motion:reduce){.career-app .action.claim.is-full{animation:none;}}
 
-.career-app .collection-return{background:#000;border:1px solid #242424;min-height:44px;margin:0 0 14px;padding:6px 12px;}
+.career-app .collection-filters{margin:8px 0 20px;}
+.career-app #collection-more{min-height:44px;margin:12px 0;}
 
-/* Compact squad layout reserves the dock and back action, not a second toolbar. */
-.career-dashboard[data-page="squad"] .phone{padding-bottom:calc(var(--dock) + max(8px,env(safe-area-inset-bottom)) + 60px);scroll-padding-bottom:calc(var(--dock) + max(8px,env(safe-area-inset-bottom)) + 60px);}
+/* The squad header shares a row with Back. */
+.career-dashboard[data-page="squad"] .back{position:absolute;top:0;right:0;z-index:1;margin:0;}
+.career-dashboard[data-page="squad"] .manage-top{min-height:44px;padding-right:96px;}
 .career-dashboard[data-page="squad"] .sheet-hint{min-height:28px;}
 @media(min-height:700px) and (max-height:800px){
  .career-dashboard[data-page="squad"] #content{gap:5px;padding-bottom:0;}
  .career-dashboard[data-page="squad"] .team-sheet{grid-auto-rows:minmax(61px,1fr);min-height:calc(var(--formation-rows,4)*65px + 10px);padding-block:5px;gap:4px;}
  .career-dashboard[data-page="squad"] .team-sheet .formation-player{min-height:61px;}
  .career-dashboard[data-page="squad"] .team-sheet .player-kit-tile{width:19px;}
- .career-dashboard[data-page="squad"] .manage-top{min-height:26px;}
  .career-dashboard[data-page="squad"] .xi-unit-ratings{margin:0;}
  .career-dashboard[data-page="squad"] .bench-strip{margin-top:0;}
 }

@@ -7,6 +7,7 @@ def create_club(page, url, suffix):
     started = monotonic()
     page.goto(url)
     screen(page, 'name', '#club-input')
+    expect(page.locator('#continue span')).to_have_css('color', 'rgb(0, 0, 0)')
     page.locator('#club-input').fill('Career Test ' + suffix.replace('_', ' '))
     page.locator('#continue').click()
     screen(page, 'badge', '#badge-preview')
@@ -108,9 +109,12 @@ def career_flow(page, url, suffix):
     assert_home_fits(page)
     assert page.locator('.dock').is_visible()
     assert page.locator('.dock-tab[data-tab=home][aria-current=true]').count() == 1
-    for selector in ('#club-sub', '#score', '#manage-action span:not(.action-icon)', '#minute'):
+    expect(page.locator('#club-sub')).to_have_css('color', 'rgb(181, 181, 181)')
+    for selector in ('#score', '#manage-action span:not(.action-icon)'):
         assert_type(page.locator(selector))
     assert page.locator('img[src*="guide.webp"], #character').count() == 0
+    expect(page.locator('#minute')).to_have_css('font-weight', '500')
+    expect(page.locator('#minute')).to_have_css('font-size', '13px')
     assert onset < 60
     print(f'{suffix}: local onboarding to club in {onset:.1f} seconds', flush=True)
     page.screenshot(path=str(OUT / f'career-{suffix}.png'))
@@ -154,9 +158,11 @@ def career_flow(page, url, suffix):
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
-    assert page.locator('#claim-daily, #open-free-pack, [data-claim]').count() == 0
+    assert page.locator('#claim-daily, #claim-supply, #open-free-pack, [data-claim]').count() == 0
     page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
+    expect(page.locator('#claim-supply')).to_be_visible()
+    expect(page.locator('#active-objectives article')).to_have_count(3)
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
     page.locator('#claim-daily').click()
@@ -318,6 +324,9 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
         assert page.locator('.settings-cog, #open-guide, #content [data-page=leaderboards]').count() == 0
         expect(page.locator('#open-player-stats')).to_be_visible()
+        page.locator('#open-collection').click()
+        expect(page.locator('#collection-list [data-profile]').first).to_be_visible()
+        page.locator('#back').click()
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 1
         assert page.locator('[data-colour]').count() == 20
@@ -380,6 +389,28 @@ with preview() as url, sync_playwright() as p:
     assert captain.evaluate('''() => [...document.querySelectorAll('#content .ranking-row')]
       .map(row=>Number(row.lastElementChild.textContent.replaceAll(',','')))
       .every((value,index,values)=>index===0||value<=values[index-1])''')
+    captain.locator(f'#content [data-club="{friend_id}"]').click()
+    captain.locator('#challenge-club').click()
+    expect(captain.locator('#content')).to_contain_text('waiting for acceptance')
+    expect(friend.locator('#friend-match-banner')).to_contain_text('challenge from')
+    friend.locator('#friend-match-banner').click()
+    friend.locator('#friend-accept').click()
+    expect(friend.locator('#friend-match-clock')).to_contain_text('kickoff in')
+    expect(captain.locator('#friend-match-clock')).to_contain_text('kickoff in', timeout=18000)
+    listing = game_api(captain, '/api/career', {'action': 'friend-matches'})
+    room = listing['rooms'][0]
+    assert room['phase'] == 'countdown'
+    assert 90000 <= room['kickoffAt'] - listing['serverNow'] <= 120000
+    assert room['endAt'] - room['kickoffAt'] == 180000
+    captain.evaluate("fetch('/test/advance',{method:'POST'})")
+    read_match = {'action': 'friend-match-read', 'matchId': room['id']}
+    final = game_api(captain, '/api/career', read_match)['room']
+    assert final['phase'] == 'finished' and len(final['score']) == 2
+    assert game_api(friend, '/api/career', read_match)['room']['score'] == final['score']
+    expect(captain.locator('.friend-final')).to_contain_text('full time', timeout=18000)
+    captain.locator('#back').click()
+    captain.locator('.section-head[data-page=leaderboards]').click()
+    expect(captain.locator('[data-board=overall]')).to_be_visible()
     game_api(captain,'/api/club',{'action':'friend','op':'block','target':friend_id})
     captain.locator('[data-board=overall]').click()
     expect(captain.locator('#content .ranking-row')).to_have_count(4)

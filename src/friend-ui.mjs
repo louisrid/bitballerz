@@ -1,8 +1,9 @@
 import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,snapshot,advanceScheduledPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
-import {bestFormation,bestLineup} from './squad-tools.mjs?v=93';
+import {bestFormation,bestLineup} from './squad-tools.mjs?v=102';
+import {careerPaint} from './badges.mjs?v=102';
 import {escapeText as e} from './player-design.mjs';
-import {selectMatchNotice} from './match-notices.mjs?v=93';
+import {selectMatchNotice} from './match-notices.mjs?v=102';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
 const timer=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -22,7 +23,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
  function notice(){
   const banner=$('friend-match-banner');
   const room=rooms.find(active)||rooms.find(r=>r.phase==='pending');
-  if(!room){banner.hidden=true;return;}
+  if(!room||(getPage()==='friend-match'&&selected===room.id)){banner.hidden=true;return;}
   banner.hidden=false;
   const accepted=active(room);
   const label=accepted?(now()<room.kickoffAt?'kickoff in '+timer(room.kickoffAt-now()):'1v1 live'):room.side===1?'challenge from '+room.peer.club:'waiting for '+room.peer.club;
@@ -36,7 +37,14 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   view=room;message='';
   if(room.fixture){
    const key=JSON.stringify(room.fixture);
-   if(recipe!==key){engine=createFriendMatch(room.fixture);recipe=key;}
+   if(recipe!==key){
+    engine=createFriendMatch(room.fixture);
+    const [own,opponent]=careerPaint((room.side===0?room.from:room.to).badge);
+    Object.assign(engine.teams[room.side].club,own);
+    Object.assign(engine.teams[1-room.side].club,opponent);
+    engine.uniformColours=true;
+    recipe=key;
+   }
   }
   notice();
   if(getPage()==='friend-match')render();

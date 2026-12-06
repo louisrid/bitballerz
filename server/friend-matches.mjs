@@ -3,7 +3,7 @@ import {friendlySquad} from './career.mjs';
 import {bestFormation} from '../src/squad-tools.mjs';
 import {createFriendMatch,FRIEND_MODES,FRIEND_DURATION,FRIEND_COUNTDOWN,FRIEND_TICKS} from '../src/friend-match.mjs';
 import {simulateToResult,FORMATIONS} from '../src/vendor/match-sim/integration/index.mjs';
-import {RATING_GAMEPLAY_START_MS,TEAM_PLAY_START_MS} from '../src/vendor/match-sim/dist/schedule.js';
+import {gameplayRevisionAt} from '../src/vendor/match-sim/dist/schedule.js';
 export const FRIEND_ACTIONS=['friend-matches','friend-match-invite','friend-match-respond','friend-match-read','friend-match-tactic','friend-match-lineup'];
 const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -35,7 +35,7 @@ export function acceptedFixture(squads,now,seed){
  // Fixed shared view: use a contrasting away kit if club colours collide.
  if(teams[0].colour===teams[1].colour)teams[1]={...teams[1],colour:'#ffffff',ink:'#20252B'};
  if(teams[0].code===teams[1].code)teams[1]={...teams[1],code:teams[1].code.slice(0,2)+(teams[1].code.endsWith('A')?'B':'A')};
- return {kickoffAt,endAt,fixture:{slot:Math.floor(kickoffAt/FRIEND_DURATION),gameplayRevision:kickoffAt>=TEAM_PLAY_START_MS?6:kickoffAt>=RATING_GAMEPLAY_START_MS?5:4,seed,teams,modes:squads.map(s=>s.mode),tacticCommands:[[],[]],sideChanges:[[],[]]},rosters:squads.map(s=>s.roster)};
+ return {kickoffAt,endAt,fixture:{slot:Math.floor(kickoffAt/FRIEND_DURATION),gameplayRevision:Math.max(4,gameplayRevisionAt(kickoffAt)),seed,teams,modes:squads.map(s=>s.mode),tacticCommands:[[],[]],sideChanges:[[],[]]},rosters:squads.map(s=>s.roster)};
 }
 export async function handleFriendMatch({store,identity,account,catalogue,body,clock}){
  if(!store.friendPair||!store.friendMatches)fail(503,'Friend matches unavailable.');

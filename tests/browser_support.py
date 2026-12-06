@@ -83,6 +83,6 @@ def assert_type(locator):
     assert 'system-ui' in family, family
     assert float(stroke.removesuffix('px')) == 0, stroke
     assert ink in ('rgb(0, 0, 0)', 'rgb(8, 8, 8)', 'rgb(255, 255, 255)'), ink
-    assert size in ('29px', '24px', '20px', '16px', '14px', '12px'), size
+    assert size in ('29px', '24px', '20px', '16px', '14px', '13px', '12px'), size
     assert int(weight) >= 600, weight
     assert casing == 'lowercase', casing

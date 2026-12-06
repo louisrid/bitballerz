@@ -107,6 +107,11 @@ test('two packs are on sale and buying one never spends a free pack',()=>{
  assert.deepEqual(v.packs.map(p=>p.key),['recruit0','standard']);
  assert.deepEqual(v.packs.map(p=>p.price),[300,1000]);
  assert(v.packs.every(p=>!p.free&&p.odds.available));
+ for(const offer of [...v.packs,v.pack]){
+  assert.deepEqual(Object.keys(offer.odds),['available']);
+  assert(!Object.hasOwn(offer,'hitOdds'));
+  assert(!Object.hasOwn(offer,'secondaryRarePct'));
+ }
  assert.equal(v.pack.free,true);
  const r=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'standard',expectedPrice:1000,paid:true},now,{rng:rngFor(5)});
  assert.equal(r.spent,1000);assert.equal(r.players.length,3);assert.equal(s.gold,1000);assert.equal(s.freePacks,1);

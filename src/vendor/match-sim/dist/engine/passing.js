@@ -50,7 +50,15 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
     if (gap <= settings.shortDistance && (forcedType === null || forcedType === 'short')) {
       const lane = 0.38 + 0.62 * clamp(obstruction / 4, 0, 1);
       const vision = 0.74 + passer.ability.passing / 300;
-      options.push({ type: 'short', teammate, destination: point(teammate.x, teammate.y), weight: appeal * lane * vision * settings.shortPreference });
+      // Give a moving receiver a ball they can meet in stride, including when
+      // their current run is across or back toward the passer.
+      let destination = point(teammate.x, teammate.y);
+      if (match.gameplayRevision >= 7 && !restart && !keeper(teammate)) {
+        const speed = varySpeed(settings, settings.shortSpeed + passer.ability.passing / 100 * settings.technicalSpeed);
+        const lead = Math.min(0.75, gap / Math.max(1, speed) * 0.72);
+        destination = allowedTarget(match, teammate, point(teammate.x + teammate.vx * lead, teammate.y + teammate.vy * lead));
+      }
+      options.push({ type: 'short', teammate, destination, weight: appeal * lane * vision * settings.shortPreference });
     }
     if (gap >= settings.minimumLong && (forcedType === null || forcedType === 'long')) {
       const switchBonus = Math.abs(receiver.y - local.y) > 25 ? 1.21 : 1;

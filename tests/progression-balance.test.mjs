@@ -7,6 +7,7 @@ import {PROGRESSION_START_MS,DIVISION_RULES,DIVISION_STRENGTH,DIVISION_POINTS,CA
 import {supplyOffer,claimSupply} from '../server/wave-rewards.mjs';
 import {settleSeason,seasonView} from '../server/seasons.mjs';
 import {hash32} from '../src/preview-fixtures.mjs';
+import {RUNNING_PASS_START_MS} from '../src/vendor/match-sim/dist/schedule.js';
 const cat=JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url))));
 const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Ladder audit',abbreviation:'AUD',complete:true};
 const now=PROGRESSION_START_MS,slot=now/RULES.slotMs;
@@ -92,4 +93,21 @@ test('new club: welcome recruitment, legal XI, points promotion, bank and one-ti
  assert.equal(cash.gold,bank);assert.equal(s.claimableGold,0);
  const supply=supplyOffer(s,pendingAt,1);
  assert.equal(applyCommand(s,account,cat,{action:'claim-supply',expectedRevision:supply.revision},pendingAt).gold,DIVISION_RULES[1].supplyGold);
+});
+
+test('new starter fixtures use the advertised opponent ladder and historical assessment is retained',()=>{
+ const nextSlot=RUNNING_PASS_START_MS/RULES.slotMs;
+ const state=newCareer(account,cat,RUNNING_PASS_START_MS);
+ const legacy=createFixture(account,state,cat,nextSlot-1);
+ assert(legacy.opponentOvr>DIVISION_STRENGTH[0][1]);
+ assert.equal(legacy.fixture.gameplayRevision,6);
+ const fixtures=Array.from({length:12},(_,i)=>{
+  state.divisionTable.rows[0].played=i;
+  return createFixture(account,state,cat,nextSlot+i);
+ });
+ assert.equal(new Set(fixtures.map(f=>f.fixture.teams[1].id)).size,12);
+ for(const f of fixtures){
+  assert.equal(f.fixture.gameplayRevision,7);
+  assert(f.opponentOvr>=47&&f.opponentOvr<=56);
+ }
 });

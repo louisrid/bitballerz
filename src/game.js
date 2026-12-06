@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=93';
-import {LABELS} from './labels.mjs?v=93';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=102';
+import {LABELS} from './labels.mjs?v=102';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -336,7 +336,7 @@ function renderHome() {
   const preview=location.hostname==='bitballerz.netlify.app'||/^(deploy-preview-\d+|v44-match-preview)--bitballerz\.netlify\.app$/.test(location.hostname);
   const params=new URLSearchParams(location.search);
   const view=params.get('view');
-  if(preview&&['friends','settings','badge','account'].includes(view)){
+  if((preview||params.get('club')==='1')&&['friends','settings','badge','account'].includes(view)){
     params.delete('view');
     history.replaceState(null,'',location.pathname+'?'+params);
     returnToGame=true;

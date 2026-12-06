@@ -136,6 +136,11 @@ function selectAction(match, player, options) {
       if (option.type === 'long' && localX < 78) build = -.026;
       if (option.type === 'through' && localX < 55) build = -.012;
     }
+    if (match.gameplayRevision >= 7 && option.type === 'short') {
+      const direction = match.teams[player.team].direction;
+      const advance = (option.destination.x - match.ball.x) * direction;
+      build += clamp(advance / 16, -0.6, 1) * 0.038;
+    }
     const value = (Number.isFinite(expected) ? expected : -1) + preference + noise + build;
     if (value > bestValue) {
       best = option;
