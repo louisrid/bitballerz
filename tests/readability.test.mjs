@@ -105,13 +105,13 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=129'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=130'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
  for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'1.5px','edge-width-strong':'1.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
- assert(css.includes('--separator-width:3px'));
+ assert(css.includes('--separator-width:2px'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
@@ -197,10 +197,10 @@ test('v127 symbol-only header and filled green gem counter',()=>{
 test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--edge-width: 1.5px;'));
- assert(tokens.includes('--separator-width:3px;'));
+ assert(tokens.includes('--separator-width:2px;'));
  assert(tokens.includes('--divider: #787878;'));
  assert(tokens.includes('--section-gap:24px;'));
- assert(tokens.includes('--divider-clearance:20px;'));
+ assert(tokens.includes('--divider-clearance:26px;'));
  assert(tokens.includes('--card-gap:16px;'));
  assert(career.includes('padding-block:var(--divider-clearance)'));
  assert(career.includes('.career-app .dock-inner{padding-block:var(--divider-clearance)'));
@@ -210,7 +210,7 @@ test('v125 spacing tokens and generous divider clearance',()=>{
 test('v126 white section rules and borderless pitch players',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
  assert(tokens.includes('--section-rule:#fff;'));
- assert(tokens.includes('--divider-clearance:20px;'));
+ assert(tokens.includes('--divider-clearance:26px;'));
  assert(css.includes('border-block:var(--separator-width) solid var(--section-rule)'));
  assert(css.includes('border:0!important;outline:0!important;box-shadow:none!important;'));
  assert(css.includes('.career-app .formation-pitch .formation-player[aria-pressed="true"]'));
@@ -225,10 +225,18 @@ test('v128 shared neon green accents preserve contrast and pitch colours',()=>{
  for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#(?:008530|39ff68|22c55e|88e3b3|38db70)\b/i.test(read(path)),path);
 });
 
-test('v129 solid fills have no perimeter border, structural lines share 3px',()=>{
+test('v129 solid fills have no perimeter border, structural lines share 2px',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),onboarding=read('src/style.css');
- assert(tokens.includes('--separator-width:3px;'));
+ assert(tokens.includes('--separator-width:2px;'));
  assert(career.includes('.career-app .currency-cluster .currency-gold{\n border:0;box-shadow:none;'));
  assert(career.includes('.career-app .club-swatch[aria-pressed="true"]::after'));
  assert(onboarding.includes('#game :is(.primary,.play-career):not(:disabled){border:0;box-shadow:none;}'));
+});
+
+test('v130 friend cards have no dangling bottom separator and use roomier dividers',()=>{
+ const tokens=read('src/typography.css'),css=read('src/career-preview.css');
+ assert(tokens.includes('--separator-width:2px;'));
+ assert(tokens.includes('--divider-clearance:26px;'));
+ assert(css.includes('#friends-card #friend-rows button.friend-row:last-child{\n border-bottom:0;'));
+ assert(css.includes('#friends-card #friend-rows button.friend-row + button.friend-row{\n border-top:var(--separator-width) solid var(--section-rule);'));
 });

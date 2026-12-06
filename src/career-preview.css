@@ -2390,3 +2390,17 @@ body.career-app{--dock:var(--control-nav);}
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
  background-repeat:no-repeat;background-position:center;
 }
+
+
+/* V130: the rounded friend card owns its outline; separators only
+   belong between actual rows, never along the card's bottom edge. */
+.career-app #friends-card #friend-rows button.friend-row{
+ border:0; border-radius:0; box-shadow:none;
+ padding-block:var(--divider-clearance);
+}
+.career-app #friends-card #friend-rows button.friend-row + button.friend-row{
+ border-top:var(--separator-width) solid var(--section-rule);
+}
+.career-app #friends-card #friend-rows button.friend-row:last-child{
+ border-bottom:0;
+}
