@@ -79,7 +79,7 @@ function orderedClubs(teams) {
 export function createManualMatch({ teams, seed = 27, tuning = {}, commands = [] } = {}) {
   checkSeed(seed);
   const setup = makeSetup(seed, { ...BROWSER_DEFAULTS, ...LIVE_GAMEPLAY_BALANCE, 'clock.halfSeconds': 120, ...tuning }, orderedClubs(teams));
-  setup.gameplayRevision = 4;
+  setup.gameplayRevision = 5;
   return new Match(setup, commands);
 }
 

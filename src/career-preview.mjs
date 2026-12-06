@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=94';
-import {selectMatchNotice} from './match-notices.mjs?v=94';
+import {mountFriendGames} from './friend-ui.mjs?v=95';
+import {selectMatchNotice} from './match-notices.mjs?v=95';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=94';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=95';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=94';
+import {mountMatchFocus} from './match-focus.mjs?v=95';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=94';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=95';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -447,7 +447,7 @@ async function renderSettings(){
    </details>
    <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
    <div class="settings-card club-colour-panel"><strong>club colour</strong><div class="club-colours" role="group" aria-label="Club colour">${PALETTES.map(([name,paint],i)=>`<button type="button" class="club-swatch" data-colour="${i}" style="--club-colour:${paint}" aria-label="${e(name)}" aria-pressed="${badge.palette===i}"${me?'':' disabled'}></button>`).join('')}</div><span id="colour-status" role="status"></span></div>
-   <div class="account-links">${link('player stats','id="open-player-stats"')}${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
+   <div class="account-links">${link('club history','id="open-player-stats"')}${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
    <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
   root.querySelectorAll('[data-setting]').forEach(panel=>panel.ontoggle=()=>panel.open?settingsOpen.add(panel.dataset.setting):settingsOpen.delete(panel.dataset.setting));
   const say=text=>{settingsNote=text;$('settings-message').textContent=text;};
@@ -500,12 +500,22 @@ async function renderSettings(){
 // Same three-letter code the club setup uses.
 function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}
 function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=>`<div><strong>${e(v)}</strong>${e(n)}</div>`).join('')}</div>`;}
+function clubHistoryMarkup(history,owned=false,played=0){
+ const leaders=history?.leaders??[],tracked=history?.matchesTracked??0;
+ const tile=r=>{
+  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' · joint':''}</span><strong class="record-player">${e(r.player.name)}</strong><span class="record-position">${e(r.player.position)}</span>`;
+  const val=`<strong class="record-value">${number(r.value)}</strong>`;
+  return owned&&state.inventory.some(p=>p.id===r.player.id)?`<button type="button" class="record-leader record-${e(r.key)}" data-profile="${e(r.player.id)}">${title}${val}</button>`:`<div class="record-leader record-${e(r.key)}">${title}${val}</div>`;
+ };
+ return `<section class="history-records"><h3 class="page-section-heading">All-time leaders</h3><div class="record-leaders">${leaders.length?leaders.map(tile).join(''):'<p class="reward-empty">no settled player records yet</p>'}</div>${tracked<played?`<p class="history-coverage">player records from ${number(tracked)} tracked matches</p>`:''}</section>`;
+}
 function renderStats(){
  const p=state.performance,stats=state.stats,players=state.inventory,byId=new Map(players.map(x=>[x.id,x]));
  const pct=(a,b)=>b?`${Math.round(a/b*100)}%`:'0%';
  const sorts=[['goals','Goals'],['assists','Assists'],['appearances','Appearances'],['tackles','Tackles'],['interceptions','Interceptions'],['saves','Saves'],['cleanSheets','Clean sheets']];
  const records=Object.entries(p?.players||{}).filter(([id])=>byId.has(id)).sort((a,b)=>(b[1][statSort]||0)-(a[1][statSort]||0)||b[1].appearances-a[1].appearances);
- root.innerHTML=`<h2>Club stats</h2>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
+ root.innerHTML=`<h2 class="page-heading">Club history</h2>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
+  ${clubHistoryMarkup(state.history,true,stats.played)}
   <h2 class="career-heading">Player stats</h2><label for="stat-sort">Sort by</label><select id="stat-sort" class="select">${sorts.map(([k,v])=>`<option value="${k}"${statSort===k?' selected':''}>${v}</option>`).join('')}</select>
   <div class="list">${records.map(([id,row])=>item(byId.get(id),`<span class="stat-top"><strong>${number(row[statSort]||0)}</strong><small>${sorts.find(([key])=>key===statSort)[1]}</small></span>`)).join('')||'<p class="dim">No matches played</p>'}</div>`;
  $('stat-sort').onchange=event=>{statSort=event.target.value;renderStats();};
@@ -628,7 +638,6 @@ function renderClubProfile(){
  if(!p||p.error){const markup=p?.error?'<p class="dim">club unavailable</p><button id="retry-club-profile" class="wide">try again</button>':'<p class="dim">loading club…</p>';if(clubProfileSignature===markup&&root.innerHTML===markup)return;clubProfileSignature=markup;root.innerHTML=markup;$('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));return;}
  const a=p.account,s=p.stats??{},lineup=Array.isArray(p.lineup)?p.lineup:[];
  const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
- const top=[...lineup].filter(x=>x.goals>0).sort((a,b)=>b.goals-a.goals||b.ovr-a.ovr)[0];
  const played=Number(s.played)||0,won=Number(s.won)||0,drawn=Number(s.drawn)||0,lost=Number(s.lost)||0,gf=Number(s.goalsFor)||0,ga=Number(s.goalsAgainst)||0,rate=played?Math.round(100*won/played):0;
  const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
@@ -639,8 +648,9 @@ function renderClubProfile(){
  <div class="club-profile-goals">${tile('goals for',number(gf))}${tile('goals against',number(ga))}${tile('goal difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
  <div class="club-form"><strong>last 5</strong><div>${form.length?form.map(r=>`<span class="form-result ${resultCode(r)}" title="${e(r.opponent??'')} ${e(r.score?.join(' : ')??'')}">${resultCode(r)}</span>`).join(''):'<span>no matches yet</span>'}</div></div></section>`:'<p class="dim">career not started</p>'}
  ${actions}
+ ${p.started?clubHistoryMarkup(p.history,false,played):''}
  ${p.isFriend?friendGames.listMarkup(a.id):''}
- ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} · ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>${top?`<div class="club-record"><span>xi top scorer</span><strong>${e(top.name)} · ${top.goals}</strong></div>`:''}` :''}`;
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} · ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
  if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
  clubProfileSignature=markup;root.innerHTML=markup;
  $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));

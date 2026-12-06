@@ -460,6 +460,15 @@ export function effectiveRating(settings, attribute, rating) {
   const impact = settings.attributeImpact[attribute];
   if (impact === 1) return rating;
   const reference = referenceRatings[attribute];
+  // Keep elite ratings distinct instead of clipping several cards to 100.
+  // Revision five retains the original curve below its upper knee.
+  if(settings.ratingCurve===2 && impact>1 && reference<100){
+    const knee=Math.max(reference,Math.min(88,reference+(100-reference)*.7/impact));
+    if(rating>knee){
+      const at=reference+(knee-reference)*impact;
+      return clamp(at+(100-at)*(rating-knee)/(100-knee),1,100);
+    }
+  }
   return clamp(reference + (rating - reference) * impact, 1, 100);
 }
 

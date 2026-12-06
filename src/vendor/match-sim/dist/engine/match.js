@@ -31,6 +31,12 @@ export class Match {
     this.setup.tuning = normaliseEngineProfile(setup.tuning);
     this.profile = this.setup.tuning;
     this.settings = engineSettings(this.profile);
+    if(this.gameplayRevision>=5){
+      this.settings.ratingCurve=2;
+      this.settings.duel.tackleSuccess*=.82;
+      Object.assign(this.settings.mentalities.Defensive,{depth:-3,pressers:2,runs:.90,risk:.88,attack:.90});
+      Object.assign(this.settings.mentalities.Attacking,{depth:3,pressers:3,runs:1.12,risk:1.15,attack:1.10});
+    }
     this.dt = this.settings.clock.tick;
     this.halfTicks = Math.round(this.settings.clock.halfSeconds / this.dt);
     this.endTicks = this.halfTicks * 2;
@@ -88,6 +94,8 @@ export class Match {
     const team = this.teams[teamId];
     const chosen = this.friendTactics?.(teamId) ?? (team.mentality === 'ManagerHome' ? this.managerTactics?.() : null);
     const active = chosen?.manual ? chosen.mode : this.setup.scheduledGameplay ? 'Balanced' : team.mentality;
+    // New fixtures use a small fixed trade-off, never a seed-specific bonus.
+    if (this.gameplayRevision>=5) return active==='Balanced'?1:active===mode?1.04:0.96;
     if (active !== mode) return 1;
     let h = (this.setup.seed ^ Math.imul(teamId + 1, 0x9e3779b9) ^ (mode === 'Attacking' ? 0xa341316c : 0xc8013ea4)) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
@@ -190,6 +198,12 @@ export class Match {
     const previous = this.settings;
     this.profile = keepMatchTiming(normaliseEngineProfile(profile), this.setup.tuning);
     this.settings = engineSettings(this.profile);
+    if(this.gameplayRevision>=5){
+      this.settings.ratingCurve=2;
+      this.settings.duel.tackleSuccess*=.82;
+      Object.assign(this.settings.mentalities.Defensive,{depth:-3,pressers:2,runs:.90,risk:.88,attack:.90});
+      Object.assign(this.settings.mentalities.Attacking,{depth:3,pressers:3,runs:1.12,risk:1.15,attack:1.10});
+    }
     for (const player of this.players) {
       player.ability = effectiveAttributes(this.settings, player.attrs);
     }

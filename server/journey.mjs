@@ -113,9 +113,12 @@ export function recordPerformance(state,active,result){
   const source={...(live?p.statistics:stats.players[i])};
   const ownEvent=e=>live?e.playerId===p.id&&e.playerSide===0:e.player===i;
   if(Array.isArray(result.events))source.goals=result.events.filter(e=>e.kind==='goal'&&e.team===0&&ownEvent(e)&&!e.ownGoal).length;
-  const delta={...blankStats(),appearances:1,cleanSheets:p.role==='GK'&&result.score[1]===0?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&ownEvent(e)&&e.ownGoal).length:0};sum(delta,source);
+  // A late substitute cannot claim a full clean sheet. Preserve old results.
+  const keeperMinutes=p.ticksPlayed===undefined||p.ticksPlayed>=Math.ceil((result.ticks??2400)*2/3);
+  const delta={...blankStats(),appearances:1,cleanSheets:p.role==='GK'&&result.score[1]===0&&keeperMinutes?1:0,ownGoals:Array.isArray(result.events)?result.events.filter(e=>e.kind==='goal'&&e.team===1&&ownEvent(e)&&e.ownGoal).length:0};sum(delta,source);
   const row=perf.players[p.id]??={...blankStats(),appearances:0,cleanSheets:0,ownGoals:0};
-  sum(row,delta);row.appearances++;row.cleanSheets+=delta.cleanSheets;row.ownGoals+=delta.ownGoals;
+  sum(row,delta);row.appearances=(row.appearances??0)+1;row.cleanSheets=(row.cleanSheets??0)+delta.cleanSheets;row.ownGoals=(row.ownGoals??0)+delta.ownGoals;
+  if(active.fixture.gameplayRevision>=5){row.name=p.name??row.name;row.position=p.role??row.position;}
   row.recent=[recentPerformance({
     slot:active.slot,opponent:active.fixture.teams[1].name,score:result.score
   },delta,p.role),...(row.recent||[])].slice(0,5);

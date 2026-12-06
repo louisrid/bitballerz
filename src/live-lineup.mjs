@@ -20,10 +20,11 @@ export function attachLiveLineup(match,fixture,side=0){
  const participants=new Map(),rested=new Map();
  function remember(player){
   const key=playerKey(player.team,player.source.id);
-  if(!participants.has(key))participants.set(key,{id:player.source.id,team:player.team,role:player.role});
-  else participants.get(key).role=player.role;
+  if(!participants.has(key))participants.set(key,{id:player.source.id,team:player.team,role:player.role,name:player.source.name,ticksPlayed:0,enteredAt:match.tick});
+  else {const row=participants.get(key);row.role=player.role;if(row.enteredAt===null)row.enteredAt=match.tick;}
  }
  for(const p of match.players)remember(p);
+ function leave(player){const row=participants.get(playerKey(player.team,player.source.id));if(row&&row.enteredAt!==null){row.ticksPlayed+=match.tick-row.enteredAt;row.enteredAt=null;}}
  const record=match.record.bind(match);
  match.record=function(kind,team=null,player=null,details={}){
   const p=player===null?null:match.players[player],a=details.assist==null?null:match.players[details.assist];
@@ -38,7 +39,10 @@ export function attachLiveLineup(match,fixture,side=0){
    const a=event.assistId===undefined?null:indices.get(playerKey(event.assistSide,event.assistId))??null;
    addEvent(stats,{...event,player:p,assist:a});
   }
-  return rows.map((r,i)=>({...r,statistics:stats.players[i]}));
+  return rows.map((r,i)=>{
+   const {name,ticksPlayed,enteredAt,...identity}=r;
+   return {...identity,...(match.gameplayRevision>=5?{name,ticksPlayed:ticksPlayed+(enteredAt===null?0:match.tick-enteredAt)}:{}),statistics:stats.players[i]};
+  });
  };
  function safe(command){
   if(match.ball.state==='dead')return true;
@@ -61,6 +65,7 @@ export function attachLiveLineup(match,fixture,side=0){
   for(const player of team.players){
    let entry=desired.get(player.source.id);
    if(!entry){
+    leave(player);
     rested.set(player.source.id,{stamina:player.stamina,sprintWait:player.sprintWait,currentConfidence:player.currentConfidence});
     const index=unused.findIndex(p=>(p.role==='GK')===(player.id===side*11));
     if(index<0)throw Error('Invalid live lineup');

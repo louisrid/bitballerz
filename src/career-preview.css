@@ -1128,3 +1128,25 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .reward-packs.pack-progress4{--reward-tone:#eddf78;}
 .reward-packs.pack-progress5{--reward-tone:#ffb47f;}
 .reward-packs.pack-progress6{--reward-tone:#c5b5ff;}
+
+/* V95 all-time records and final mobile overflow pass. */
+.history-records { min-width:0; margin:12px 0 18px; }
+.history-records .page-section-heading { margin:10px 0; }
+.record-leaders { display:grid; gap:6px; }
+.record-leader { --record-tone:#b9c5d8; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"label value" "name value" "position value"; text-align:left; align-items:center; gap:2px 10px; padding:10px 12px; min-height:72px; color:#fff; background:#111; border:1px solid #303030; border-left:3px solid var(--record-tone); border-radius:var(--radius-m); min-width:0; width:100%; }
+.record-leader.record-goals { --record-tone:#ffd160; }
+.record-leader.record-assists { --record-tone:#91c4ff; }
+.record-leader.record-cleanSheets,.record-leader.record-saves { --record-tone:#72d9bf; }
+.record-leader.record-tackles,.record-leader.record-interceptions { --record-tone:#ffac8f; }
+.record-leader.record-appearances { --record-tone:#c5b5ff; }
+.record-label { grid-area:label; color:var(--record-tone); font-size:var(--type-small); }
+.record-player { grid-area:name; font-size:var(--type-medium); overflow-wrap:anywhere; min-width:0; }
+.record-position { grid-area:position; color:#bdbdbd; font-size:var(--type-tiny); }
+.record-value { grid-area:value; font-size:var(--type-large); font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; max-width:6em; }
+.history-coverage { font-size:var(--type-small); color:#bdbdbd; margin:7px 0 0; }
+.career-app .phone,.career-app #content,.store-pack-copy,.reward-copy { min-width:0; }
+.store-pack-copy strong,.store-pack-copy small,.reward-copy strong,.reward-copy small { overflow-wrap:anywhere; }
+.career-app .dock-pill { min-width:0; }
+.career-app .dock-pill>span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.career-dashboard[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }
+@media(max-width:359px) { .record-leader { padding:8px; gap:2px 6px; } .record-value { font-size:var(--type-numeral); } }

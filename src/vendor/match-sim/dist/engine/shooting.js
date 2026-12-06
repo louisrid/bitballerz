@@ -105,7 +105,7 @@ export function headerEligible(match, player) {
   return range <= match.settings.shot.headerRange && angle > 0.17;
 }
 
-function goalChance(match, quality, savingRating, confidence, penalty = false, applyConversion = true) {
+export function goalChance(match, quality, savingRating, confidence, penalty = false, applyConversion = true) {
   const settings = match.settings.shot;
   const saving = (savingRating / 100) * settings.keeperStrength;
   const effectiveConfidence = effectiveRating(match.settings, 'baseConfidence', confidence);
@@ -116,10 +116,13 @@ function goalChance(match, quality, savingRating, confidence, penalty = false, a
   }
   const chance = 0.04 + quality ** settings.qualityExponent * settings.goalSkill - saving * settings.savingEffect - keeperLift;
   if (settings.conversionScale === 0) return 0;
-  const rawChance = clamp(chance * settings.conversionScale, 0.025, 0.78);
+  const raw = chance * settings.conversionScale;
+  // A soft floor and smooth saturation preserve keeper/finisher differences
+  // on poor and excellent chances. Old fixtures retain their original math.
+  const rawChance = match.gameplayRevision>=5 ? clamp(.01+.5*(raw+Math.sqrt(raw*raw+.0004)),.01,.78) : clamp(raw,0.025,0.78);
   if (!applyConversion) return rawChance;
   const control = match.settings.actionWeights.conversion;
-  const goal = Math.min(settings.conversionCap, rawChance * control);
+  const goal = match.gameplayRevision>=5 ? settings.conversionCap * -Math.expm1(-rawChance*control*1.5/settings.conversionCap) : Math.min(settings.conversionCap,rawChance*control);
   const stopping = settings.stoppingAdjustment;
   if (stopping === 0 || goal === 0 || goal === 1) return goal;
   return stopping < 0 ? mix(goal, settings.conversionCap, -stopping) : goal * (1 - stopping);
