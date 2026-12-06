@@ -14,7 +14,8 @@ export const surname = player => displayPlayerName(player?.name).split(/\s+/u).a
 
 const hex = (colour, fallback) => /^#[0-9a-f]{6}$/i.test(colour) ? colour : fallback;
 const isKeeper = player => primaryPosition(player) === 'GK';
-export function shirtNumberInk(paint){const rgb=hex(paint,'#ffffff').slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>=.179?'#000000':'#ffffff';}
+// All shirt numbers are white; shared CSS supplies contrast.
+export function shirtNumberInk(_paint){return '#ffffff';}
 
 /* Every owned player wears the selected club kit whatever their original club.
    Goalkeepers wear a separate keeper kit built from the same club identity, so

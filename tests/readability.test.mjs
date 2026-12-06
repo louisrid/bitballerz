@@ -11,7 +11,7 @@ test('all game screens share the approved semantic typography scale',()=>{
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
   const sizes=[...read(path).matchAll(/font-size:\s*([^;}]+)/g)].map(m=>m[1].trim());
   assert(sizes.length>0);
-  for(const size of sizes)assert(Object.keys(roles).some(role=>size==='var(--text-'+role+')'),path+': '+size);
+  for(const size of sizes)assert((Object.keys(roles).some(role=>size==='var(--text-'+role+')')||(path==='src/career-preview.css'&&size==='var(--text-kit-number)')),path+': '+size);
  }
 });
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=175'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=176'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -499,3 +499,6 @@ test('every launch error and offline fallback uses the same centred refresh icon
  assert(sw.includes(icon));assert(sw.includes('<span>retry</span>'));assert(!sw.includes('<p>Unable to connect.</p>'));
  assert(game.includes('class="error-retry"'));assert(game.includes(icon));assert(css.includes('.error-retry svg{display:block;width:64px;height:64px;}'));
 });
+
+
+test('all shirt numbers share a white proportionally sized centred treatment',()=>{const css=read('src/career-preview.css');assert(css.includes('container-type:inline-size; --text-kit-number:40cqi;'));assert(css.includes('font-size:var(--text-kit-number)'));assert(css.includes('.career-app .player-kit .kit-number{color:#fff!important;}'));assert(css.includes('top:52%; left:50%; transform:translate(-50%,-50%)'));});

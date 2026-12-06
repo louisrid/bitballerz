@@ -270,14 +270,14 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 }
 .dock-tab[aria-current="true"] span { font-weight: var(--weight-text); }
 /* ---------- player representation (one shared form) ---------- */
-.player-kit { position: relative; width: 40px; aspect-ratio: 1; display: grid; place-items: center; flex: none; isolation: isolate; }
+.player-kit { position: relative; width: 40px; aspect-ratio: 1; display: grid; place-items: center; flex: none; isolation: isolate; container-type:inline-size; --text-kit-number:40cqi; }
 .player-kit .player-shirt { position: absolute; inset: 9% 2% 5%; }
 .player-kit-tile { width: 34px; }
 .kit-number {
-  position: relative; z-index: 1; margin-top: 9%;
-  font-size: var(--text-small); font-weight: var(--weight-numeral);
-  font-variant-numeric: tabular-nums; color: var(--kit-number-ink,#fff);
-  text-shadow:none;
+  position:absolute; z-index:1; top:52%; left:50%; transform:translate(-50%,-50%); margin:0;
+  font-size:var(--text-kit-number); font-family:var(--face); font-weight:var(--weight-bold);
+  font-variant-numeric: tabular-nums; color:#fff; line-height:1; letter-spacing:0; white-space:nowrap;
+  text-shadow:0 0 .10em #000,0 .04em .08em #000;
 }
 .player-kit.is-keeper::after {
   content: ''; position: absolute; inset: auto 28% 0; height: 2px; border-radius: 2px;
@@ -1343,7 +1343,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .player-entry,.career-app .career-item{background:#000;border:0;border-bottom:var(--separator-width) solid var(--section-rule);border-radius:0;box-shadow:none;}
 .career-app .player-hero{grid-template-columns:74px minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin:6px 0 22px;padding:8px 0 20px;border-bottom:var(--separator-width) solid var(--section-rule);}
 .career-app .player-hero .player-kit{width:74px;grid-row:1/3;}
-.career-app .player-hero .player-kit .kit-number{font-size:var(--text-header);}
 .career-app .player-hero .player-info{min-width:0;}
 .career-app .player-hero .player-name{font-size:var(--text-header);overflow-wrap:anywhere;line-height:1.13;}
 .career-app .player-hero .player-rating{font-size:var(--text-header);font-weight:var(--weight-heavy);}
@@ -3173,7 +3172,6 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  display:flex;align-items:center;justify-content:center;width:100%;height:76px;border:0;background:transparent;
 }
 .career-app[data-page="account"] #content .appearance-art .player-kit-preview{width:70px;height:70px;}
-.career-app[data-page="account"] #content .appearance-art .kit-number{font-size:var(--text-header);}
 .career-app[data-page="account"] #content .appearance-sample strong{font-size:var(--text-small);line-height:1.1;}
 .career-app[data-page="account"] #content .appearance-label{display:flex;justify-content:space-between;align-items:center;gap:8px;}
 .career-app[data-page="account"] #content .appearance-label span{font-size:var(--text-small);}
@@ -3204,7 +3202,8 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="account"] #content :is(button,input,select):focus-visible{outline:var(--edge-width) solid #fff;outline-offset:2px;}
 /* Numbered player shirts are solid back views in every game surface. */
 .career-app .player-kit .player-shirt{background:var(--shirt);background-image:none;}
-.career-app .player-kit .kit-number{color:var(--kit-number-ink,#fff)!important;text-shadow:none;}
+/* V176: identical white numbers, proportionally sized on every shirt. */
+.career-app .player-kit .kit-number{color:#fff!important;}
 .career-app #pack-moment .player-card-entry .player-kit-tile{filter:drop-shadow(0 0 1px #111);}
 
 /* V172: the same bold typeface on every part of the numbered player cards. */
