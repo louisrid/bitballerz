@@ -616,3 +616,14 @@ test('modern promotion earns twenty tiered packs once and objective claims stack
  assert.equal(objective.packs,3);assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'wins:50'},claimAt),/already claimed/);
  assert.equal(publicCareer(s,account,catalogue,claimAt).matchGoldEarned,s.claimableGold);
 });
+
+test('opening the first free welcome pack directly redeems the starter grant exactly once',()=>{
+ const s=newCareer(account,catalogue,start+1),now=start+1;
+ const open={action:'open-pack',packKey:'welcome',expectedPrice:0,focus:'auto'};
+ const first=applyCommand(s,account,catalogue,open,now,{rng:n=>Math.floor(n*.5)});
+ assert.equal(first.packType,'welcome');assert.equal(first.spent,0);assert.equal(s.freePacks,9);
+ assert.equal(s.rewards.find(r=>r.id==='welcome').claimed,true);
+ const second=applyCommand(s,account,catalogue,open,now,{rng:n=>Math.floor(n*.5)});
+ assert.equal(second.packType,'welcome');assert.equal(s.freePacks,8);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},now));
+});

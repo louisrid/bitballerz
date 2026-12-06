@@ -94,9 +94,9 @@ def dismiss_guide(page, verify=False):
     expect(guide).to_be_visible(timeout=15000)
     if verify:
         expect(page.locator('#guide-title')).to_have_text('welcome to bitballerz.')
-        expect(page.locator('#guide-steps li')).to_have_count(5)
-        expect(page.locator('#guide-steps li.is-current')).to_contain_text('claim 10 welcome packs')
-        expect(page.locator('#guide-go')).to_have_text('claim welcome packs')
+        expect(page.locator('#guide-steps li')).to_have_count(4)
+        expect(page.locator('#guide-steps li.is-current')).to_contain_text('open 10 welcome packs')
+        expect(page.locator('#guide-go')).to_have_text('open packs • 10 left')
         expect(page.locator('.dock-tab[data-tab=shop].coach')).to_have_count(1)
     page.locator('#guide-close').click()
     expect(guide).not_to_be_visible()
@@ -201,26 +201,19 @@ def career_flow(page, url, suffix):
     expect(page.locator('#market-section')).not_to_have_attribute('open', '')
     page.locator('#market-section summary').click()
     expect(page.locator('#market-section')).to_have_attribute('open', '')
-    assert page.locator('#claim-daily, #claim-supply, #open-free-pack, [data-claim]').count() == 0
+    expect(page.locator('#open-free-pack')).to_have_count(1)
+    assert page.locator('#claim-daily, #claim-supply, [data-claim]').count() == 0
     page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
     expect(page.locator('[data-shop-disclosure="rewards"]')).to_have_count(0)
-    expect(page.locator('#claim-supply')).to_be_visible()
+    expect(page.locator('#claim-supply, #claim-daily, [data-claim=welcome], #reward-inbox .reward-tile')).to_have_count(0)
     expect(page.locator('#active-objectives article')).to_have_count(3)
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
-    expect(page.locator('#reward-inbox .reward-tile').first).to_have_css('background-color', 'rgb(255, 255, 255)')
-    expect(page.locator('#claim-daily')).to_have_css('background-color', 'rgb(0, 0, 0)')
-    expect(page.locator('#claim-daily')).to_have_css('border-top-width', '0px')
-    expect(page.locator('#claim-daily')).to_have_css('color', 'rgb(255, 255, 255)')
-    supply_width = page.locator('#claim-supply').bounding_box()['width']
-    page.locator('#claim-daily').click()
-    expect(page.locator('#claim-daily')).to_have_count(0)
-    expect(page.locator('#reward-inbox .reward-tile').first).to_have_css('background-color', 'rgb(255, 255, 255)')
-    assert abs(page.locator('#claim-supply').bounding_box()['width'] - supply_width) <= 1
-    page.locator('[data-claim=welcome]').click()
+    expect(page.locator('#active-objectives .objective-card').first).to_have_css('background-color', 'rgb(255, 255, 255)')
+    page.locator('[data-shop-tab=shop]').click()
     expect(page.locator('#open-free-pack.coach')).to_have_count(1)
-    # Claiming the welcome gift opens Store; each earned pack opens there.
+    # Welcome packs open directly in Store; no separate gift claim.
     for i in range(10, 0, -1):
         expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
         page.locator('#open-free-pack').click()

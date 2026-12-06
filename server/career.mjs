@@ -365,6 +365,9 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
+  // Welcome packs are player packs, not a separate claim card. An explicit free
+  // welcome-pack open redeems the one-time grant within the same transaction.
+  if(body.packKey==='welcome'&&body.paid!==true&&body.expectedPrice===0&&state.rewards.some(r=>r.id==='welcome'&&!r.claimed))claimReward(state,'welcome',now,division);
   const offer=packOffer(state,division,typeof body.packKey==='string'?body.packKey:null,body.paid===true,now>=FINAL_RULES_START_MS,now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,now>=ECONOMY_V9_START_MS,now>=ECONOMY_V10_START_MS);
   const focus=validatePackSelection(offer,body);
   if(state.gold<offer.price)throw err(409,'Not enough gems.');

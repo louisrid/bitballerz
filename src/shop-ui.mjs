@@ -4,16 +4,17 @@ export function shopClaimGroups(state){
  const ids=new Set(objectives.map(o=>o.rewardId).filter(Boolean));
  const pending=(state.rewards??[]).filter(r=>!r.claimed);
  const activeRewards=Object.fromEntries(pending.filter(r=>ids.has(r.id)).map(r=>[r.id,r]));
- const wrap=r=>({kind:'reward',reward:r});
- const welcome=pending.filter(r=>r.id==='welcome').map(wrap);
- const promotions=pending.filter(r=>r.id.startsWith('promotion:')).map(wrap);
- const daily=state.dailyLogin&&!state.dailyLogin.claimed?[{kind:'daily',reward:state.dailyLogin}]:[];
- const current=[...welcome,...daily,...promotions];
- const legacy=pending.filter(r=>!ids.has(r.id)&&r.id!=='welcome'&&!r.id.startsWith('promotion:')).map(wrap);
- const queue=[...current,...legacy];
- return {objectives,activeRewards,ready:queue.slice(0,3),more:queue.slice(3)};
+ // Only the three live objective slots are claimable on this screen.
+ return {objectives,activeRewards};
 }
 export function shopFreePacks(state){
  const stacks=state.freePackStacks??(state.freePacks>0&&state.pack?[{key:state.pack.key,name:state.pack.name,count:state.freePacks,available:state.pack.odds?.available!==false}]:[]);
- return [...stacks].filter(s=>s.count>0).sort((a,b)=>Number(b.key==='welcome')-Number(a.key==='welcome'));
+ const available=stacks.filter(s=>s.count>0).map(s=>({...s}));
+ const welcome=(state.rewards??[]).find(r=>r.id==='welcome'&&!r.claimed&&r.packs>0);
+ if(welcome){
+  const existing=available.find(s=>s.key==='welcome');
+  if(existing)existing.count+=welcome.packs;
+  else available.push({key:'welcome',name:'Welcome Pack',count:welcome.packs,available:true});
+ }
+ return available.sort((a,b)=>Number(b.key==='welcome')-Number(a.key==='welcome'));
 }

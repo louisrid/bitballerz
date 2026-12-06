@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,packRevealTiming} from './league-overview.mjs';
-import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=146';
+import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=147';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs?v=146';
@@ -142,8 +142,7 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  else if(!pendingCommand&&noticePersistent)inform('');
  nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+15000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
- if(next.receipt?.type==='reward'&&next.receipt.rewardId==='welcome'&&page==='rewards'&&!rewardTransition)changePage('shop');
- else if(!previous&&page==='leaderboards')loadBoard(boardSelection);
+ if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
  if(!next.pendingMatches)window.bbLaunch?.reveal();
 }
@@ -159,21 +158,23 @@ function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})
 function command(action,payload={}){if(page==='rewards'&&rewardTransition)return;if(!state||(state.pendingMatches&&action!=='claim-supply'&&(action!=='claim-gold'||state.supply)))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
 let seenPromotion=null;
 /* ---------- first-run guidance ----------
-   One next step at a time, worked out from the real career state: claim the
-   welcome packs, open them, field the best XI, then claim match gems. The
+   One next step at a time: open welcome player packs, field the best XI,
+   then claim match gems. The
    step is highlighted where it happens, explained on the page it opens, and
    listed in full in the guide, which opens once per club and is always
    available from account. */
 function guideStep(){
  if(!state)return null;
  const j=state.journey;
- if(!j.welcomeClaimed)return {id:'welcome',page:'rewards',target:'rewards',action:'claim welcome packs'};
- if(state.freePacks&&j.packsOpened<10)return {id:'packs',page:'shop',target:'rewards',action:`open packs • ${state.freePacks} left`};
+ if(!j.welcomeClaimed||(state.freePacks&&j.packsOpened<10)){
+  const count=shopFreePacks(state).reduce((sum,p)=>sum+p.count,0);
+  if(count)return {id:'packs',page:'shop',target:'rewards',action:`open packs • ${count} left`};
+ }
  if(compareFormationScores(ownedProfile,savedProfile)>0)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold&&j.packsOpened<10)return {id:'gold',page:'home',target:'claim-gold',action:`claim ${number(state.claimableGold)} gems`};
  return null;
 }
-const GUIDE_HINTS={welcome:{page:'rewards',text:'claim 10 packs'},packs:{page:'shop',text:'open your packs'},xi:{page:'squad',text:'pick best xi'}};
+const GUIDE_HINTS={packs:{page:'shop',text:'open your packs'},xi:{page:'squad',text:'pick best xi'}};
 function guideHint(on){return '';}
 function guideHintBox(on){
  const step=guideStep(),hint=step&&GUIDE_HINTS[step.id];
@@ -195,8 +196,7 @@ function openGuide(auto=false){
  const j=state.journey;
  const better=compareFormationScores(ownedProfile,savedProfile)>0;
  const items=[
-  {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'shop then claim.'},
-  {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open welcome packs',text:'shop then store.'},
+  {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open 10 welcome packs',text:'shop then store.'},
   {done:j.welcomeClaimed&&j.packsOpened>=10&&!better,title:'pick your best xi',text:'manage game then best xi.'},
   {done:state.stats.played>0,title:'let the matches play',text:'one match every 3 minutes. claim gems on home.'},
   {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'meet the league targets.':'earn league rewards.'}
@@ -402,37 +402,32 @@ function beginRewardTransition(body,next){
  if(page!=='rewards'||rewardTransition||reducedRewardMotion())return;
  const receipt=next.receipt;
  const button=body.action==='claim-reward'&&receipt?.type==='reward'&&receipt.rewardId===body.rewardId
-  ?Array.from(root.querySelectorAll('[data-claim]')).find(b=>b.dataset.claim===body.rewardId)
-  :body.action==='claim-daily'&&receipt?.type==='daily-login'?$('claim-daily')
-  :body.action==='claim-supply'&&receipt?.type==='supply'?$('claim-supply'):null;
+  ?Array.from(root.querySelectorAll('#active-objectives [data-claim]')).find(b=>b.dataset.claim===body.rewardId):null;
  const tile=button?.closest(rewardTiles);if(!tile||typeof tile.animate!=='function')return;
- const key=shopTileKey(tile),welcome=body.action==='claim-reward'&&body.rewardId==='welcome';
+ const key=shopTileKey(tile);
  const run={key,animation:tile.animate([{opacity:1},{opacity:1,offset:.24},{opacity:0}],{duration:950,easing:'ease-in-out',fill:'forwards'}),timer:null};
  rewardTransition=run;
  run.timer=setTimeout(()=>{
   if(rewardTransition!==run)return;
   rewardTransition=null;
   if(page!=='rewards'){run.animation.cancel();return;}
-  if(welcome){changePage('shop');run.animation.cancel();return;}
   rewardSignature='';renderRewards();
   const nextTile=Array.from(root.querySelectorAll(rewardTiles)).find(t=>shopTileKey(t)===key);
   run.animation.cancel();
   if(nextTile)nextTile.animate([{opacity:0},{opacity:1}],{duration:360,easing:'ease-out'});
  },980);
 }
-const shopActions='[data-claim],[data-free-pack],[data-pack],[data-buy],#claim-daily,#claim-supply,#refresh-store';
+const shopActions='[data-claim],[data-free-pack],[data-pack],[data-buy],#refresh-store';
 function syncShopControls(){
  const locked=!canChange()||Boolean(rewardTransition);
  root.querySelectorAll(shopActions).forEach(button=>{
-  if(button.id!=='claim-supply'){const disabled=locked||button.hasAttribute('data-unavailable');if(button.disabled!==disabled)button.disabled=disabled;}
+  const disabled=locked||button.hasAttribute('data-unavailable');if(button.disabled!==disabled)button.disabled=disabled;
  });
- updateSupplyCountdown();
 }
 function shopTileKey(tile){
  const button=tile.querySelector(shopActions);
  return tile.dataset.objectiveKey?'objective:'+tile.dataset.objectiveKey:
-  button?(button.id==='claim-daily'||button.id==='claim-supply'?button.id:
-   ['claim','freePack','pack','buy'].map(key=>button.dataset[key]===undefined?'':key+':'+button.dataset[key]).find(Boolean)||button.id):'';
+  button?(['claim','freePack','pack','buy'].map(key=>button.dataset[key]===undefined?'':key+':'+button.dataset[key]).find(Boolean)||button.id):'';
 }
 const shopMarkupKeys=new WeakMap();
 function shopNodeKey(node){
@@ -549,38 +544,27 @@ function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state
 function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
 }
-function supplyCountdown(s){const m=Math.max(0,Math.ceil((s.nextAt-serverTime())/60000));return `${Math.floor(m/60)}h ${m%60}m`;}
-function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||!canChange()||Boolean(rewardTransition);if(rewardTransition){if(!b.disabled)b.disabled=true;return;}if(node.textContent!==label)node.textContent=label;b.toggleAttribute('data-unavailable',!ready);if(b.disabled!==disabled)b.disabled=disabled;}
 function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
 function rewardSummary(r){return [r.packs?`${number(r.packs)} ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
 function renderRewards(){
  if(rewardTransition){syncShopControls();return;}
  const ready=canChange(),off=ready?'':' disabled';
- const groups=shopClaimGroups(state),supply=state.supply;
- const key=JSON.stringify([groups,supply,guideStep()?.id??null]);
+ const groups=shopClaimGroups(state);
+ const key=JSON.stringify([groups,guideStep()?.id??null]);
  if(key===rewardSignature&&root.querySelector('#reward-inbox')){syncShopControls();return;}
  rewardSignature=key;
  rememberShopDisclosures();
- const claim=r=>rewardTile(r.id==='welcome'?'welcome':r.id.startsWith('promotion:')?'promotion':r.packs?'packs':'milestone',r.title,rewardSummary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`);
- const row=r=>r.kind==='daily'?rewardTile('daily','Daily',rewardSummary(r.reward),`<button type="button" class="career-action reward-claim" id="claim-daily"${off}>claim</button>`):claim(r.reward);
  const labels={wins:'Wins',goals:'Goals',signings:'Signings'};
  const objectives=groups.objectives.map(o=>{
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
   return `<article data-objective-key="${e(o.key)}" class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
  replaceShopMarkup(`${shopNavigation("rewards")}<div id="reward-inbox">
-  ${supply||groups.ready.length?`<section class="reward-section" aria-label="Earned and daily rewards">
-    ${groups.ready.map(row).join('')}
-    ${supply?rewardTile('supply','Supply',`${gold(supply.gold)} • <span id="supply-countdown"></span>`,`<button type="button" class="career-action reward-claim" id="claim-supply" disabled>claim</button>`):''}
-  </section>`:''}
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
-  ${!supply&&!groups.ready.length&&!objectives?'<p class="dim">Nothing to claim</p>':''}
+  ${!objectives?'<p class="dim">No active quests</p>':''}
  </div>`);
  syncShopControls();
- if($('claim-supply'))$('claim-supply').onclick=()=>command('claim-supply',{expectedRevision:state.supply.revision});
- if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:state.dailyLogin.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
- if(guideStep()?.id==='welcome')coach('[data-claim="welcome"]');
 }
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
@@ -736,7 +720,7 @@ function renderClaimButton(){
  $('pending-gold').textContent=number(amount);
  $('claim-status').textContent=settling?'settling':full?'claim gems • full':'claim gems';
  button.setAttribute('aria-label',settling?'Match gems settling':`Claim ${number(amount)} match gems`);
- const available=!!state&&((!state.pendingMatches&&(Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)))||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
+ const available=!!state&&!state.pendingMatches&&(shopFreePacks(state).length>0||Object.keys(shopClaimGroups(state).activeRewards).length>0);
  tab?.classList.toggle('reward-ready',available);
  tab?.setAttribute('aria-label',available?'Shop, rewards ready':'Shop');
 }
@@ -1130,7 +1114,6 @@ function paintFrame(){
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' • '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  flushActionNotice(paint);
   if(page==='shop')updateStoreCountdown();
-  if(page==='rewards')updateSupplyCountdown();
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
  }
 function tick(){if(document.hidden){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}

@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=146'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=147'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -394,7 +394,7 @@ test('v145 shop cards use stable inverted surfaces and in-place command locking'
  assert(css.includes('background:#000;color:#fff;border:0;outline:0;box-shadow:none;'));
  assert(css.includes('height:44px;min-height:44px;max-height:44px;'));
  assert(css.includes('[data-unavailable]'));
- assert(js.includes('JSON.stringify([groups,supply,guideStep()?.id??null])'));
+ assert(js.includes('JSON.stringify([groups,guideStep()?.id??null])'));
  assert(js.includes("if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}"));
  assert(js.includes('function replaceShopMarkup(markup)'));
  assert(js.includes('button.focus({preventScroll:true})'));
@@ -412,4 +412,12 @@ test('v146 confirmed reward transition and full club roster',()=>{
  assert(js.includes('data-roster-starter'));
  assert(css.includes('color:#fff!important;opacity:1!important'));
  assert(css.includes('width:34px;max-width:34px;'));
+});
+
+test('v147 claim is only current quest cards; welcome player packs open in store',()=>{
+ const js=read('src/career-preview.mjs');
+ const claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){'));
+ assert(claim.includes('id="active-objectives"'));
+ assert(!/groups\.ready|groups\.more|claim-daily|claim-supply|rewardTile\(/.test(claim));
+ assert(js.includes('shopFreePacks(state)'));
 });
