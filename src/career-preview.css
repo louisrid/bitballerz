@@ -2491,7 +2491,7 @@ body.career-app{--dock:var(--control-nav);}
 .league-pyramid-tier.lower{border-color:#676767;color:#fff;background:#171717;}
 .league-pyramid-tier.locked{border-color:#414141;color:#999;}
 .league-pyramid-tier.next{border-color:var(--accent);color:var(--accent);}
-.league-pyramid-tier.current{background:var(--gem);color:#000;border-color:var(--gem);}
+.league-pyramid-tier.current{background:var(--gem);color:#000;border-color:transparent;}
 .career-app #pack-moment{overflow-y:auto;overscroll-behavior:contain;background:#000;align-items:safe center;}
 .career-app #pack-moment .pack-moment-inner{width:min(100%,400px);margin:auto;gap:16px;}
 .pack-contents{position:relative;background:#202020;padding:12px;border-radius:var(--radius-m);border:var(--edge-width) solid var(--divider);min-height:160px;display:grid;align-content:center;}
