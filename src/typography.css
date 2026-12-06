@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Bold.ttf?v=123') format('truetype');
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=124') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -41,11 +41,11 @@
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
   --surface: #000;
-  --edge: #525252;
-  --edge-strong: #525252;
-  --hairline: #525252;
+  --edge: #686868;
+  --edge-strong: #686868;
+  --hairline: #686868;
   --motion-feedback: 160ms;
-  --divider: #525252;
+  --divider: #686868;
   --accent: #00b5f5;
   /* the logo swoosh: light blue into saturated blue */
   --accent-light: #00c9f8;

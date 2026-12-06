@@ -83,7 +83,7 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1\.25px/);
- assert.match(tokens,/--edge:\s*#525252/);assert.match(tokens,/--text-small:\s*13px/);
+ assert.match(tokens,/--edge:\s*#686868/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
@@ -105,12 +105,12 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=123'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=124'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#525252','edge-strong':'#525252',hairline:'#525252',divider:'#525252','edge-width':'1.25px','edge-width-strong':'1.25px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#686868','edge-strong':'#686868',hairline:'#686868',divider:'#686868','edge-width':'1.25px','edge-width-strong':'1.25px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:1.25px'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
@@ -121,8 +121,8 @@ test('v120 dark rounded cards, straight dividers, green gems and white accessibl
 
 test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
- assert.match(tokens,/--edge:\s*#525252;/);
- assert.match(tokens,/--edge-strong:\s*#525252;/);
+ assert.match(tokens,/--edge:\s*#686868;/);
+ assert.match(tokens,/--edge-strong:\s*#686868;/);
  assert.match(tokens,/--edge-width:\s*1\.25px;/);
  assert.match(tokens,/--edge-width-strong:\s*1\.25px;/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
@@ -143,7 +143,7 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
 test('v122 common control rhythm and balanced icon-label groups',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--control-gap:6px;'));
- assert(tokens.includes('--edge-width: 1.25px;'));assert(tokens.includes('--divider: #525252;'));
+ assert(tokens.includes('--edge-width: 1.25px;'));assert(tokens.includes('--divider: #686868;'));
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
@@ -182,4 +182,14 @@ test('v123 away summary uses a separate foreground-activity clock with a 15-minu
  assert(js.includes('visit.inactiveFor(before.at)>=AWAY_MIN_MS'));
  assert(js.includes('checkedAwaySession!==visit.id'));
  assert(!js.includes('checkpoint.at-before.at>=60000'));
+});
+
+test('v124 wallet has one neutral frame, green icon and white value',()=>{
+ const css=read('src/career-preview.css'),html=read('career-preview.html'),tokens=read('src/typography.css');
+ assert(tokens.includes('--divider: #686868;'));
+ assert(html.includes('class="wallet-copy"><strong id="gold-amount"'));
+ assert(css.includes('.career-app .currency-cluster .wallet-copy strong{\n color:#fff;'));
+ assert(css.includes('.career-app .currency-cluster .currency[hidden]{display:none;}'));
+ assert(css.includes('.career-app .currency-cluster .gem-face{fill:var(--gem);}'));
+ assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*var\(--(?:gold(?:-[\w-]+)?|gem(?:-[\w-]+)?|reward-tone|tier-uncommon)\)/.test(css));
 });
