@@ -24,10 +24,10 @@ export function leagueOverviewMarkup(s){
  let progress='';
  if(promotion)progress='<h3>next: '+e(promotion.next.toLowerCase())+'</h3>'+d.targets.map(target).join('');
  else if(current===divisions.length-1&&current>=0)progress='<h3>top division</h3><p>highest league reached</p>'+(mastery?'<div class="league-target"><span>league points</span><strong>'+n(mastery.points)+'</strong></div>'+(mastery.next?target({label:'next points milestone',value:mastery.points,target:mastery.next.target}):'<p>all milestones complete</p>'):'');
- return '<section class="league-recent"><h3>last 5 results</h3><div class="league-results" aria-label="Oldest to newest">'+form+'</div></section><div class="league-overview-grid"><section class="league-overview-details"><h3>current league</h3><strong class="league-current-name">'+e(s.division.toLowerCase())+'</strong><div class="league-metrics"><div><small>level</small><strong>'+n(level.level)+'</strong></div><div><small>position</small><strong>'+(d.rank?'#'+n(d.rank):'–')+'</strong></div></div>'+target({label:'level xp',value:level.progress,target:level.target})+'<section class="league-targets">'+progress+'</section></section><section class="league-pyramid"><h3>league pyramid</h3><ol>'+rows+'</ol></section></div>';
+ return '<section class="league-recent"><h3>last 5 results</h3><div class="league-results" aria-label="Oldest to newest">'+form+'</div></section><div class="league-overview-grid"><section class="league-overview-details"><h3>current league</h3><strong class="league-current-name">'+e(s.division.toLowerCase())+'</strong><div class="league-metrics"><div><small>level</small><strong>'+n(level.level)+'</strong></div><div><small>position</small><strong>'+(d.rank?'#'+n(d.rank):'–')+'</strong></div></div><p class="league-points-total">'+n(d.points)+' division pts</p>'+target({label:'level xp',value:level.progress,target:level.target})+'<section class="league-targets">'+progress+'</section></section><section class="league-pyramid"><h3>league pyramid</h3><ol>'+rows+'</ol></section></div>';
 }
 export function packRevealTiming(count,reduced=false){
- const size=Math.max(0,Math.floor(Number(count)||0));
+ const size=Number.isFinite(Number(count))?Math.max(0,Math.floor(Number(count))):0;
  if(reduced||!size)return {start:0,step:0,end:0};
  const start=900+Math.min(700,size*75),step=Math.min(550,Math.max(140,Math.round(3500/Math.max(1,size-1))));
  return {start,step,end:start+(size-1)*step+650};

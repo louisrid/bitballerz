@@ -26,7 +26,7 @@ let ownedProfile=null,savedProfile=null;
 let squadSlot=9,benchQuery='',benchLimit=12,collectionFilter={query:'',role:'all',rarity:'all'},collectionLimit=30;
 let boardSelection='friends', boardResult=null, boardRequest=0;
 const boardCache=new Map(),profileCache=new Map();
-let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,tagHeld=false,pointerKind='mouse';
+let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,pointerKind='mouse';
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 
@@ -386,10 +386,10 @@ function twoTap(button,run){
 let packTimers=[],packRevealing=false;
 function cancelPackTimers(){packTimers.forEach(clearTimeout);packTimers=[];}
 function packLater(fn,ms){packTimers.push(setTimeout(fn,ms));}
-function finishPackReveal(){
+function finishPackReveal(skip=false){
  cancelPackTimers();packRevealing=false;
  const layer=$('pack-moment'),cards=$('pack-moment-cards');
- layer.classList.remove('pack-opening');$('pack-anticipation').hidden=true;
+ layer.classList.remove('pack-opening');layer.classList.toggle('pack-instant',skip);$('pack-anticipation').hidden=true;
  cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
  $('pack-moment-kicker').textContent=lastPack?.free?'free pack':'new players';
  $('pack-moment-gain').hidden=!(lastPack?.upgrade?.delta>0);
@@ -403,11 +403,11 @@ function showPackMoment(receipt){
  cards.innerHTML=players.map(p=>playerCard(p)).join('');
  const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=true;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
  const nodes=[...cards.querySelectorAll('.player-card-entry')];
- packRevealing=timing.end>0;layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
+ packRevealing=timing.end>0;layer.classList.remove('pack-instant');layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
  nodes.forEach(card=>{card.disabled=packRevealing;});
  $('pack-moment-ok').textContent=packRevealing?'skip reveal':'continue';
  if(!layer.open)layer.showModal();layer.scrollTop=0;
- if(!packRevealing){finishPackReveal();return;}
+ if(!packRevealing){finishPackReveal(true);return;}
  packLater(()=>{$('pack-anticipation').hidden=true;layer.classList.remove('pack-opening');$('pack-moment-kicker').textContent='revealing players';},timing.start);
  nodes.forEach((card,i)=>packLater(()=>{card.classList.add('revealed');},timing.start+i*timing.step));
  packLater(finishPackReveal,timing.end);
@@ -815,14 +815,11 @@ function renderClub(){
  const mode=state.tactics?.mode||'Balanced';
  if($('tactic-pill').textContent!==mode){$('tactic-pill').textContent=mode;$('tactic-pill').setAttribute('aria-label',`Team style: ${mode}. Change`);}
 }
-function clearTag(){clearTimeout(tagTimer);tagTimer=0;tagHeld=false;pitch.highlight=null;}
-// Hover (mouse) or tap a marker on the live pitch to see who it is.
-function tagPlayer(id,hold){
- const player=match?.players?.[id],teams=state?.active?.fixture?.teams;
- clearTimeout(tagTimer);tagTimer=0;tagHeld=hold;
- if(!player||!teams){pitch.highlight=null;return;}
- pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),team:(teams[player.team]?.name||'').toLowerCase()};
- if(hold)tagTimer=setTimeout(clearTag,4000);
+function clearTag(){clearTimeout(tagTimer);tagTimer=0;pitch.highlight=null;}
+function tagPlayer(id){
+ clearTag();const player=match?.players?.[id];if(!player)return;
+ pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),compact:true,expiresAt:performance.now()+1000};
+ tagTimer=setTimeout(clearTag,1000);
 }
 function tacticMenu(open){
  const menu=$('tactic-menu'),pill=$('tactic-pill');
@@ -977,10 +974,14 @@ function updateCollection(){
 }
 
 let detailSecond=-1,lastPaint=0,homeShare=-1;
-// Full screen, only from the button on the pitch. Android, iPad and desktop
-// use real full screen turned landscape. iPhone Safari cannot make a page
-// full screen, so the full view itself turns sideways: hold the phone landscape.
+// Mobile match stays embedded; desktop can still use match focus.
+const mobileMatch=matchMedia('(any-pointer: coarse), (max-width: 600px)');
+function syncFullscreenControl(){
+ const button=$('match-fullscreen');button.hidden=mobileMatch.matches;button.disabled=mobileMatch.matches;
+ if(mobileMatch.matches)matchFocus?.close();
+}
 function goFullscreen(){
+ if(mobileMatch.matches)return;
  clearTag();
  const surface=$('match-focus-surface');
  matchFocus.open();
@@ -1004,7 +1005,7 @@ root.addEventListener('click',event=>{
 const BACK_TO={'player-card':null,'friends-search':'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home'};
 $('back').onclick=()=>changePage(page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home');
 
-$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>packRevealing?finishPackReveal():hidePackMoment();$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(packRevealing)finishPackReveal();else hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
+$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>packRevealing?finishPackReveal(true):hidePackMoment();$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(packRevealing)finishPackReveal(true);else hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
 document.addEventListener('click',event=>{if(event.target.closest('[data-friend-search]')){friendSearchBack=page;changePage('friends-search');}});
 $('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);
@@ -1012,7 +1013,7 @@ document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=openLeagueO
  $('league-overview-close').onclick=()=>$('league-overview').close();
  $('league-overview').addEventListener('click',event=>{if(event.target===$('league-overview'))$('league-overview').close();});
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
 // Check for new deployments on resume, without interrupting saved commands.
 let checkingVersion=false;

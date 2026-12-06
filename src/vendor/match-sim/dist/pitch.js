@@ -219,45 +219,52 @@ function fitText(ctx, text, max) {
   return cut.trimEnd() + '…';
 }
 
+export function playerTagOpacity(tag,now=performance.now()){
+ if(!Number.isFinite(tag?.expiresAt))return 1;
+ return Math.min(1,Math.max(0,(tag.expiresAt-now)/350));
+}
 // Identical black and white player name tags on both sides. Team colours belong on markers only.
 function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   const unit = WORLD.width / canvasWidth;
+  const opacity=playerTagOpacity(tag);
+  if(opacity<=0)return;
   ctx.save();
-  ctx.lineWidth = 2.2 * unit;
+  ctx.globalAlpha*=opacity;
+  ctx.lineWidth = (tag.compact?1.5:2.2) * unit;
   ctx.strokeStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(player.x, player.y, radius + 2.6 * unit, 0, Math.PI * 2);
+  ctx.arc(player.x, player.y, radius + (tag.compact?1.6:2.6) * unit, 0, Math.PI * 2);
   ctx.stroke();
-  const nameSize = 14 * unit;
-  const teamSize = 12 * unit;
-  const padX = 9 * unit;
-  const padY = 6 * unit;
-  const lineGap = 2 * unit;
+  const nameSize = (tag.compact?11:14) * unit;
+  const teamSize = tag.compact?0:12 * unit;
+  const padX = (tag.compact?5:9) * unit;
+  const padY = (tag.compact?3:6) * unit;
+  const lineGap = tag.compact?0:2 * unit;
   const gap = 4 * unit;
   const maxText = WORLD.width - 2 * gap - 2 * padX;
   ctx.font = '700 ' + nameSize + 'px Utendo';
   const name = fitText(ctx, tag.name, maxText);
   const nameWidth = ctx.measureText(name).width;
-  ctx.font = '700 ' + teamSize + 'px Utendo';
-  const team = fitText(ctx, tag.team, maxText);
-  const teamWidth = ctx.measureText(team).width;
+  if(teamSize)ctx.font = '700 ' + teamSize + 'px Utendo';
+  const team=teamSize?fitText(ctx,String(tag.team??''),maxText):'';
+  const teamWidth=teamSize?ctx.measureText(team).width:0;
   const width = Math.max(nameWidth, teamWidth) + 2 * padX;
   const height = nameSize + teamSize + lineGap + 2 * padY;
   const left = clamp(player.x - width / 2, -WORLD.x + gap, WORLD.width - WORLD.x - width - gap);
   // Keep clear of the overlay controls along the top edge of the pitch.
   const above = player.y - radius - 4 * unit - height;
-  const top = above >= -WORLD.y + 46 * unit ? above : player.y + radius + 4 * unit;
+  const top = clamp(above >= -WORLD.y + 46 * unit ? above : player.y + radius + 4 * unit,-WORLD.y+gap,WORLD.height-WORLD.y-height-gap);
   ctx.fillStyle = '#000000';
   ctx.beginPath();
-  ctx.roundRect(left, top, width, height, 6 * unit);
+  ctx.roundRect(left, top, width, height, (tag.compact?4:6) * unit);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 ' + nameSize + 'px Utendo';
   ctx.fillText(name, left + width / 2, top + padY + nameSize / 2);
-  ctx.font = '700 ' + teamSize + 'px Utendo';
-  ctx.fillText(team, left + width / 2, top + padY + nameSize + lineGap + teamSize / 2);
+  if(teamSize){ctx.font = '700 ' + teamSize + 'px Utendo';
+  ctx.fillText(team, left + width / 2, top + padY + nameSize + lineGap + teamSize / 2);}
   ctx.restore();
 }
 

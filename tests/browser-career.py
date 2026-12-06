@@ -131,10 +131,15 @@ def career_flow(page, url, suffix):
     page.mouse.click(box['x'] + 6, box['y'] + box['height'] - 8)
     page.wait_for_timeout(200)
     assert not page.locator('#match-focus').is_visible()
-    page.locator('#match-fullscreen').click()
-    expect(page.locator('#match-focus #pitch')).to_be_visible()
-    assert_landscape_focus(page)
-    page.locator('#match-focus-stats').click()
+    if suffix == 'desktop':
+        page.locator('#match-fullscreen').click()
+        expect(page.locator('#match-focus #pitch')).to_be_visible()
+        assert_landscape_focus(page)
+        page.locator('#match-focus-stats').click()
+    else:
+        expect(page.locator('#match-fullscreen')).to_be_hidden()
+        assert not page.locator('#match-focus').is_visible()
+        page.locator('#match-stats-open').click()
     # Live match page: score, possession and your XI with ovr, apps, goals, assists.
     expect(page.locator('#live-score')).to_be_visible()
     expect(page.locator('.live-table [data-live]')).to_have_count(11)
@@ -193,6 +198,8 @@ def career_flow(page, url, suffix):
         page.locator('#open-free-pack').click()
         expect(page.locator('#pack-moment')).to_be_visible()
         if i > 1:
+            if page.locator('#pack-moment-ok').text_content() == 'skip reveal':
+                page.locator('#pack-moment-ok').click()
             page.locator('#pack-moment-ok').click()
             expect(page.locator('#pack-moment')).to_be_hidden()
     expect(page.locator('.pack-reveal [data-profile]')).to_have_count(3)
@@ -263,6 +270,13 @@ def career_flow(page, url, suffix):
     # Shop is a dock tab, so it has no back button: the dock goes home.
     expect(page.locator('#back')).to_be_hidden()
     page.locator('.dock-tab[data-tab=home]').click()
+    page.locator('#tier-badge').click()
+    expect(page.locator('#league-overview')).to_be_visible()
+    expect(page.locator('#league-overview .league-result')).to_have_count(5)
+    expect(page.locator('#league-overview .league-pyramid-tier.current')).to_have_count(1)
+    page.locator('#league-overview-close').click()
+    expect(page.locator('#league-overview')).to_be_hidden()
+    assert abs(page.locator('#league-card').bounding_box()['height']-page.locator('.section-head[data-page=leaderboards]').bounding_box()['height']) < 1
     page.locator('#league-card').click()
     expect(page.locator('#league-panel')).to_be_visible()
     expect(page.locator('#home')).to_be_visible()
@@ -330,6 +344,8 @@ def purchase_flow(page, url):
     page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
     league_pack.click()
     expect(page.locator('#pack-moment .pack-reveal [data-profile]')).to_have_count(3)
+    if page.locator('#pack-moment-ok').text_content() == 'skip reveal':
+        page.locator('#pack-moment-ok').click()
     page.locator('#pack-moment-ok').click()
     expect(page.locator('#pack-moment')).to_be_hidden()
     after = career_api(page, url)
