@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=154'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=155'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -312,7 +312,7 @@ test('v138 no blue or grey outline overrides and claim geometry is stable',()=>{
  assert(css.includes('width:100%;min-width:0;height:90px;min-height:90px;max-height:90px;'));
  assert(css.includes('#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full)'));
  assert(css.includes('box-shadow:none;transform:none;animation:none;transition:none;'));
- assert(css.includes('width:132px;min-width:132px;max-width:132px;'));
+ assert(css.includes('width:96px;min-width:96px;max-width:96px;'));
  assert(css.includes('.career-app .phone{overflow-anchor:none;}'));
 });
 
@@ -434,6 +434,8 @@ test('claim gems stays green filled with white text in every button state',()=>{
 
 test('away gem earnings use the same green fill and white text as Claim Gems',()=>{const css=read('src/career-preview.css'),html=read('career-preview.html');assert(html.includes('class="away-gold"'));assert(css.includes('.away-grid>.away-gold{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}'));assert(css.includes('.away-grid>.away-gold :is(strong,span){color:#fff!important;}'));});
 
-test('green filled gem surfaces use white ink in their normal and animated states',()=>{const css=read('src/career-preview.css');assert(css.includes('.currency-gold #gold-amount{color:#fff;}'));assert(css.includes('.gem-flight-wallet strong{font-size:var(--text-subheader);color:#fff;'));assert(css.includes('.gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}'));assert(css.includes('.league-pyramid-tier.current{background:var(--gem);color:#fff;border-color:transparent;}'));assert(css.includes('.career-friend-result button:not(:disabled){background:var(--gem-button);color:#fff;border-color:transparent;box-shadow:none;}'));});
+test('green filled gem surfaces use white ink in their normal and animated states',()=>{const css=read('src/career-preview.css');assert(css.includes('.currency-gold #gold-amount{color:#fff;}'));assert(css.includes('.gem-flight-wallet strong{font-size:var(--text-subtitle);line-height:1.2;color:#fff;'));assert(css.includes('.gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}'));assert(css.includes('.league-pyramid-tier.current{background:var(--gem);color:#fff;border-color:transparent;}'));assert(css.includes('.career-friend-result button:not(:disabled){background:var(--gem-button);color:#fff;border-color:transparent;box-shadow:none;}'));});
 
 test('shared vivid green replaces the previous accent throughout first-party UI',()=>{for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#(?:00ff45|008438)\b|rgb\(0 (?:255 69|132 56)\b/i.test(read(path)),path);});
+
+test('compact header wallet and animated proxy use the same stable dimensions',()=>{const css=read('src/career-preview.css'),js=read('src/gem-effects.mjs');assert(css.includes('height:36px;min-height:36px;max-height:36px;flex:0 0 96px;'));assert(css.includes('padding:5px 6px;gap:5px;align-items:center;justify-content:center;'));assert(css.includes('width:17px;height:17px;flex:0 0 17px;'));assert(css.includes('width:96px;height:36px;min-height:36px;background:var(--gem-button)'));assert(js.includes('viewportWidth-wr.right'));});

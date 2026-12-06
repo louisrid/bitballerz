@@ -59,7 +59,7 @@ export function createGemFlight(doc,wallet,numberNode,format,coin){
     const proxy=wallet.cloneNode(true);proxy.removeAttribute('role');proxy.removeAttribute('aria-label');proxy.setAttribute('aria-hidden','true');proxy.classList.add('gem-flight-wallet');
     for(const child of proxy.querySelectorAll('[id]'))child.removeAttribute('id');
     proxy.style.top=Math.max(8,(phone?.top??0)+8)+'px';
-    proxy.style.right=Math.max(8,viewportWidth-(phone?.right??viewportWidth)+12)+'px';
+    proxy.style.right=(wr.width?Math.max(0,viewportWidth-wr.right):Math.max(8,viewportWidth-(phone?.right??viewportWidth)+12))+'px';
     doc.body.append(proxy);run.proxy=proxy;run.proxyNumber=proxy.querySelector('strong');run.target=proxy;
    }
    setText(previous.gold,run);

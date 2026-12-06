@@ -2538,11 +2538,11 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .gem-flight-particle .gem-sparkle{fill:#c6ffda;stroke:none;}
 .career-app .gem-flight-wallet{
  position:fixed;z-index:1001;pointer-events:none;display:flex;align-items:center;justify-content:center;
- gap:8px;padding:8px 14px;min-height:44px;background:var(--gem-button);color:#fff;
+ gap:5px;padding:5px 6px;box-sizing:border-box;width:96px;height:36px;min-height:36px;background:var(--gem-button);color:#fff;
  border:0;border-radius:var(--radius-m);box-shadow:0 4px 20px rgb(0 0 0 / .55);
 }
-.career-app .gem-flight-wallet svg{display:block;width:22px;height:22px;flex:none;}
-.career-app .gem-flight-wallet strong{font-size:var(--text-subheader);color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.career-app .gem-flight-wallet svg{display:block;width:17px;height:17px;flex:0 0 17px;margin:0;}
+.career-app .gem-flight-wallet strong{font-size:var(--text-subtitle);line-height:1.2;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}
 @media(prefers-reduced-motion:reduce){.career-app .gem-flight-particle,.career-app .gem-flight-wallet{display:none;}}
 
@@ -2600,10 +2600,15 @@ body.career-app{--dock:var(--control-nav);}
  box-shadow:none;transform:none;animation:none;transition:none;
 }
 .career-app .currency-cluster .currency-gold{
- box-sizing:border-box;width:132px;min-width:132px;max-width:132px;
- height:44px;min-height:44px;max-height:44px;flex:0 0 132px;
+ box-sizing:border-box;width:96px;min-width:96px;max-width:96px;
+ height:36px;min-height:36px;max-height:36px;flex:0 0 96px;
+ padding:5px 6px;gap:5px;align-items:center;justify-content:center;
+}
+.career-app .currency-cluster .currency-gold .currency-icon{
+ width:17px;height:17px;flex:0 0 17px;margin:0;
 }
 .career-app .currency-cluster #gold-amount{
+ font-size:var(--text-subtitle);line-height:1.2;
  min-width:0;overflow:hidden;text-overflow:ellipsis;
 }
 .career-app :is(.shop-navigation,.ranking-filters,.manage-controls,.formation-options,.segmented,.tactic-menu,.friend-actions) button[aria-pressed="true"]{
@@ -2618,10 +2623,7 @@ body.career-app{--dock:var(--control-nav);}
 }
 .career-app .career-action:not(:disabled):active{transform:none;}
 .career-app .dock-tab[aria-current="true"] :is(svg,span){color:#fff;}
-@media(max-width:359px){
- .career-app .currency-cluster .currency-gold{width:122px;min-width:122px;max-width:122px;flex-basis:122px;padding-inline:8px;}
- .career-app .currency-cluster #gold-amount{font-size:var(--text-body);}
-}
+/* The wallet keeps its compact fixed geometry on narrow phones and during claims. */
 
 /* V139: thin white frames, a fixed refresh control and one outline per surface. */
 .career-app .app-header>#career-refresh{
