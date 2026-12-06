@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=93';
-import {selectMatchNotice} from './match-notices.mjs?v=93';
+import {mountFriendGames} from './friend-ui.mjs?v=94';
+import {selectMatchNotice} from './match-notices.mjs?v=94';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=93';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=94';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=93';
+import {mountMatchFocus} from './match-focus.mjs?v=94';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=93';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=94';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -402,7 +402,7 @@ function renderShop(){
  const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.inventory.length,ready]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
- const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${o.key==='squad'?'build your squad · 3 players':o.key==='elite'?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
+ const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)?`3 players · ${o.baseRange.join('–')} standard ovr`:['elite','elite2'].includes(o.key)?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
  root.innerHTML=`<h2 class="page-heading">Shop</h2>
   <h3 class="page-section-heading">Player packs</h3><div class="store-packs" id="shop-packs">${packRows}</div>
   <div class="store-heading"><h3 class="page-section-heading">Transfer market</h3>${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}</div><p class="dim" id="store-countdown"></p>

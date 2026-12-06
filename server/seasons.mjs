@@ -1,4 +1,5 @@
 import {effectiveOvr,roleAttributes} from '../src/squad-tools.mjs';
+import {V10_PROMOTION_TARGETS} from './economy-balance.mjs';
 
 // Promotion is decided on every settled match, never by a clock or lottery.
 export const FIRST_SEASON_DIVISION = 3;
@@ -31,8 +32,8 @@ export function playingQuality(lineup, roles, roleGroup) {
 
 
 const matchPoints=score=>score[0]>score[1]?3:score[0]===score[1]?1:0;
-function beginSeason(state,startSlot,number){
-  state.season={number,startSlot,promotionRules:RULES_VERSION,played:0,won:0,drawn:0,
+function beginSeason(state,startSlot,number,rules=RULES_VERSION){
+  state.season={number,startSlot,promotionRules:rules,played:0,won:0,drawn:0,
     eloDelta:0,openingQuality:null,closingQuality:[],form:[],lastSlot:startSlot-1,
     lastDecision:state.season?.lastDecision??null};
 }
@@ -56,8 +57,8 @@ function readQuality(season,fallback){
   const recent=(season.closingQuality??[]).filter(Number.isFinite).slice(-QUALITY_MATCHES);
   return recent.length?Math.round(recent.reduce((a,b)=>a+b,0)/recent.length*100)/100:(fallback??0);
 }
-function assessment(state,divisions,fallback){
-  const season=state.season,tier=state.divisionIndex,target=PROMOTION_TARGETS[tier];
+function assessment(state,divisions,fallback,targets=PROMOTION_TARGETS){
+  const season=state.season,tier=state.divisionIndex,target=targets[tier];
   const form=readForm(state,divisions),points=form.reduce((a,b)=>a+b,0);
   const quality=readQuality(season,fallback);
   const requirements=target?[
@@ -74,7 +75,8 @@ export function settleSeason(state,divisions,active,score,eloDelta){
   if(!season||active.slot<season.startSlot||active.slot<=(season.lastSlot??season.startSlot-1)
     ||(active.division&&active.division!==divisions[tier]?.name))return null;
   season.form=readForm(state,divisions);
-  season.promotionRules=RULES_VERSION;
+  const modern=active.economyRevision===9,rules=modern?5:RULES_VERSION,targets=modern?V10_PROMOTION_TARGETS:PROMOTION_TARGETS;
+  season.promotionRules=rules;
   delete season.endSlot;
   const quality=active.lineupStrength?.quality??active.lineupStrength?.ovr??0;
   season.openingQuality??=quality;
@@ -85,23 +87,23 @@ export function settleSeason(state,divisions,active,score,eloDelta){
   season.won+=Number(score[0]>score[1]);
   season.drawn+=Number(score[0]===score[1]);
   season.eloDelta=(season.eloDelta??0)+eloDelta;
-  const a=assessment(state,divisions,quality);
+  const a=assessment(state,divisions,quality,targets);
   const to=a.ready?tier+1:a.relegated?tier-1:tier;
   if(to===tier)return null;
   const decision={number:season.number,slot:active.slot,from:tier,to,
-    reason:a.ready?'promotion targets met':'relegation form',promotionRules:RULES_VERSION,
+    reason:a.ready?'promotion targets met':'relegation form',promotionRules:rules,
     played:season.played,won:season.won,drawn:season.drawn,points:a.points,
     pointsRate:a.points/(3*a.formPlayed),openingQuality:season.openingQuality,
     closingQuality:a.quality,eloMilli:state.eloMilli};
   season.lastDecision=decision;
   state.divisionIndex=to;
-  beginSeason(state,active.slot+1,season.number+1);
+  beginSeason(state,active.slot+1,season.number+1,rules);
   return decision;
 }
 export function seasonView(state,divisions,strength){
   if(!state.season)return null;
-  const season=state.season,tier=state.divisionIndex,target=PROMOTION_TARGETS[tier];
-  const a=assessment(state,divisions,strength.quality),last=season.lastDecision;
+  const season=state.season,tier=state.divisionIndex,targets=state.active?.economyRevision===9||season.promotionRules===5?V10_PROMOTION_TARGETS:PROMOTION_TARGETS,target=targets[tier];
+  const a=assessment(state,divisions,strength.quality,targets),last=season.lastDecision;
   const next=divisions[tier+1]?.name??null;
   return {number:season.number,played:season.played,won:season.won,drawn:season.drawn,
     points:3*season.won+season.drawn,next,quality:a.quality,requiredQuality:target?.quality??null,

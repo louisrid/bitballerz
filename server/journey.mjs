@@ -1,6 +1,7 @@
 import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS} from './pack-balance.mjs';
+import {V10_PROMOTION_GOLD,V10_PROMOTION_PACKS} from './economy-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
 // Starter leagues: ten matches minimum, then earn the required wins in the last ten.
 export const MATCHES_PER_STAGE=10;
@@ -71,7 +72,7 @@ export function afterResult(state,divisions,eloBefore,active,score){
  const decision=settleSeason(state,divisions,active,score,state.eloMilli-eloBefore);
  const current=state.divisionIndex??tierIndex(divisions,state.eloMilli);
  if(current>previous){
-  for(let i=previous+1;i<=current;i++){const modern=active.kickoffMs>=ECONOMY_V9_START_MS;const [gold,packs]=(modern?BONUS:LEGACY_BONUS)[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,modern?rewardPackKey(i):packKeyForStage(i));}
+  for(let i=previous+1;i<=current;i++){const revised=active.economyRevision===9,modern=active.kickoffMs>=ECONOMY_V9_START_MS;const [gold,packs]=revised?[V10_PROMOTION_GOLD[i],V10_PROMOTION_PACKS]:(modern?BONUS:LEGACY_BONUS)[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,modern||revised?rewardPackKey(i,revised):packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
  if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;j.form=[];}

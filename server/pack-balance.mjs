@@ -1,4 +1,5 @@
 import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squad-tools.mjs';
+import {V10_SQUAD_RECIPES,V10_REWARD_RECIPES,V10_PREMIUM} from './economy-balance.mjs';
 
 // Rarity thresholds below are cumulative out of 10,000: [diamond, super, rare].
 // Everything else is a standard card, Base (OVR 50-69) or Uncommon (70-76),
@@ -27,7 +28,10 @@ export const PACKS = Object.freeze({
   division3: { name: 'League Two Reward Pack', price: 450, min: 67, max: 73, high: 71, rareMax: 79, odds: [0, 80, 1400] },
   division4: { name: 'League One Reward Pack', price: 550, min: 70, max: 76, high: 74, rareMax: 81, odds: [25, 180, 2500] },
   division5: { name: 'Championship Reward Pack', price: 650, min: 73, max: 76, high: 75, rareMax: 82, odds: [50, 350, 4000] },
-  division6: { name: 'Premier League Reward Pack', price: 800, min: 73, max: 76, high: 76, rareMax: 82, odds: [100, 600, 5500] }
+  division6: { name: 'Premier League Reward Pack', price: 800, min: 73, max: 76, high: 76, rareMax: 82, odds: [100, 600, 5500] },
+  squad2: {name:'Squad Builder Pack',...V10_SQUAD_RECIPES[0]},
+  elite2: V10_PREMIUM,
+  ...Object.fromEntries(V10_REWARD_RECIPES.map((recipe,i)=>['progress'+i,{name:['National League 3','National League 2','National League 1','League Two','League One','Championship','Premier League'][i]+' Reward Pack',...recipe}]))
 });
 
 export function packKeyForStage(stage) {
@@ -36,27 +40,31 @@ export function packKeyForStage(stage) {
 
 // Two packs are on sale at any time: your league's pack and the Premier League
 // pack. A plain open uses a free pack first; buying one is always allowed.
-export const rewardPackKey=stage=>`division${Math.min(6,Math.max(0,Number(stage)||0))}`;
-export function shopPackKeys(division,premierOnly=false,balanced=false) {
+const tierIndex=stage=>Math.min(6,Math.max(0,Math.floor(Number(stage)||0)));
+export const rewardPackKey=(stage,modern=false)=>`${modern?'progress':'division'}${tierIndex(stage)}`;
+const packRecipe=(key,division)=>key==='squad2'?{...PACKS.squad2,...V10_SQUAD_RECIPES[tierIndex(division)]}:PACKS[key];
+export function shopPackKeys(division,premierOnly=false,balanced=false,modern=false) {
+  if(modern)return ['squad2','elite2'];
   if(balanced)return ['squad','elite'];
   if(premierOnly)return ['standard'];
   return [...new Set([packKeyForStage(division), 'standard'])];
 }
 // From economy revision 8 bought Premier League packs use the premier recipe; earned free packs are unchanged.
 export const PREMIER_PACK_PRICE = PACKS.premier.price;
-const topFlight = key => key === 'standard' || key === 'premier' || key === 'elite';
-export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false, premierPrice = null, balanced = false) {
+const topFlight = key => key === 'standard' || key === 'premier' || key === 'elite' || key === 'elite2';
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false, premierPrice = null, balanced = false, modern = false) {
   const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const bought = balanced ? (shopPackKeys(division,false,true).includes(requested)?requested:'squad') : premierOnly ? (premierPrice ? 'premier' : 'standard') : !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const bought = modern ? (shopPackKeys(division,false,true,true).includes(requested)?requested:'squad2') : balanced ? (shopPackKeys(division,false,true).includes(requested)?requested:'squad') : premierOnly ? (premierPrice ? 'premier' : 'standard') : !free && shopPackKeys(division).includes(requested) ? requested : current;
   const key = free ? (requested && state.freePackTypes?.includes(requested) ? requested : state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current)) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
-  const pack = PACKS[safeKey];
+  const pack = packRecipe(safeKey,division);
   const [diamond, superTier, rare] = pack.odds;
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
+    ...(pack.strictRange?{strictRange:true,division:tierIndex(division),...(pack.exchangeGold?{exchangeGold:pack.exchangeGold}:{})}:{}),
     baseRange: [pack.min, pack.max], guaranteedBaseMin: topFlight(safeKey) ? null : pack.high,
-    secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^(recruit[0-5]|division[0-6]|squad)$/.test(safeKey),
+    secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^(recruit[0-5]|division[0-6]|progress[0-6]|squad2?)$/.test(safeKey),
     hitOdds: { diamond: diamond / 100, super: (superTier - diamond) / 100, rare: (rare - superTier) / 100, base: (10000 - rare) / 100 }
   };
 }
@@ -74,10 +82,10 @@ export function packOdds(offer, all, owned) {
   const counts = emptyOdds();
   for (const player of all) {
     const tier = rarity(player);
-    if (!seen.has(player.id) && (standard || tier !== 'rare' || player.ovr <= offer.rareMax)) counts[tier]++;
+    if (!seen.has(player.id) && (standard || tier !== 'rare' || player.ovr <= offer.rareMax) && (!offer.strictRange || (tier==='base'?player.ovr>=offer.baseRange[0]&&player.ovr<=offer.baseRange[1]:tier!=='rare'||player.ovr<=offer.rareMax))) counts[tier]++;
   }
   // Recruitment guarantees two base cards and always permits a base fallback for its featured slot.
-  const available = standard ? counts.base + counts.rare >= 3 : counts.base >= 3;
+  const available = offer.strictRange ? counts.base>=3 : standard ? counts.base + counts.rare >= 3 : counts.base >= 3;
   const slots = Array.from({length:3}, emptyOdds), atLeastOne = emptyOdds();
   const expected = emptyOdds();
   if (!available) return { available, slots, atLeastOne, expected };
@@ -127,16 +135,18 @@ export function validatePackSelection(offer,body){
 }
 
 export function drawPack(offer, all, owned, roles, rng) {
-  const pack = PACKS[offer.key];
+  const pack = packRecipe(offer.key,offer.division);
   const seen = new Set(owned.map(player => player.id));
   const selected = [];
   const reserved = [];
   const standard = topFlight(offer.key);
   let preferredPicks=0;
-  const eligibleSecondaries = all.filter(p => !seen.has(p.id) && (rarity(p) === 'base' || (standard && rarity(p) === 'rare')));
+  const strict=offer.strictRange===true;
+  const inRange=p=>p.ovr>=pack.min&&p.ovr<=pack.max;
+  const eligibleSecondaries = all.filter(p => !seen.has(p.id) && ((rarity(p) === 'base' && (!strict||inRange(p))) || (!strict&&standard&&rarity(p) === 'rare')));
   if (eligibleSecondaries.length < 3) return [];
   const focus = offer.focusAllowed ? (offer.focus || 'auto') : 'auto';
-  const available = tier => all.filter(player => rarity(player) === tier && !seen.has(player.id));
+  const available = tier => all.filter(player => rarity(player) === tier && !seen.has(player.id) && (!strict||(tier==='base'?inRange(player):tier!=='rare'||player.ovr<=offer.rareMax)));
   const pick = pool => {
     if (!pool.length) return null;
     // Prefer Premier League cards for the featured card and first secondary.
@@ -169,7 +179,7 @@ export function drawPack(offer, all, owned, roles, rng) {
     const featured = pick(hitPool()) || pick(available('base')) || pick(available('rare'));
     if (!featured) return [];
     selected.pop();
-    const premier = offer.key === 'premier' || offer.key === 'elite';
+    const premier = offer.key === 'premier' || offer.key === 'elite' || offer.key === 'elite2';
     const secondary = tier => tier === 'base' && premier ? base(pack.min) : available(tier);
     for (let i = 0; i < 2; i++) {
       const primary = rng(10000) < (pack.secondaryRare ?? SECONDARY_RARE) ? 'rare' : 'base';

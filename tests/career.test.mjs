@@ -585,13 +585,14 @@ test('earned pack stacks keep their exact types and can be opened independently'
 test('modern economy has affordable cards, free two-hour rotations and distinct paid packs',async()=>{
  const {ECONOMY_V9_START_MS,PACKS,packOffer}=await import('../server/pack-balance.mjs');
  const {SHOP_ROTATION_MS}=await import('../server/career.mjs');
+ const {ECONOMY_V10_START_MS}=await import('../server/economy-balance.mjs');
  const now=ECONOMY_V9_START_MS,s=newCareer(account,catalogue,now);
  const view=publicCareer(s,account,catalogue,now);
  assert.deepEqual(view.packs.map(p=>[p.key,p.price]),[['squad',650],['elite',1750]]);
  assert.equal(view.shop.players.length,13);assert.equal(view.shop.manualRefresh,false);
  assert.deepEqual(view.shop.players.map(p=>p.rarity),['Diamond','Super','Super','Super','Super','Rare','Rare','Rare','Rare','Uncommon','Uncommon','Base','Base']);
  assert(view.shop.players.filter(p=>p.rarity==='Base').every(p=>p.price<400));
- assert.deepEqual(shopFor(catalogue,now+SHOP_ROTATION_MS-1,s),view.shop);
+ assert.deepEqual(shopFor(catalogue,Math.min(now+SHOP_ROTATION_MS,ECONOMY_V10_START_MS)-1,s),view.shop);
  assert.notEqual(shopFor(catalogue,now+SHOP_ROTATION_MS,s).slot,view.shop.slot);
  assert.throws(()=>applyCommand(s,account,catalogue,{action:'refresh-shop',shopSlot:view.shop.slot,expectedPrice:0},now),/refreshes free/);
  s.gold=1750;const receipt=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'elite',expectedPrice:1750,paid:true},now,{rng:n=>Math.floor(n*.5)});

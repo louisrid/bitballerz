@@ -275,7 +275,7 @@ def purchase_flow(page, url):
     diamond = opening['shop']['players'][0]
     page.locator('.dock-tab[data-tab=shop]').click()
     # Two taps on the price buy: the first only arms it.
-    buy = page.locator('[data-buy]').first
+    buy = page.locator(f"[data-buy='{diamond['id']}']")
     expect(buy).to_contain_text(f"{diamond['price']:,}")
     buy.click()
     expect(buy).to_have_text(f"buy · {diamond['price']:,}")

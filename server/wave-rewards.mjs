@@ -1,5 +1,6 @@
 import { ELO_MILESTONES } from '../src/manager-elo.mjs';
 import { packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS } from './pack-balance.mjs';
+import {ECONOMY_V10_START_MS} from './economy-balance.mjs';
 
 export const UTC_DAY_MS = 86400000;
 const conflict = message => Object.assign(new Error(message), {status:409});
@@ -49,7 +50,7 @@ export function claimDailyLogin(state, now, day, division) {
   login.pending = 0;
   state.gold += offer.gold;
   state.freePacks += offer.packs;
-  state.freePackTypes.push(...Array(offer.packs).fill(now>=ECONOMY_V9_START_MS?rewardPackKey(division):packKeyForStage(division)));
+  state.freePackTypes.push(...Array(offer.packs).fill(now>=ECONOMY_V9_START_MS?rewardPackKey(division,now>=ECONOMY_V10_START_MS):packKeyForStage(division)));
   return {type:'daily-login',gold:offer.gold,packs:offer.packs};
 }
 

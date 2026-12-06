@@ -1101,10 +1101,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .objective-card progress::-webkit-progress-bar { background:#292929;border-radius:6px; }
 .objective-card progress::-webkit-progress-value { background:#88e3b3;border-radius:6px; }
 .objective-card progress::-moz-progress-bar { background:#88e3b3;border-radius:6px; }
-.store-squad { background:linear-gradient(135deg,#10251d,#111 75%);border-color:#345c48; }
-.store-squad .store-pack-art { background:#1c382b; }
-.store-squad .pack-front { fill:#80dbad;stroke:#b3f0cf; }
-.store-squad .pack-back { fill:#214938;stroke:#80dbad; }
+.store-squad, .store-squad2 { background:linear-gradient(135deg,#10251d,#111 75%);border-color:#345c48; }
+.store-squad .store-pack-art, .store-squad2 .store-pack-art { background:#1c382b; }
+.store-squad .pack-front, .store-squad2 .pack-front { fill:#80dbad;stroke:#b3f0cf; }
+.store-squad .pack-back, .store-squad2 .pack-back { fill:#214938;stroke:#80dbad; }
 #away-summary { width:min(calc(var(--phone-width) - 24px),calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:0; border:1px solid #444; border-radius:var(--radius-l); color:#fff; background:#101010; box-shadow:0 12px 48px #000; transition:opacity .18s ease,transform .18s ease; }
 #away-summary::backdrop { background:rgb(0 0 0 / .78); }
 #away-summary.closing { opacity:0;transform:translateY(8px); }
@@ -1121,3 +1121,10 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .away-grid .away-gold strong { color:var(--gold); }
 .away-panel button { min-height:48px; }
 @media(prefers-reduced-motion:reduce){#away-summary{transition:none;}}
+
+/* v94 tiered pack identities retain the same reward colours. */
+.reward-packs.pack-progress0,.reward-packs.pack-progress1{--reward-tone:#91c4ff;}
+.reward-packs.pack-progress2,.reward-packs.pack-progress3{--reward-tone:#71d7d1;}
+.reward-packs.pack-progress4{--reward-tone:#eddf78;}
+.reward-packs.pack-progress5{--reward-tone:#ffb47f;}
+.reward-packs.pack-progress6{--reward-tone:#c5b5ff;}
