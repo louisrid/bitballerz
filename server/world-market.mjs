@@ -67,5 +67,5 @@ export function worldShopPreview(catalogue,slot,excluded=new Set()){
 // Preserve legacy and specialist pack pools. New division and squad builder
 // packs gain more eligible cards, without changing prices, ranges or odds.
 export function packPlayerPool(catalogue,offer,world=false){
- return world&&(/^(progress[0-6]|squad2|welcome40)$/.test(offer.key))?recruitmentPlayers(catalogue):catalogue.clubs.flatMap(c=>c.players);
+ return world&&(/^(progress[0-6]|squad2|welcome40)$/.test(offer.baseKey??offer.key))?recruitmentPlayers(catalogue):catalogue.clubs.flatMap(c=>c.players);
 }

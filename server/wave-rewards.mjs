@@ -1,5 +1,5 @@
 import { ELO_MILESTONES } from '../src/manager-elo.mjs';
-import { packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS } from './pack-balance.mjs';
+import { packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS,grantRewardPacks } from './pack-balance.mjs';
 import {ECONOMY_V10_START_MS} from './economy-balance.mjs';
 import {PROGRESSION_START_MS,SUPPLY_INTERVAL_MS,SUPPLY_GOLD} from './progression-balance.mjs';
 
@@ -50,9 +50,8 @@ export function claimDailyLogin(state, now, day, division) {
   login.claims += login.pending;
   login.pending = 0;
   state.gold += offer.gold;
-  state.freePacks += offer.packs;
-  state.freePackTypes.push(...Array(offer.packs).fill(now>=ECONOMY_V9_START_MS?rewardPackKey(division,now>=ECONOMY_V10_START_MS):packKeyForStage(division)));
-  return {type:'daily-login',gold:offer.gold,packs:offer.packs};
+  const packs=grantRewardPacks(state,now>=ECONOMY_V9_START_MS?rewardPackKey(division,now>=ECONOMY_V10_START_MS):packKeyForStage(division),offer.packs,now);
+  return {type:'daily-login',gold:offer.gold,packs};
 }
 
 export function claimMatchGold(state, revision) {

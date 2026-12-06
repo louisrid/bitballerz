@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=166';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=176';
 import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
@@ -376,7 +376,7 @@ function promotionCount(p){return p.requirements.filter(r=>r.value>=r.target).le
 function promotionProgress(p){return p.requirements.reduce((sum,r)=>sum+Math.min(1,Math.max(0,r.value/r.target)),0);}
 function promotionPanel(p){
  const count=promotionCount(p),total=p.requirements.length;
- return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> • 20 packs</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">3 pts win • 1 pt draw</p></div>`;
+ return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> • 1 reward pack</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">3 pts win • 1 pt draw</p></div>`;
 }
 function leaguePointsPanel(m){
  if(!m)return '';
@@ -548,7 +548,7 @@ function finishPackReveal(skip=false){
  const layer=$('pack-moment'),cards=$('pack-moment-cards');
  layer.classList.remove('pack-opening');layer.classList.toggle('pack-instant',skip);$('pack-anticipation').hidden=true;
  cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
- $('pack-moment-kicker').textContent=`${cards.children.length} players revealed`;
+ $('pack-moment-kicker').textContent=`${cards.children.length} players revealed${lastPack?.gold?` • ${number(lastPack.gold)} gems for unavailable players`:''}`;
  $('pack-moment-gain').hidden=!(lastPack?.upgrade?.delta>0);
  $('pack-moment-ok').disabled=false;
  $('pack-moment-ok').textContent='continue';
@@ -581,7 +581,7 @@ function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
 }
 function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
-function rewardSummary(r){return [r.packs?`${number(r.packs)} ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
+function rewardSummary(r){return [r.packs?`1 pack · ${number(r.playerCount??r.packs*3)} players`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
 function renderRewards(){
  if(rewardTransition){syncShopControls();return;}
  const ready=canChange(),off=ready?'':' disabled';
@@ -595,10 +595,11 @@ function renderRewards(){
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
   return `<article data-objective-key="${e(o.key)}" class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
- const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,s.key==='welcome40'?'40 players • free':`${number(s.count)} left`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,'free-pack');
+ const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,[`${number(s.playerCount??3)} players`,s.baseRange&&!s.key.startsWith('welcome')?`${s.baseRange.join('–')} OVR`:'',s.count>1?`${number(s.count)} left`:'free'].filter(Boolean).join(' • '),`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,'free-pack');
  replaceShopMarkup(`${shopNavigation("rewards")}<div id="reward-inbox">
   ${stacks.length?`<h3 class="page-section-heading">Reward packs</h3><section class="reward-section" id="claim-pack-list" aria-label="Earned player packs">${stacks.map(freeRow).join('')}</section>`:''}
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
+  ${groups.otherRewards.length?`<h3 class="page-section-heading">Earned rewards</h3><section class="reward-section" id="earned-rewards">${groups.otherRewards.map(r=>rewardTile('packs',r.title,rewardSummary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`)).join('')}</section>`:''}
   ${!objectives?'<p class="dim">No active quests</p>':''}
  </div>`);
  syncShopControls();
@@ -801,7 +802,7 @@ function renderClaimButton(){
  $('pending-gold').textContent=number(amount);
  $('claim-status').textContent=settling?'settling':full?'claim gems • full':'claim gems';
  button.setAttribute('aria-label',settling?'Match gems settling':`Claim ${number(amount)} match gems`);
- const available=!!state&&!state.pendingMatches&&(shopFreePacks(state).length>0||Object.keys(shopClaimGroups(state).activeRewards).length>0);
+ const available=!!state&&!state.pendingMatches&&(shopFreePacks(state).length>0||Object.keys(shopClaimGroups(state).activeRewards).length>0||shopClaimGroups(state).otherRewards.length>0);
  tab?.classList.toggle('reward-ready',available);
  tab?.setAttribute('aria-label',available?'Shop, rewards ready':'Shop');
 }

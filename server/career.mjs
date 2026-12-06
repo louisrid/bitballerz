@@ -6,7 +6,7 @@ import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, gameplayRevisionAt } from '../src/vendor/match-sim/dist/schedule.js';
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
-import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection, ECONOMY_V9_START_MS } from './pack-balance.mjs';
+import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection, ECONOMY_V9_START_MS,SINGLE_REWARD_PACK_START_MS,singleRewardView } from './pack-balance.mjs';
 import { fitsRole, canField, cardPosition, bestFormation, bestPartialLineup, effectiveOvr, roleAttributes, packImprovement, calibratedStrikerAttributes } from '../src/squad-tools.mjs';
 import { managerProgress, managerLevel } from '../src/manager-elo.mjs';
 import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards, unlockEloMilestones, UTC_DAY_MS, supplyOffer, claimSupply } from './wave-rewards.mjs';
@@ -416,17 +416,16 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   if(offer.key==='welcome40'&&players.length!==40)throw err(409,'Welcome pack needs 40 available players. No pack was consumed.');
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gems spent.');
   if(redeemWelcome)claimReward(state,'welcome',now,division);
+  let exchangeGold=0;
   if(offer.free){
    state.freePacks--;const earnedIndex=state.freePackTypes.indexOf(offer.key);state.freePackTypes.splice(Math.max(0,earnedIndex),1);
    if(['welcome','welcome40'].includes(offer.key))state.welcomePacksRemaining=Math.max(0,state.welcomePacksRemaining-1);
-   if(!players.length){
-    const gold=offer.exchangeGold??(PACKS[offer.key].price||PACKS.recruit0.price);
-    state.gold+=gold;
-    return {type:'pack-exchange',packType:offer.key,gold};
-   }
+   const unitGold=offer.exchangeGold??(PACKS[offer.baseKey??offer.key].price||PACKS.recruit0.price);
+   if(!players.length){const gold=unitGold*(offer.bundleCount??1);state.gold+=gold;return {type:'pack-exchange',packType:offer.key,gold};}
+   if(offer.bundleCount&&players.length<offer.playerCount){exchangeGold=unitGold*Math.ceil((offer.playerCount-players.length)/3);state.gold+=exchangeGold;}
   }else state.gold-=offer.price;
   state.packsOpened++;
-  return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,focus,upgrade:packImprovement(owned,players,rolesFor(state.formation??DEFAULT_FORMATION)),players:grant(players)};
+  return {type:'pack',packType:offer.key,packName:offer.name,free:offer.free,spent:offer.price,focus,...(exchangeGold?{gold:exchangeGold}:{}),upgrade:packImprovement(owned,players,rolesFor(state.formation??DEFAULT_FORMATION)),players:grant(players)};
  }
  throw err(400,'Unknown career action.');
 }
@@ -468,8 +467,11 @@ export function publicCareer(state,account,catalogue,now){
  });
  const counts=new Map();
  for(let i=0;i<state.freePacks;i++){const key=state.freePackTypes[i]??offer.key;counts.set(key,(counts.get(key)||0)+1);}
- const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced,modern);return {key:o.key,name:o.name,count,playerCount:o.playerCount,available:packAvailable(o)};});
+ const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced,modern);return {key:o.key,name:o.name,count,playerCount:o.playerCount,baseRange:o.baseRange,available:packAvailable(o)};});
  const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly,balanced,modern)
   .map(key=>describePack(packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice,balanced,modern)));
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},careerResetAt:state.careerResetAt??null,awaitingXI:state.awaitingXI===true,gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives:balanced?objectivesView(state,modern):[],premierMastery:now>=PROGRESSION_START_MS?premierMasteryView(state,DIVISIONS.indexOf(division)):null,goldStorage:matchGoldStorage(state.active),goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),supply:now>=PROGRESSION_START_MS?supplyOffer(state,now,DIVISIONS.indexOf(division)):null,manager:managerProgress(state.eloMilli),level:managerLevel(state.stats),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map((d,i)=>({name:d.name,min:d.min/1000,strength:(state.awaitingXI||state.active?.difficultyRevision===1)?[...DIVISION_STRENGTH[i]]:null})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:describePack(offer),packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,state.awaitingXI?state.lineup.map(id=>players.find(p=>p.id===id)??null):validateLineup(state,state.lineup,index),roles),performance:state.performance,history:buildClubHistory(state,players),lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
+ const rewardView=now>=SINGLE_REWARD_PACK_START_MS?singleRewardView:r=>r;
+ const objectives=balanced?objectivesView(state,modern).map(o=>({...o,next:rewardView(o.next)})):[];
+ const mastery=now>=PROGRESSION_START_MS?premierMasteryView(state,DIVISIONS.indexOf(division)):null;
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},careerResetAt:state.careerResetAt??null,awaitingXI:state.awaitingXI===true,gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives,premierMastery:mastery?{...mastery,next:rewardView(mastery.next)}:null,goldStorage:matchGoldStorage(state.active),goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),supply:now>=PROGRESSION_START_MS?supplyOffer(state,now,DIVISIONS.indexOf(division)):null,manager:managerProgress(state.eloMilli),level:managerLevel(state.stats),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map((d,i)=>({name:d.name,min:d.min/1000,strength:(state.awaitingXI||state.active?.difficultyRevision===1)?[...DIVISION_STRENGTH[i]]:null})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:describePack(offer),packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards.map(rewardView),journey:journeyView(state,DIVISIONS,state.awaitingXI?state.lineup.map(id=>players.find(p=>p.id===id)??null):validateLineup(state,state.lineup,index),roles),performance:state.performance,history:buildClubHistory(state,players),lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
 }

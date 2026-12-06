@@ -1,6 +1,6 @@
 import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
-import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS,MEGA_WELCOME_START_MS} from './pack-balance.mjs';
+import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS,MEGA_WELCOME_START_MS,grantRewardPacks,SINGLE_REWARD_PACK_START_MS} from './pack-balance.mjs';
 import {V10_PROMOTION_GOLD,V10_PROMOTION_PACKS} from './economy-balance.mjs';
 import {DIVISION_RULES,STARTER_QUALITY,DIVISION_POINTS} from './progression-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
@@ -55,8 +55,8 @@ export function claimReward(state,id,now,division){
  const reward=state.rewards.find(r=>r.id===id);
  if(!reward)throw failure(404,'Reward is not available.');
  if(reward.claimed)throw failure(409,'Reward already claimed.');
- reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=reward.packs;
- return {type:'reward',rewardId:id,gold:reward.gold,packs:reward.packs};
+ reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));const packs=grantRewardPacks(state,key,reward.packs,now);if(id==='welcome')state.welcomePacksRemaining+=packs;
+ return {type:'reward',rewardId:id,gold:reward.gold,packs,...(now>=SINGLE_REWARD_PACK_START_MS&&packs&&id!=='welcome'?{playerCount:reward.packs*3}:{})};
 }
 export function reviewLineup(state,lineup,roles){
  if(state.journey.stage<3&&state.rewards.some(r=>r.id==='welcome'&&r.claimed)&&state.packsOpened>0&&eligible(lineupStrength(state,lineup,roles),state.journey.stage))state.journey.reviewed=true;

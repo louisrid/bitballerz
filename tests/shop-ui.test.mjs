@@ -7,11 +7,11 @@ test('claim shows only the three current live quests and ignores every standalon
  const rewards=[reward('welcome'),reward('promotion:1'),...objectives.map(o=>reward(o.rewardId)),...Array.from({length:20},(_,i)=>reward('wins:'+i)),reward('claimed',true)];
  const state={objectives,rewards,dailyLogin:{day:1,claimed:false,gold:150,packs:0},supply:{available:true}};
  const grouped=shopClaimGroups(state);
- assert.deepEqual(Object.keys(grouped),['objectives','activeRewards']);
+ assert.deepEqual(Object.keys(grouped),['objectives','activeRewards','otherRewards']);
  assert.deepEqual(grouped.objectives.map(o=>o.key),['wins','goals','signings']);
  assert.deepEqual(Object.keys(grouped.activeRewards),objectives.map(o=>o.rewardId));
- assert.equal(state.rewards.length,rewards.length);
- assert.deepEqual(shopClaimGroups({rewards:[reward('old:1')]}),{objectives:[],activeRewards:{}});
+ assert.equal(state.rewards.length,rewards.length);assert.equal(grouped.otherRewards.length,21);
+ assert.deepEqual(shopClaimGroups({rewards:[reward('old:1')]}),{objectives:[],activeRewards:{},otherRewards:[reward('old:1')]});
 });
 test('unclaimed welcome packs appear as player packs without altering the ledger',()=>{
  const state={freePacks:2,freePackStacks:[{key:'progress4',name:'Pack',count:2}],rewards:[{id:'welcome',packs:10,claimed:false},{id:'promotion:1',packs:5,claimed:false}]};
@@ -27,4 +27,4 @@ test('all distinct earned pack stacks remain available with welcome packs priori
  assert.equal(shopFreePacks({freePacks:2,pack:{key:'progress0',name:'reward pack',odds:{available:false}}})[0].available,false);
 });
 
-test('identically named earned packs share a quantity but keep the actual available recipe',()=>{const s={freePackStacks:[{key:'division5',name:'Championship Reward Pack',count:2,available:false},{key:'progress5',name:'Championship Reward Pack',count:3,available:true},{key:'welcome',name:'Welcome Pack',count:1}]};assert.deepEqual(shopClaimPackRows(s).map(p=>[p.key,p.count]),[['welcome',1],['progress5',5]]);assert.equal(s.freePackStacks[0].count,2);assert.deepEqual(shopFreePacks(s).map(p=>p.count),[1,2,3]);});
+test('identically named earned packs share a quantity but keep the actual available recipe',()=>{const s={freePackStacks:[{key:'division5',name:'Championship Reward Pack',count:2,available:false},{key:'progress5',name:'Championship Reward Pack',count:3,available:true},{key:'welcome',name:'Welcome Pack',count:1}]};assert.deepEqual(shopClaimPackRows(s).map(p=>[p.key,p.count]),[['welcome',1],['division5',2],['progress5',3]]);assert.equal(s.freePackStacks[0].count,2);assert.deepEqual(shopFreePacks(s).map(p=>p.count),[1,2,3]);});

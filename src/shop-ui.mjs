@@ -4,8 +4,8 @@ export function shopClaimGroups(state){
  const ids=new Set(objectives.map(o=>o.rewardId).filter(Boolean));
  const pending=(state.rewards??[]).filter(r=>!r.claimed);
  const activeRewards=Object.fromEntries(pending.filter(r=>ids.has(r.id)).map(r=>[r.id,r]));
- // Only the three live objective slots are claimable on this screen.
- return {objectives,activeRewards};
+ const otherRewards=pending.filter(r=>r.id!=='welcome'&&!ids.has(r.id));
+ return {objectives,activeRewards,otherRewards};
 }
 export function shopFreePacks(state){
  const stacks=state.freePackStacks??(state.freePacks>0&&state.pack?[{key:state.pack.key,name:state.pack.name,count:state.freePacks,available:state.pack.odds?.available!==false}]:[]);
@@ -20,13 +20,4 @@ export function shopFreePacks(state){
  return available.sort((a,b)=>Number(/^welcome(?:40)?$/.test(b.key))-Number(/^welcome(?:40)?$/.test(a.key)));
 }
 
-export function shopClaimPackRows(state){
- const rows=new Map();
- for(const stack of shopFreePacks(state)){
-  const label=stack.name||stack.key,previous=rows.get(label);
-  if(!previous){rows.set(label,{...stack});continue;}
-  const count=previous.count+stack.count;
-  rows.set(label,{...(previous.available===false&&stack.available!==false?stack:previous),count});
- }
- return [...rows.values()];
-}
+export function shopClaimPackRows(state){return shopFreePacks(state);}

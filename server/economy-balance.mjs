@@ -15,7 +15,7 @@ export const V10_PROMOTION_TARGETS=Object.freeze({
 export const V10_PROMOTION_GOLD=Object.freeze([0,250,350,500,750,1000,1500]);
 export const V10_PROMOTION_PACKS=20;
 export const V10_SHOP_PRICES=Object.freeze({base:[110,10,50],uncommon:[350,70,70],rare:[1150,200,77],super:[3600,600,83],diamond:[8500,1250,88]});
-export const V10_PREMIUM=Object.freeze({name:'Premier League Pack',price:1600,min:68,max:76,high:74,rareMax:82,odds:[250,1500,6000],secondaryRare:1000,strictRange:true});
+export const V10_PREMIUM=Object.freeze({name:'Premium Pack',price:1600,min:68,max:76,high:74,rareMax:82,odds:[250,1500,6000],secondaryRare:1000,strictRange:true});
 // Paid squad builder becomes more useful as the club advances. Values are
 // [price, minimum standard OVR, maximum standard OVR, featured standard OVR,
 // maximum Rare OVR, cumulative Diamond/Super/Rare odds out of 10000].
