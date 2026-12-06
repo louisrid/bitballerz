@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=174'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=175'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -483,4 +483,19 @@ test('player display casing is independent of UI lowercase and subtle sparkle is
  assert(css.includes('50%{opacity:.23;}'));
  assert(css.includes('animation:none;opacity:.12;'));
  assert(css.includes('position:relative;isolation:isolate;overflow:hidden;'));
+});
+
+
+test('every launch error and offline fallback uses the same centred refresh icon and retry text',()=>{
+ const icon='M20 10a8 8 0 1 0-2 8.2M20 4v6h-6';
+ for(const p of ['index.html','career-preview.html','gallery.html','match-preview.html']){
+  const html=read(p);
+  assert(html.includes(icon));assert(html.includes('<span>retry</span>'));
+  assert(html.includes('#launch-error button svg{width:64px;height:64px;display:block}'));
+  assert(!html.includes("box.querySelector('p').textContent=message"));
+  assert(html.includes("box.setAttribute('aria-label',message)"));
+ }
+ const sw=read('sw.js'),game=read('src/game.js'),css=read('src/style.css');
+ assert(sw.includes(icon));assert(sw.includes('<span>retry</span>'));assert(!sw.includes('<p>Unable to connect.</p>'));
+ assert(game.includes('class="error-retry"'));assert(game.includes(icon));assert(css.includes('.error-retry svg{display:block;width:64px;height:64px;}'));
 });

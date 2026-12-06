@@ -105,3 +105,11 @@ test('player display names use word capitals, preserve accents and mixed-case sp
  assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>Ward</strong>'));
  assert.equal(p.name,'JAMES WARD');
 });
+
+
+test('sixth Louis reset is isolated, idempotent and grants the current welcome pack and 40000 gems',()=>{
+ const sql=readFileSync(new URL('../netlify/database/migrations/20261206234700_louis_outline_pack_reset.sql',import.meta.url),'utf8');
+ const s=JSON.parse(sql.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
+ const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
+ assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('df670463-f39d-41eb-b3d5-df9a82b5ed35'));
+});

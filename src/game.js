@@ -132,7 +132,7 @@ function setHeader(name){header.replaceChildren();progress.hidden=true;progress.
     bind('profile-link',()=>{if(!busy)render('profile')});
     return;
   }
-  if(name==='access')return;
+  if(name==='access'||name==='error')return;
   header.innerHTML=ib('arrow-left','Back','header-back');bind('header-back',()=>{if(busy)return;if(name==='settings'){backToGame(()=>render(settingsFrom));return}if(name==='friends-page'){backToGame(()=>render('home'));return}if(name==='badge-edit'||name==='account'){backToGame(()=>render('profile'));return}if(name==='recover'){render(recoveryFrom);return}if(name==='error'){render('access');return}render(accountReady()?'home':'name')});
 }
 function toggleMenu(){
@@ -167,7 +167,10 @@ function render(name){
 }
 function startNew(){return run('new-club',async()=>{const result=await connect({forceNew:true});if(result){activeStep=Math.min(account.step,3);render(accountReady()?'home':STEPS[activeStep])}else render('access')})}
 function renderAccess(){page(`<div class="welcome"><img class="welcome-mark" src="./assets/icons/icon-512.png?v=${VERSION}" alt="" width="96" height="96"><h1 class="welcome-word">bitballerz.</h1><p class="welcome-tag">live football. every 3 minutes.</p></div>`,`<button type="button" class="secondary" id="existing">Log in</button><button type="button" class="primary" id="new-club"><span>Create your club</span></button>`,'welcome-content');$('new-club').setAttribute('aria-label','Create your club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a new club instead of logging in?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
-function renderError(){page(`${title('error')}${paragraph(lastError||'Check your connection and try again.')}`,`${primary('retry','retry')}<button class="link-btn" id="access-link">Log in</button>`);bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));bind('access-link',()=>{recoveryFrom='access';render('recover')})}
+function renderError(){
+ page(`<button id="retry" class="error-retry" type="button" aria-label="Retry loading game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8.2M20 4v6h-6"/></svg><span>retry</span></button>`,'','error-content');
+ bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));
+}
 function renderName(){
   if(!account&&!Object.hasOwn(draft,'club')){let saved;try{saved=JSON.parse(storage.get('bb.guest.draft')||'null')}catch{}const club=randomName();draft=saved?.draft&&validBadge(saved.draft.badge)?saved.draft:{club,abbreviation:abbr(club),username:'',badge:randomBadge(),clubSuggested:true};storeDraft()}
   if(account&&!draft.club&&draft.clubSuggested===undefined){const club=randomName();changeDraft({club,abbreviation:abbr(club),clubSuggested:true})}

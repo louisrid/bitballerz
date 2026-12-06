@@ -156,6 +156,8 @@ with preview() as url, sync_playwright() as playwright:
         context.set_offline(True)
         page.reload()
         capture(page, size, 'error', '#retry')
+        expect(page.locator('#retry svg')).to_be_visible()
+        expect(page.locator('#retry')).to_have_text('retry')
         page.goto(url + 'gallery.html?offline=1')
         assert page.locator('article').count() == 87
         assert_type(page.locator('h1'))
