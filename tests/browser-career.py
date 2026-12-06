@@ -48,6 +48,14 @@ def assert_home_fits(page):
       return [[c.clientWidth, c.clientHeight], c.closest('.fixture').clientWidth]; })()""")
     assert abs(pitch[0] / pitch[1] - 124 / 81) < 0.02, pitch
     assert abs(pitch[0] - room) <= 1, (pitch, room)
+    dock_fit = page.evaluate("""() => {
+      const dock = document.querySelector('.dock').getBoundingClientRect();
+      const phone = document.querySelector('.phone').getBoundingClientRect();
+      const v = window.visualViewport;
+      return {bottom: dock.bottom, visible: (v?.offsetTop || 0) + (v?.height || innerHeight), mainBottom: phone.bottom, dockTop: dock.top};
+    }""")
+    assert abs(dock_fit['bottom'] - dock_fit['visible']) <= 2, dock_fit
+    assert abs(dock_fit['mainBottom'] - dock_fit['dockTop']) <= 2, dock_fit
     frame = phone.bounding_box()
     for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
                      '#league-card', '#friends-card', '.dock-tab'):

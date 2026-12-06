@@ -88,3 +88,5 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
  for(const target of ['.player-hero','.league-full','.friend-lineup','.settings-card','.live-player','.objective-card','.team-sheet','.dock-pill'])assert(css.includes(target));
 });
+
+test('career navigation occupies the final visible viewport row without duplicate bottom padding',()=>{const html=read('career-preview.html'),css=read('src/career-preview.css');assert(html.includes('window.visualViewport'));assert(html.includes('--career-viewport-height'));assert(css.includes('grid-template-rows:minmax(0,1fr) auto'));assert(css.includes('grid-row:2;'));assert(css.includes('height:var(--career-viewport-height,100dvh)'));assert(css.includes('margin-bottom:var(--space-8)'));});
