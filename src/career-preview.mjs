@@ -16,7 +16,7 @@ const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFra
 const homeNumber=n=>n>=1000000?compactNumber.format(n):number(n);
 const levelOf=s=>s?.level?.level??managerLevel(s?.stats).level;
 /* One gold treatment everywhere: the header's coin and a tabular number. */
-const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" class="coin-face"/><path class="coin-star" d="m12 7 1.5 3.1 3.4.5-2.45 2.4.58 3.4L12 14.8 8.97 16.4l.58-3.4L7.1 10.6l3.4-.5Z"/></svg>';
+const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class="money-bag-shape" d="M9 2h6l-1.5 4h-3L9 2ZM9.4 7h5.2C18.5 9.8 21 13.7 21 17.2 21 20.5 18.3 22 12 22S3 20.5 3 17.2C3 13.7 5.5 9.8 9.4 7Z"/><path class="money-bag-dollar" d="M12 10v10m3-8h-4.3a1.7 1.7 0 0 0 0 3.4h2.6a1.7 1.7 0 0 1 0 3.4H9"/></svg>';
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gold</span></span>`;
 const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
 let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
@@ -614,7 +614,7 @@ function renderFriends(){
 }
 /* Fictional division emblem. No licensed crest is copied. */
 function leagueBadge(index){
- const tone=['#fff','#fff','#fff','#00c8ff','#00e0ff','#f2ff00','#00e5ff'][Math.min(Math.max(index,0),6)];
+ const tone=['#fff','#fff','#fff','#00c8ff','#00e0ff','#fff000','#00e5ff'][Math.min(Math.max(index,0),6)];
  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 28 6.5v10c0 7-5 11.5-12 14-7-2.5-12-7-12-14v-10Z" fill="none" stroke="${tone}" stroke-width="2" stroke-linejoin="round"/><path d="M16 11.5 17.9 16h4.7l-3.8 2.8 1.4 4.5L16 20.5l-4.2 2.8 1.4-4.5L9.4 16h4.7Z" fill="${tone}"/></svg>`;
 }
 /* Per-career simulated standings. Actual user results come from the match ledger. */

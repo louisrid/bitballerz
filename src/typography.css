@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Barlow Condensed Black';
- src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=117') format('truetype');
+ src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=118') format('truetype');
  font-weight: 900;
  font-style: normal;
  font-display: swap;
@@ -41,11 +41,11 @@
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
   --surface: #000;
-  --edge: #fff;
-  --edge-strong: #fff;
-  --hairline: #fff;
+  --edge: #303030;
+  --edge-strong: #5a5a5a;
+  --hairline: #242424;
   --motion-feedback: 160ms;
-  --divider: #fff;
+  --divider: #242424;
   --accent: #00c8ff;
   /* the logo swoosh: light blue into saturated blue */
   --accent-light: #00e0ff;
@@ -55,10 +55,10 @@
   --accent-soft: #000;
   --accent-button: #00c8ff;
   --accent-button-hover: #00e0ff;
-  --gold: #f2ff00;
-  --gold-mid: #f2ff00;
-  --gold-deep: #f2ff00;
-  --gold-fill: #f2ff00;
+  --gold: #fff000;
+  --gold-mid: #fff000;
+  --gold-deep: #fff000;
+  --gold-fill: #fff000;
   --diamond: #00e5ff;
   --muted: #fff;
 
@@ -67,7 +67,7 @@
      defined and reserved until the fifth tier is calibrated. */
   --tier-base: #fff;
   --tier-uncommon: #22c55e;
-  --tier-rare: #f2ff00;
+  --tier-rare: #fff000;
   --tier-super: #ef4444;
   --tier-diamond: #00e5ff;
 
@@ -75,8 +75,8 @@
   --radius-s: 7px;
   --radius-m: 9px;
   --radius-l: 12px;
-  --edge-width: 1px;
-  --edge-width-strong: 1px;
+  --edge-width: 0.5px;
+  --edge-width-strong: 0.75px;
   --lift: none;
 
   --ink: #fff;
@@ -148,3 +148,6 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 /* V116 condensed black typography: only display text uses the narrow face. */
 :is(h1,h2,h3,.wordmark,.gallery-brand,.text-display,.text-title,.text-header,.text-subheader){font-family:var(--face-display);font-weight:var(--weight-heavy);font-style:normal;letter-spacing:.005em;line-height:1.06;}
 .text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
+
+/* V118: subtle dark-grey separators, stronger interactive edges. */
+:root{--line:var(--hairline);}

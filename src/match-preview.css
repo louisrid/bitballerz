@@ -132,17 +132,21 @@ small, .dim, .preview-sub { letter-spacing: 0; }
 .score{gap:7px;padding:0 2px 8px;}
 .ball-carrier{min-height:2em;color:#fff;}
 .list{gap:4px;margin:10px 0 20px;}
-.item{background:#000;border:1px solid #fff;padding:9px 10px;box-shadow:none;}
+.item{background:#000;border:var(--edge-width) solid var(--hairline);padding:9px 10px;box-shadow:none;}
 .item strong{min-width:0;}
-.cards div,.match-stats div{background:#000;border:1px solid #fff;box-shadow:none;}
+.cards div,.match-stats div{background:#000;border:var(--edge-width) solid var(--hairline);box-shadow:none;}
 .dim,.preview-sub{color:#fff;font-weight:var(--weight-small);}
-.select{background:#000;border:1px solid #fff;}
-.back{background:#000;border:1px solid #fff;box-shadow:none;}
+.select{background:#000;border:var(--edge-width-strong) solid var(--edge-strong);}
+.back{background:#000;border:var(--edge-width) solid var(--hairline);box-shadow:none;}
 
 /* V115: readable monochrome match controls. */
 button:disabled{opacity:1;border-style:dashed;}
 
 /* V116 exhibition follows the same outlined secondary control system. */
-.shortcuts button,.club-link{background:#000;color:#fff;border:1px solid #fff;opacity:1;box-shadow:none;}
+.shortcuts button,.club-link{background:#000;color:#fff;border:var(--edge-width-strong) solid var(--edge-strong);opacity:1;box-shadow:none;}
 .shortcuts button{font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.025em;}
 .score b,.cards strong,.match-stats strong,.metric strong{font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.01em;}
+
+/* V118: exhibition panels and controls share the same subtle separators. */
+.item,.cards div,.match-stats div{border:var(--edge-width) solid var(--hairline);}
+.select,.shortcuts button,.club-link{border:var(--edge-width-strong) solid var(--edge-strong);}

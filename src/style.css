@@ -440,7 +440,7 @@ input[aria-invalid="true"] { border-style: dashed; }
 .identity .handle { font-size: var(--text-small); overflow-wrap: anywhere; }
 .kits { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; text-align: center; }
 .player { background: #fff; border: var(--border); border-radius: var(--radius); }
-.notice, #game-dialog { --ink: #fff; background: var(--canvas); border: 2px solid #fff; border-radius: var(--radius); }
+.notice, #game-dialog { --ink: #fff; background: var(--canvas); border: var(--edge-width) solid var(--hairline); border-radius: var(--radius); }
 .player-list { display: grid; width: 100%; gap: 7px; }
 .player-list:empty { display: none; }
 .player { display: grid; grid-template-columns: 43px minmax(0, 1fr); align-items: center; gap: 7px; padding: 8px; }
@@ -615,16 +615,16 @@ html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
 .player-profile-link{display:grid;gap:2px;color:inherit;text-decoration:none;min-height:42px;align-content:center;}
 
 /* V93 club, sign-in and friends: match the career app's quieter black surfaces. */
-.primary { background: #fff; color: #000; border-color: #fff; box-shadow: none; }
+.primary { background: #fff; color: #000; border-color: var(--hairline); box-shadow: none; }
 .primary img { filter: none; }
-.secondary, .small-btn, .home-tile, .player, .info-panel { background: #000; border: 1px solid #fff; border-radius: var(--radius-m); box-shadow: none; }
+.secondary, .small-btn, .home-tile, .player, .info-panel { background: #000; border: var(--edge-width-strong) solid var(--edge-strong); border-radius: var(--radius-m); box-shadow: none; }
 .info-panel { padding: 12px; }
 .play-career { background: #000; color: #fff; border: 1px solid #00c8ff; }
 @media (hover: hover) { .primary:hover { background: #fff; } .secondary:hover, .small-btn:hover, .home-tile:hover { background: #000; } }
-.primary:disabled { background: #000; color: #fff; border-color: #fff; }
+.primary:disabled { background: #000; color: #fff; border-color: var(--hairline); }
 
 /* v101: consistent sign-in, creation, badge, club and friends screens. */
-:root{color-scheme:dark;--border:1px solid #fff;--radius:9px;}
+:root{color-scheme:dark;--border:var(--edge-width) solid var(--hairline);--radius:9px;}
 #game{--gap:16px;--title-height:82px;--button-height:50px;}
 .page-title{place-items:end start;text-align:left;padding-bottom:12px;}
 .page-title h1{font-size:var(--text-title);font-weight:var(--weight-heavy);}
@@ -633,12 +633,12 @@ html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
 .field,.settings-fields{gap:8px;}
 .settings-fields{gap:18px;}
 .field label,.section-label{color:#fff;font-weight:var(--weight-bold);}
-input,.input-prefix{background:#000;color:#fff;border:1px solid #fff;box-shadow:none;}
+input,.input-prefix{background:#000;color:#fff;border:var(--edge-width-strong) solid var(--edge-strong);box-shadow:none;}
 input:focus,.input-prefix:focus-within{border-color:#fff;}
 .input-prefix input{border:0;}
-.primary{--ink:#000;background:#fff;color:var(--ink);border:1px solid #fff;box-shadow:none;}
-.secondary,.small-btn,.home-tile,.player,.info-panel,.menu-pop,.badge-category,.category-options,.option{background:#000;border:1px solid #fff;box-shadow:none;}
-.secondary:disabled,.small-btn:disabled,.primary:disabled{--ink:#fff;background:#000;border-color:#fff;color:var(--ink);opacity:1;}
+.primary{--ink:#000;background:#fff;color:var(--ink);border:var(--edge-width) solid var(--hairline);box-shadow:none;}
+.secondary,.small-btn,.home-tile,.player,.info-panel,.menu-pop,.badge-category,.category-options,.option{background:#000;border:var(--edge-width-strong) solid var(--edge-strong);box-shadow:none;}
+.secondary:disabled,.small-btn:disabled,.primary:disabled{--ink:#fff;background:#000;border-color:var(--edge-strong);color:var(--ink);opacity:1;}
 .home-content{gap:16px;}
 .home-hero{background:#000;border:0;box-shadow:none;gap:14px;}
 .home-controls{gap:8px;}
@@ -649,12 +649,12 @@ input:focus,.input-prefix:focus-within{border-color:#fff;}
 .player-list{gap:4px;}
 .player{padding:10px 0;min-height:54px;background:var(--canvas);border-width:0 0 1px;border-color:var(--hairline);border-radius:0;}
 .account-details{padding:12px 0;}
-.play-career{background:#fff;border:1px solid #fff;color:#000;box-shadow:none;}
+.play-career{background:#fff;border:var(--edge-width) solid var(--hairline);color:#000;box-shadow:none;}
 .play-career img{filter:none;}
 .welcome{gap:20px;}
 .welcome-mark{width:80px;height:80px;box-shadow:none;}
 .welcome-tag{color:#fff;font-size:var(--text-small);}
-#game-dialog,.notice{background:var(--canvas);border:1px solid #fff;box-shadow:none;}
+#game-dialog,.notice{background:var(--canvas);border:var(--edge-width) solid var(--hairline);box-shadow:none;}
 #game-dialog{max-width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;}
 @media(max-height:680px){#game{--title-height:58px;--gap:10px;}.content{padding-top:7px;gap:10px;}.footer{padding-top:8px;}.home-tile{min-height:52px;}.welcome{gap:14px;}}
 
@@ -714,12 +714,20 @@ html[data-screen="loading"] .loading-group{display:none;}
 /* V115 monochrome surfaces and electric-blue primary actions. */
 #game :is(.tile-description,.header-handle,.body-text,.subtle,.empty-state,.welcome-tag,.loading-status){color:#fff;font-weight:var(--weight-thin);opacity:1;}
 #game :is(.section-label,.tile-label,.field label,.primary,.secondary,.small-btn){font-weight:var(--weight-bold);}
-#game :is(.primary,.secondary,.small-btn):disabled{--ink:#fff;background:#000;color:#fff;border:1px dashed #fff;opacity:1;}
-.progress-dots i{background:#000;border:1px solid #fff;}.progress-dots .done{background:#fff;}.progress-dots .active{background:var(--accent);border-color:var(--accent);}
+#game :is(.primary,.secondary,.small-btn):disabled{--ink:#fff;background:#000;color:#fff;border:var(--edge-width-strong) dashed var(--edge-strong);opacity:1;}
+.progress-dots i{background:#000;border:var(--edge-width) solid var(--hairline);}.progress-dots .done{background:#fff;}.progress-dots .active{background:var(--accent);border-color:var(--accent);}
 
 /* V116: secondary controls share the pure black and white outline treatment. */
-#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon){background:#000;color:#fff;border-color:#fff;opacity:1;box-shadow:none;}
-#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon):not(:disabled):is(:hover,:active){background:#000;color:#fff;border-color:#fff;filter:none;}
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon){background:#000;color:#fff;border-color:var(--edge-strong);opacity:1;box-shadow:none;}
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon):not(:disabled):is(:hover,:active){background:#000;color:#fff;border-color:var(--edge-strong);filter:none;}
 #game :is(.page-title,.page-title h1,.section-label,.tile-label,.info-panel strong,.welcome-word,.splash-wordmark,.wordmark){font-family:var(--face-display);font-weight:var(--weight-heavy);font-style:normal;letter-spacing:.005em;line-height:1.08;}
 #game :is(.primary,.secondary,.small-btn){font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.025em;}
 #game :is(.tile-description,.header-handle,.body-text,.subtle,.empty-state,.welcome-tag,.loading-status){font-family:var(--face);font-weight:var(--weight-thin);opacity:1;}
+
+/* V118: subtle outlines with white text and distinct focus states. */
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.surface-icon){border-width:var(--edge-width-strong);border-color:var(--edge-strong);}
+#game :is(.info-panel,.player,.account-details){border-color:var(--hairline);border-width:0 0 var(--edge-width);}
+#game :is(input,.input-prefix){border-width:var(--edge-width-strong);border-color:var(--edge-strong);}
+#game .input-prefix input{border:0;}
+#game :is(input,.input-prefix):focus-within{border-color:var(--accent);}
+#game-dialog,.notice{border:var(--edge-width-strong) solid var(--edge);}
