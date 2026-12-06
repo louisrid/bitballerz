@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=159'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=160'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -402,14 +402,14 @@ test('v156 dark shop cards preserve stable surfaces and in-place command locking
  assert(js.includes("const disabled=locked||button.hasAttribute"));
 });
 
-test('v146 confirmed reward transition and full club roster',()=>{
+test('v146 confirmed reward transition and compact club roster',()=>{
  const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
  assert(js.includes('beginRewardTransition(body,data);accept(data,claimOrigin)'));
  assert(js.includes('if(rewardTransition){syncShopControls();return;}'));
  assert(js.includes('reconcileShopChildren(root,template.content)'));
  assert(!js.includes('data-shop-disclosure="rewards"'));
- assert(js.includes('aria-label="All club players"'));
- assert(js.includes('data-roster-starter'));
+ assert(js.includes('aria-label="Top ten reserves"'));
+ assert(js.includes('topClubReserves(state.inventory,draftLineup)'));
  assert(css.includes('color:#fff!important;opacity:1!important'));
  assert(css.includes('width:34px;max-width:34px;'));
 });
@@ -449,3 +449,5 @@ test('the single league badge displays actual manager level rather than division
 test('compact tactic control and symmetric bottom navigation preserve touch and centering',()=>{const css=read('src/career-preview.css');assert(css.includes('width:84px;min-width:84px;max-width:84px;height:26px;min-height:26px;'));assert(css.includes('height:58px;min-height:58px;max-height:58px'));assert(css.includes('.dock .dock-pill>svg{width:23px;height:23px;'));assert(css.includes('.dock .dock-pill>span{font-size:var(--text-tiny);'));assert(css.includes('position:relative;padding:0 0 var(--career-bottom-inset);margin:0 auto;'));});
 test('pack reveal cannot be skipped and text underlines are removed gamewide',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');assert(!js.includes('skip reveal'));assert(js.includes("$('pack-moment-ok').disabled=packRevealing;"));assert(css.includes('#pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}'));assert(!/text-decoration:\s*underline/.test(css));assert(tokens.includes('body,body *{text-decoration:none!important;}'));});
 test('earned packs and welcome packs appear only on Claim with no More packs disclosure',()=>{const js=read('src/career-preview.mjs'),claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){')),store=js.slice(js.indexOf('function renderShop(){'),js.indexOf('\nconst link='));assert(claim.includes('id="claim-pack-list"'));assert(claim.includes('data-free-pack'));assert(!store.includes('data-free-pack'));assert(!store.includes('More packs'));assert(store.includes('offers.map(o=>'));assert(js.includes("id:'packs',page:'rewards'"));});
+
+test('tactics cards are 90 percent dark with name, rating and position in order and only ten reserves',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),player=read('src/player-design.mjs'),ui=read('src/career-ui.mjs');const tile=player.slice(player.indexOf('export function tacticsPlayerTile'));assert(tile.indexOf('class="player-name"')<tile.indexOf('class="player-rating"'));assert(tile.indexOf('class="player-rating"')<tile.indexOf('class="tile-role"'));assert(css.includes('background:rgb(0 0 0 / .9)!important'));assert(css.includes('font-family:Arial,sans-serif;font-weight:normal;'));assert(css.includes('.bench-strip.club-roster{border:0;gap:2px;}'));assert(js.includes('aria-label="Top ten reserves"'));assert(!js.includes('data-roster-starter'));assert(ui.includes('.slice(0,10)'));});

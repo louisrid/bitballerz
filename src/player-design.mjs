@@ -51,3 +51,8 @@ export function attributeBars(player) {
   return `<div class="attribute"><span>${label}</span><meter min="0" max="100" value="${value}" aria-label="${label}"></meter><strong>${value}</strong></div>`;
  }).join('')}</div>`;
 }
+
+/* Tactics cards keep the shirt, then surname, rating and the lighter position label. */
+export function tacticsPlayerTile(player, paint, trim, role){
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'–')}</strong><span class="tile-role">${escapeText(role)}</span>`;
+}

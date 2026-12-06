@@ -256,8 +256,13 @@ def career_flow(page, url, suffix):
     page.locator('#manage-action').click()
     page.locator('#auto-lineup').click()
     assert page.locator('#collection-link, .squad-tools, .last-match').count() == 0
-    # All club players are available inline beneath the pitch.
-    expect(page.locator('.club-roster .club-player')).to_have_count(len(career_api(page, url)['inventory']))
+    # Only the highest-rated non-starters are displayed under the pitch.
+    snapshot = career_api(page, url)
+    expected = sorted([p for p in snapshot['inventory'] if p['id'] not in snapshot['lineup']], key=lambda p: -p['ovr'])[:10]
+    expect(page.locator('.club-roster .club-player')).to_have_count(len(expected))
+    expect(page.locator('.club-roster .club-player').first).to_have_css('border-bottom-width', '0px')
+    expect(page.locator('.team-sheet .formation-player').first).to_have_css('background-color', 'rgba(0, 0, 0, 0.9)')
+    expect(page.locator('.team-sheet .tile-role').first).to_have_css('font-weight', '400')
     expect(page.locator('.team-sheet .player-name').first).to_have_css('color', 'rgb(255, 255, 255)')
     # One team sheet: tap a starter, then tap a substitute to bring them on.
     starters = page.locator('.team-sheet .formation-player')

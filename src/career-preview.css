@@ -2996,3 +2996,50 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 /* Reserve the continue button's space but reveal it only once the players are ready. */
 .career-app #pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}
 .career-app #claim-pack-list{display:grid;gap:var(--card-gap);}
+
+/* V160: responsive, individually fitted tactics cards with a 90% opaque black fill. */
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet{
+ height:auto;min-height:0;grid-auto-rows:minmax(98px,auto);gap:8px;align-content:start;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row{
+ display:flex;justify-content:center;align-items:stretch;gap:4px;min-width:0;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player{
+ box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ flex:0 1 calc((100% - 16px)/5);min-width:0;max-width:86px;min-height:98px;height:auto;
+ padding:6px 3px;gap:3px;border:0!important;border-radius:var(--radius-s);
+ background:rgb(0 0 0 / .9)!important;color:#fff;opacity:1;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row:not(:has(>:nth-child(5))) .formation-player{
+ flex-basis:calc((100% - 12px)/4);width:calc((100% - 12px)/4);
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-name{
+ display:block;width:100%;min-width:0;color:#fff!important;opacity:1!important;
+ font-size:var(--text-tiny);font-weight:var(--weight-bold);line-height:1.15;text-align:center;
+ text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;text-shadow:none;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-rating{
+ font-size:var(--text-body);font-weight:var(--weight-bold);line-height:1.05;color:#fff;
+}
+.career-app[data-page="squad"] #content :is(.formation-pitch.team-sheet .formation-player,.club-roster .club-player) .tile-role{
+ display:block;font-family:Arial,sans-serif;font-weight:normal;font-size:var(--text-tiny);line-height:1.1;color:#fff;text-transform:uppercase;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"]{
+ background:rgb(0 0 0 / .9)!important;box-shadow:inset 0 0 0 2px #fff!important;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player:focus-visible{
+ box-shadow:inset 0 0 0 2px #fff!important;
+}
+.career-app[data-page="squad"] #content .club-roster-heading{margin-top:8px;}
+.career-app[data-page="squad"] #content .bench-strip.club-roster{border:0;gap:2px;}
+.career-app[data-page="squad"] #content .club-roster .club-player{
+ border:0;background:transparent;padding:6px 4px;min-height:48px;
+}
+.career-app[data-page="squad"] #content .club-roster .club-player[aria-pressed="true"]{background:#242424;}
+.career-app[data-page="squad"] #content .club-roster .empty-bench{border:0;}
+.career-app[data-page="squad"] #content .manage-style{gap:5px;}
+.career-app[data-page="squad"] #content .manage-style button{
+ min-height:30px;height:30px;padding:2px 4px;line-height:1.15;
+ font-size:var(--text-tiny);border:var(--edge-width) solid var(--divider);
+}
+.career-app[data-page="squad"] #content .manage-style button[aria-pressed="true"]{background:#fff;color:#000;}
