@@ -31,8 +31,8 @@ test('reduced motion and ordinary sync update immediately without particles',()=
  effect.render({gold:200},{gold:300},null);assert.equal(num.textContent,'300');
 });
 test('balance counts up on gem arrivals; sync preserves animation',async()=>{
- const particles=[],finishers=[],num={textContent:''};
- const wallet={setAttribute(){},getBoundingClientRect:()=>({...rect,bottom:60}),querySelector:()=>null,animate:()=>({cancel(){}})};
+ const particles=[],finishers=[],walletFrames=[],num={textContent:''};
+ const wallet={setAttribute(){},getBoundingClientRect:()=>({...rect,bottom:60}),querySelector:()=>null,animate:frames=>{walletFrames.push(...frames);return {cancel(){}}}};
  const doc={hidden:false,defaultView:{innerWidth:390,innerHeight:844,matchMedia:()=>({matches:false})},querySelector:()=>null,
  body:{append(el){particles.push(el)}},createElement:()=>({style:{},setAttribute(){},remove(){this.removed=true},animate(){
   let resolve;const finished=new Promise(r=>resolve=r);finishers.push(resolve);return {finished,cancel(){}};
@@ -43,5 +43,5 @@ test('balance counts up on gem arrivals; sync preserves animation',async()=>{
  effect.render(after,{gold:200},null);assert.equal(num.textContent,'100');
  finishers[0]();await Promise.resolve();assert(Number(num.textContent)>100&&Number(num.textContent)<200);
  finishers.slice(1).forEach(fn=>fn());await Promise.resolve();assert.equal(num.textContent,'200');
- assert(particles.every(el=>el.removed));effect.cancel();
+ assert(particles.every(el=>el.removed));assert(walletFrames.length>0);assert(walletFrames.every(frame=>!('transform' in frame)&&'filter' in frame));effect.cancel();
 });

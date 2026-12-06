@@ -36,7 +36,8 @@ export function createGemFlight(doc,wallet,numberNode,format,coin){
  }
  function pulse(run,last){
   if(run.pulse)run.pulse.cancel();
-  run.pulse=run.target.animate([{transform:'scale(1)'},{transform:'scale('+(last?1.11:1.045)+')'},{transform:'scale(1)'}],{duration:last?320:180,easing:'ease-out'});
+  // Brightness feedback only: never scale or translate the wallet.
+  run.pulse=run.target.animate([{filter:'brightness(1)'},{filter:'brightness('+(last?1.24:1.12)+')'},{filter:'brightness(1)'}],{duration:last?260:150,easing:'ease-out'});
   run.animations.push(run.pulse);
  }
  function render(previous,next,origin){

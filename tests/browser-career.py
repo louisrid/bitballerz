@@ -296,8 +296,13 @@ def career_flow(page, url, suffix):
     expect(page.locator('#claim-gold')).to_be_enabled(timeout=20000)
     before = career_api(page, url)
     assert before['claimableGold'] > 0
+    selectors = ['#club-action', '#manage-action', '#claim-gold']
+    initial = {selector: page.locator(selector).bounding_box() for selector in selectors}
     page.locator('#claim-gold').click()
     expect(page.locator('#pending-gold')).to_have_text('0')
+    for selector in selectors:
+        current = page.locator(selector).bounding_box()
+        assert all(abs(current[k]-initial[selector][k]) <= 1 for k in ('x','y','width','height')), (selector, initial[selector], current)
     page.locator('.dock-tab[data-tab=home]').click()
     assert_home_fits(page)
     after = career_api(page, url)

@@ -14,7 +14,7 @@ button, select {
   min-height: 44px; max-width: 100%;
 }
 button { padding: 9px 12px; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: var(--edge-width) solid var(--divider); outline-offset: 2px; }
 button:disabled { opacity: .65; cursor: default; }
 a { color: #fff; }
 small { font-size: var(--text-small); letter-spacing: .02em; line-height: 1.4; }
@@ -76,8 +76,8 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .match-stats strong { display: block; font-size: var(--text-header); }
 .badge { font-size: var(--text-small); }
 .division-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; }
-.selected { border-color: var(--accent) !important; color: var(--ink); }
-.rarity { --r: var(--tier-base); border-color: var(--r); }
+.selected { border-color: var(--divider) !important; color: var(--ink); }
+.rarity { --r: var(--tier-base); border-color: var(--divider); }
 .rarity-rare { --r: var(--tier-rare); }
 .rarity-legendary, .rarity-super { --r: var(--tier-super); }
 .rarity-uncommon { --r: var(--tier-uncommon); }

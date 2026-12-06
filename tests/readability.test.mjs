@@ -105,7 +105,7 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=137'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=138'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -297,4 +297,19 @@ test('v137 neutral borders and dividers use the identical white 2.5px design tok
  assert(tokens.includes('--separator-width:var(--edge-width)'));
  assert(tokens.includes('--inactive-track: #787878;'));
  assert(!/border(?:-left|-right|-top|-bottom)?\s*:\s*(?:1|3)px\s+solid\s+var\(--(?:edge|edge-strong|hairline|divider|section-rule)\)/.test(career));
+});
+
+test('v138 no blue or grey outline overrides and claim geometry is stable',()=>{
+ const css=read('src/career-preview.css');
+ for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','gallery.html']){
+  const s=read(path);
+  assert(!/--(?:edge|edge-strong|hairline|divider)\s*:\s*#787878/.test(s),path+' grey override');
+  assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*(?:var\(--accent(?:-[\w-]+)?\)|#00b5f5|#00c9f8|#1752b0)\b/.test(s),path+' blue border');
+ }
+ assert(css.includes('grid-auto-rows:90px'));
+ assert(css.includes('width:100%;min-width:0;height:90px;min-height:90px;max-height:90px;'));
+ assert(css.includes('#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full)'));
+ assert(css.includes('box-shadow:none;transform:none;animation:none;transition:none;'));
+ assert(css.includes('width:132px;min-width:132px;max-width:132px;'));
+ assert(css.includes('.career-app .phone{overflow-anchor:none;}'));
 });

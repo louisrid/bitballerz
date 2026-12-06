@@ -33,10 +33,10 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/viewport.css?v=137">
+<link rel="stylesheet" href="./src/viewport.css?v=138">
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=137" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=137">
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=138" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=138">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html { background: #000; color-scheme: dark; }
@@ -49,7 +49,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
   }
   .gallery-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .gallery-nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 10px; background: #000; color: #fff; border: var(--edge-width) solid var(--hairline); text-decoration: none; }
-  .gallery-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .gallery-nav a:focus-visible { outline: var(--edge-width) solid var(--divider); outline-offset: 3px; }
   .gallery-brand { font-size: var(--text-header); font-weight: var(--weight-heavy); letter-spacing: -.025em; }
   h1 { font-size: var(--text-title); line-height: 1.1; margin: 26px 0; }
   h2 { font-size: var(--text-subheader); margin: 20px 0 8px; }
@@ -67,7 +67,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
   <div id="gallery"></div>
 </main>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=137';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=138';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];
