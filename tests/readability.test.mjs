@@ -105,13 +105,13 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=132'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=133'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
  for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'1.5px','edge-width-strong':'1.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
- assert(css.includes('--separator-width:1.5px'));
+ assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
@@ -197,7 +197,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
 test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--edge-width: 1.5px;'));
- assert(tokens.includes('--separator-width:1.5px;'));
+ assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider: #787878;'));
  assert(tokens.includes('--section-gap:24px;'));
  assert(tokens.includes('--divider-clearance:26px;'));
@@ -227,7 +227,7 @@ test('v128 shared neon green accents preserve contrast and pitch colours',()=>{
 
 test('v129 solid fills have no perimeter border, structural lines use the shared token',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),onboarding=read('src/style.css');
- assert(tokens.includes('--separator-width:1.5px;'));
+ assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(career.includes('.career-app .currency-cluster .currency-gold{\n border:0;box-shadow:none;'));
  assert(career.includes('.career-app .club-swatch[aria-pressed="true"]::after'));
  assert(onboarding.includes('#game :is(.primary,.play-career):not(:disabled){border:0;box-shadow:none;}'));
@@ -235,7 +235,7 @@ test('v129 solid fills have no perimeter border, structural lines use the shared
 
 test('v130 friend cards have no dangling bottom separator and use roomier dividers',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
- assert(tokens.includes('--separator-width:1.5px;'));
+ assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider-clearance:26px;'));
  assert(css.includes('#friends-card #friend-rows button.friend-row:last-child{\n border-bottom:0;'));
  assert(css.includes('#friends-card #friend-rows button.friend-row + button.friend-row{\n border-top:var(--separator-width) solid var(--section-rule);'));
@@ -260,4 +260,16 @@ test('v132 mobile shell and dock share one centred width without a desktop frame
  assert(career.includes('max-width:var(--phone-width);\n margin-inline:auto;\n padding:0 0 var(--career-bottom-inset);'));
  assert(!preview.includes('scrollbar-width:thin;'));
  assert(!career.includes('(max-height:500px) and (orientation:landscape)'));
+});
+
+test('v133 objective cards share centred geometry and visible progress tracks',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),tokens=read('src/typography.css');
+ assert(js.includes('class="objective-copy"'));assert(js.includes('class="objective-meta"'));
+ assert(tokens.includes('--separator-width:var(--edge-width);'));
+ assert(tokens.includes('--progress-track-height:3px;'));
+ assert(css.includes('padding:var(--card-pad);\n border:var(--edge-width) solid var(--divider);'));
+ assert(css.includes('min-height:var(--control-standard);min-width:0;'));
+ assert(css.includes('grid-column:1/-1;display:block;appearance:none;'));
+ assert(css.includes('background:var(--progress-track);border-radius:999px;'));
+ assert(css.includes('background:var(--gem-button);color:#000;border:0;box-shadow:none;'));
 });

@@ -411,7 +411,7 @@ function renderRewards(){
  const labels={wins:'Wins',goals:'Goals',signings:'Signings'};
  const objectives=groups.objectives.map(o=>{
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
-  return `<article class="objective-card${reward?' objective-ready':''}"><div><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}<progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
+  return `<article class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
  root.innerHTML=`${shopNavigation("rewards")}<div id="reward-inbox">
   ${supply||groups.ready.length?`<section class="reward-section" aria-label="Earned and daily rewards">

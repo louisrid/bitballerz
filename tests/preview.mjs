@@ -53,6 +53,18 @@ async function respond(req, res) {
       res.writeHead(204).end();
       return;
     }
+    if (url.pathname === '/test/objective-layout' && req.method === 'POST') {
+      const identity=await readCareerIdentity(accounts,new Request(url,{headers:req.headers}));
+      if (!identity) return res.writeHead(401).end();
+      await db.transact(identity.account.id,()=>{throw Error('Create the career first.');},state=>{
+        if (!state.objectiveSlots) throw Error('Compact objective slots not initialized.');
+        state.stats.won=state.objectiveSlots.wins.base+state.objectiveSlots.wins.target;
+        state.stats.played=Math.max(state.stats.played,state.stats.won+state.stats.drawn+state.stats.lost);
+        state.stats.goalsFor=state.objectiveSlots.goals.base+state.objectiveSlots.goals.target;
+      });
+      res.writeHead(204).end();
+      return;
+    }
     if (url.pathname === '/test/fund-store' && req.method === 'POST') {
       const identity=await readCareerIdentity(accounts,new Request(url,{headers:req.headers}));
       if (!identity) return res.writeHead(401).end();
