@@ -3023,7 +3023,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  font-size:var(--text-body);font-weight:var(--weight-bold);line-height:1.05;color:#fff;
 }
 .career-app[data-page="squad"] #content :is(.formation-pitch.team-sheet .formation-player,.club-roster .club-player) .tile-role{
- display:block;font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny);line-height:1.1;color:#fff;text-transform:uppercase;
+ display:block;font-family:var(--face)!important;font-weight:var(--weight-bold)!important;font-size:var(--text-tiny);line-height:1.1;color:#fff;text-transform:uppercase;
 }
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"]{
  background:rgb(0 0 0 / .9)!important;box-shadow:inset 0 0 0 2px #fff!important;
@@ -3185,3 +3185,8 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app .player-kit .player-shirt{background:var(--shirt);background-image:none;}
 .career-app .player-kit .kit-number{color:var(--kit-number-ink,#fff)!important;text-shadow:none;}
 .career-app #pack-moment .player-card-entry .player-kit-tile{filter:drop-shadow(0 0 1px #111);}
+
+/* V172: the same bold typeface on every part of the numbered player cards. */
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player :is(.player-name,.player-rating,.tile-role,.kit-number),
+.career-app[data-page="squad"] #content .club-roster .club-player :is(.player-name,.player-rating,.tile-role,.kit-number),
+.career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}

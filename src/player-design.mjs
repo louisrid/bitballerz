@@ -53,9 +53,9 @@ export function attributeBars(player) {
  }).join('')}</div>`;
 }
 
-/* Tactics cards keep the shirt, then surname, rating and the lighter position label. */
+/* Tactics and pack cards share the shirt, surname, rating, position order and bold type. */
 export function tacticsPlayerTile(player, paint, trim, role){
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'–')}</strong><span class="tile-role">${escapeText(role)}</span>`;
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'–')}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
 }
 
 /* Pack results are ordered by actual rarity, then OVR, highest first. Do not mutate the receipt. */

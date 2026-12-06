@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile} from './player-design.mjs?v=171';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile} from './player-design.mjs?v=172';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -694,7 +694,7 @@ async function renderSettings(){
  }
  function controls(){
   if(!current())return;
-  const disabled=loading||saving||!me;
+  const disabled=loading||saving||!!settingsWrite||!me;
   root.querySelectorAll('[data-colour],[data-badge-field],.settings-inline input,.settings-inline button').forEach(b=>b.disabled=disabled);
   $('settings-save-appearance').disabled=disabled||sameBadge();
   $('settings-username').readOnly=!!me?.isOwner;

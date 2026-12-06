@@ -93,3 +93,5 @@ test('fifth Louis reset preserves the current welcome composition and forty thou
  const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
  assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('594c26f1-1792-4ade-9b04-6d738b6bd686'));
 });
+
+test('plain shirt backs use accessible contrasting numbers for every club colour',async()=>{const {shirtNumberInk,playerKit,tacticsPlayerTile}=await import('../src/player-design.mjs');const {PALETTES,contrast}=await import('../src/badges.mjs');for(const [,home,trim] of PALETTES)for(const paint of [home,trim])assert(contrast(shirtNumberInk(paint),paint)>=4.5);const p={name:'James',position:'CB',number:4,ovr:84};for(const fn of [packPlayerTile,tacticsPlayerTile]){const html=fn(p,'#00E4C3','#008FBE','CB');assert(html.includes('--kit-number-ink:#000000'));assert(html.includes('<strong class="tile-role">CB</strong>'));assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));}});
