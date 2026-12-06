@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Bold.ttf?v=127') format('truetype');
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=128') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -55,10 +55,10 @@
   --accent-soft: #000;
   --accent-button: #00b5f5;
   --accent-button-hover: #00c9f8;
-  --gold: #39ff68;
-  --gold-mid: #008530;
-  --gold-deep: #008530;
-  --gold-fill: #008530;
+  --gold: #00ff45;
+  --gold-mid: #00ff45;
+  --gold-deep: #00ff45;
+  --gold-fill: #00ff45;
   --diamond: #00cef8;
   --muted: #fff;
 
@@ -66,7 +66,7 @@
      Five target tiers; the live economy still runs on four, so uncommon is
      defined and reserved until the fifth tier is calibrated. */
   --tier-base: #fff;
-  --tier-uncommon: #22c55e;
+  --tier-uncommon: #00ff45;
   --tier-rare: #fff45c;
   --tier-super: #ef4444;
   --tier-diamond: #00cef8;

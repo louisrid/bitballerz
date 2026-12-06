@@ -105,18 +105,18 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=127'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=128'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'1.5px','edge-width-strong':'1.5px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'1.5px','edge-width-strong':'1.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:2px'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
  const lum=hex=>hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
- assert(1.05/(lum('#008530')+.05)>=4.5);
+ assert((lum('#00ff45')+.05)/.05>=4.5);
 });
 
 test('v120 neutral outlines use one solid divider colour',()=>{
@@ -190,7 +190,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
  assert(html.includes('<strong id="gold-amount">'));assert(!html.includes('class="wallet-copy"'));
  assert(css.includes('.career-app .currency-cluster .currency strong{\n color:#fff;'));
  assert(css.includes('.career-app .currency-cluster .currency[hidden]{display:none;}'));
- assert(css.includes('.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#fff;}'));assert(!html.includes('<span class="wordmark">bitballerz.</span>'));assert.equal((html.match(/class="gem-sparkle"/g)||[]).length,2);assert(read('src/career-preview.mjs').includes('class="gem-sparkle"'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#000;}'));assert(!html.includes('<span class="wordmark">bitballerz.</span>'));assert.equal((html.match(/class="gem-sparkle"/g)||[]).length,2);assert(read('src/career-preview.mjs').includes('class="gem-sparkle"'));
  assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*var\(--(?:gold(?:-[\w-]+)?|gem(?:-[\w-]+)?|reward-tone|tier-uncommon)\)/.test(css));
 });
 
@@ -214,4 +214,13 @@ test('v126 white section rules and borderless pitch players',()=>{
  assert(css.includes('border-block:var(--separator-width) solid var(--section-rule)'));
  assert(css.includes('border:0!important;outline:0!important;box-shadow:none!important;'));
  assert(css.includes('.career-app .formation-pitch .formation-player[aria-pressed="true"]'));
+});
+
+test('v128 shared neon green accents preserve contrast and pitch colours',()=>{
+ const tokens=read('src/typography.css'),css=read('src/career-preview.css');
+ for(const key of ['gold','gold-mid','gold-deep','gold-fill','tier-uncommon'])assert(tokens.includes('--'+key+': #00ff45;'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold #gold-amount{color:#000;}'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#000;}'));
+ assert(css.includes('background:#10291b;'));
+ for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#(?:008530|39ff68|22c55e|88e3b3|38db70)\b/i.test(read(path)),path);
 });

@@ -1,5 +1,5 @@
 :root {
-  --green: #008600;
+  --green: #00ff45;
   --black: #000;
   --white: #fff;
   --paper-hover: #fff;
@@ -312,7 +312,7 @@ input[aria-invalid="true"] { border-style: solid; }
   border-radius: 5px;
   padding: 3px;
 }
-.category-sample.selected { border-color: var(--green); }
+.category-sample.selected { border-color: var(--accent); }
 .category-sample svg { width: 100%; height: auto; }
 .swatch {
   display: flex;
@@ -334,7 +334,7 @@ input[aria-invalid="true"] { border-style: solid; }
   border: var(--edge-width) solid transparent;
   border-radius: 7px;
 }
-.option.selected { border-color: var(--green); }
+.option.selected { border-color: var(--accent); }
 .option svg { width: 100%; height: auto; }
 .option .swatch, .option svg { max-width: 43px; }
 .badge-caption { margin-top: 4px; text-align: center; overflow-wrap: anywhere; font-size: var(--text-small); }
@@ -410,7 +410,7 @@ input[aria-invalid="true"] { border-style: solid; }
 }
 .kit svg { width: 58px; height: auto; }
 .home-kit .kit svg { width: min(100%, clamp(27px, 5.7dvh, 49px)); }
-.kit[aria-pressed="true"] { border-color: var(--green); }
+.kit[aria-pressed="true"] { border-color: var(--accent); }
 .home-kit .kit[aria-pressed="true"] { background: #e9f6e9; }
 .home-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .home-tile {
@@ -662,7 +662,7 @@ input:focus,.input-prefix:focus-within{border-color:var(--accent);}
 .loading-group{gap:10px;}
 .loading-group .splash-wordmark{font-size:var(--text-title);font-weight:var(--weight-heavy);letter-spacing:-.04em;}
 .loading-group .loading-status{color:#fff;font-size:var(--text-tiny);font-weight:var(--weight-small);}
-.loading-group .loading-status::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:#008530;animation:connection-pulse 1.2s ease-in-out infinite alternate;}
+.loading-group .loading-status::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:#00ff45;animation:connection-pulse 1.2s ease-in-out infinite alternate;}
 @keyframes connection-pulse{to{opacity:.3;}}
 html #header-back{background:transparent;border:0;box-shadow:none;}
 @media(prefers-reduced-motion:reduce){.loading-group .loading-status::after{animation:none;}}
