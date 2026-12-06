@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../../../../assets/fonts/Utendo-Bold.ttf?v=124') format('truetype');
+ src: url('../../../../assets/fonts/Utendo-Bold.ttf?v=125') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -13,7 +13,7 @@
   font-synthesis: none;
   --ink: #142223;
   --muted: #4c625b;
-  --edge: #686868;
+  --edge: #787878;
   --lime: #d8f590;
   --red: #c5263b;
   --speed-bar-height: 49px;
@@ -25,7 +25,7 @@ button, select { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #3e72eb; outline-offset: 3px; }
 button:disabled { opacity: .47; cursor: default; }
 [hidden] { display: none !important; }
-.masthead { background: #111e21; color: #fff; border-bottom: 1.25px solid #686868; }
+.masthead { background: #111e21; color: #fff; border-bottom: 1.5px solid #787878; }
 .masthead-inner, .shell { max-width: 1416px; margin: 0 auto; padding: 0 clamp(15px, 3.2vw, 45px); }
 .masthead-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .brand { display: flex; align-items: center; gap: 11px; }
@@ -38,7 +38,7 @@ button:disabled { opacity: .47; cursor: default; }
 .seed-form { display: flex; align-items: center; gap: 8px; }
 .seed-form label { color: #d2dfd7; font-size: .81rem; font-weight: 700; }
 .seed-form input, .seed-form button {
-  border: 1.25px solid #686868; border-radius: 7px; min-height: 35px; background: #233332; color: #fff; font-size: .85rem;
+  border: 1.5px solid #787878; border-radius: 7px; min-height: 35px; background: #233332; color: #fff; font-size: .85rem;
 }
 .seed-form input { width: 6.2rem; padding: 5px 7px; font-variant-numeric: tabular-nums; }
 .seed-form button { padding: 5px 11px; font-weight: 700; white-space: nowrap; }
@@ -81,7 +81,7 @@ button:disabled { opacity: .47; cursor: default; }
 .progress::-moz-progress-bar { background: #6b9b4a; }
 .transport {
   display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
-  min-height: 65px; padding: 10px 12px; background: #fff; border: 1.25px solid var(--edge);
+  min-height: 65px; padding: 10px 12px; background: #fff; border: 1.5px solid var(--edge);
   border-top: 0; border-radius: 0 0 11px 11px;
 }
 .transport-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-right: auto; }
@@ -89,11 +89,11 @@ button:disabled { opacity: .47; cursor: default; }
   display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px;
   border: 1px solid transparent; border-radius: 7px; color: var(--ink); font-size: .875rem; font-weight: 700; white-space: nowrap;
 }
-.primary { background: var(--lime); border-color: #686868; }
+.primary { background: var(--lime); border-color: #787878; }
 .primary:not(:disabled):hover { background: #c9eb75; }
 .secondary { background: #16292a; border-color: #16292a; color: #fff; }
 .secondary:not(:disabled):hover { background: #2c4543; }
-.quiet { background: #f2f6f3; border-color: #686868; }
+.quiet { background: #f2f6f3; border-color: #787878; }
 .quiet:not(:disabled):hover { background: #e2ece4; }
 .symbol { width: 17px; height: 17px; fill: currentColor; flex: none; }
 .stroke { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
@@ -132,7 +132,7 @@ button:disabled { opacity: .47; cursor: default; }
 #speed::-moz-range-thumb { width: 15px; height: 15px; border: 2px solid #142426; border-radius: 50%; background: var(--lime); }
 .match-length { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); }
 select {
-  appearance: none; min-height: 34px; border: 1.25px solid #686868; border-radius: 6px; background: #f6f9f6;
+  appearance: none; min-height: 34px; border: 1.5px solid #787878; border-radius: 6px; background: #f6f9f6;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='m2 4 4 4 4-4' stroke='%23354c40' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-position: right 8px center; background-repeat: no-repeat; background-size: 10px;
   padding: 4px 24px 4px 8px; color: var(--ink); font-size: .85rem; font-weight: 700;
@@ -173,10 +173,10 @@ select {
 
 /* Match controls alongside the live pitch */
 .workspace { grid-template-columns: minmax(0, 1fr) minmax(310px, 360px); }
-.panel { min-width: 0; background: #fff; border: 1.25px solid var(--edge); border-radius: 12px; overflow: hidden; }
+.panel { min-width: 0; background: #fff; border: 1.5px solid var(--edge); border-radius: 12px; overflow: hidden; }
 .tuning-header {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px;
-  background: #f3f7f3; border-bottom: 1.25px solid var(--edge);
+  background: #f3f7f3; border-bottom: 1.5px solid var(--edge);
 }
 .tuning-header h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.03em; }
 .tuning-header p { margin: 3px 0 0; color: #40594a; font-size: .78rem; font-weight: 700; }
@@ -186,7 +186,7 @@ select {
 .tuning-open #pitch { width: min(100%, max(260px, calc((100dvh - 276px - var(--speed-bar-height)) * 1.53))); }
 .tuning-group {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px;
-  margin-bottom: 9px; padding: 10px; background: #f7faf7; border: 1.25px solid #686868; border-radius: 8px;
+  margin-bottom: 9px; padding: 10px; background: #f7faf7; border: 1.5px solid #787878; border-radius: 8px;
 }
 .tuning-group h3 { grid-column: 1 / -1; margin: 0 0 2px; font-size: .89rem; }
 .tuning-rate { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; }
@@ -196,7 +196,7 @@ select {
 .settings-transfer { display: grid; gap: 6px; padding: 4px 2px 0; }
 .settings-transfer label { font-size: .88rem; font-weight: 700; }
 .settings-transfer textarea {
-  width: 100%; min-height: 58px; resize: vertical; padding: 7px 8px; border: 1.25px solid #686868;
+  width: 100%; min-height: 58px; resize: vertical; padding: 7px 8px; border: 1.5px solid #787878;
   border-radius: 7px; background: #f9fbf9; color: var(--ink); font: 700 .76rem Utendo;
 }
 .settings-transfer textarea:focus-visible { outline: 3px solid #3e72eb; outline-offset: 2px; }

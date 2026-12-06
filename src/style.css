@@ -791,3 +791,18 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game .action-row{align-items:stretch;gap:var(--card-gap);}
 #game :is(.info-panel,.notice){gap:var(--card-gap);}
 @media(max-width:359px){#game .home-tile{padding:8px;column-gap:6px;}#game :is(.primary,.secondary){padding-inline:10px;}}
+
+
+/* V125: consistent space between setup cards and around list dividers. */
+#game{--gap:var(--section-gap);}
+#game .content{gap:var(--section-gap);padding-block:var(--section-gap) var(--divider-clearance);}
+#game .footer{gap:var(--card-gap);padding-top:var(--divider-clearance);}
+#game :is(.home-controls,.action-row,.category-options,.category-strip){gap:var(--card-gap);}
+#game :is(.home-tile,.info-panel,.paper){padding:var(--card-pad);}
+#game .player,#game .account-details{
+ padding-block:var(--divider-clearance);
+ border-bottom:var(--separator-width) solid var(--divider);
+}
+#game .menu-pop button{padding-block:var(--divider-clearance);}
+#game .menu-pop button + button{border-top:var(--separator-width) solid var(--divider);}
+@media(max-width:359px){#game .home-tile{padding:12px;gap:8px;}}

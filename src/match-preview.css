@@ -171,3 +171,11 @@ body:not(.career-app) :is(.shortcuts button,.wide,.club-link,.back){
 body:not(.career-app) .shortcuts button>svg{display:block;flex:none;margin:0;}
 body:not(.career-app) .item{align-items:center;}
 body:not(.career-app) :is(.cards div,.match-stats div){align-content:center;justify-content:center;text-align:center;gap:var(--card-gap);}
+
+
+/* V125: exhibition screen follows the same generous vertical rhythm. */
+body:not(.career-app) .phone{gap:var(--section-gap);}
+body:not(.career-app) :is(#home,.list,.cards,.match-stats,.shortcuts){gap:var(--card-gap);}
+body:not(.career-app) :is(.item,.cards div,.match-stats div){padding-block:var(--divider-clearance);}
+body:not(.career-app) .fixture{padding:var(--card-pad);}
+body:not(.career-app) footer{padding-block:var(--divider-clearance);border-top:var(--separator-width) solid var(--divider);}
