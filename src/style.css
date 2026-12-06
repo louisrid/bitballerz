@@ -593,12 +593,12 @@ input[aria-invalid="true"] { border-color: var(--accent); border-style: solid; }
 
 .menu-pop { overflow: hidden; }
 .menu-pop button { color: var(--ink); }
-.menu-pop button + button { border-top: var(--separator-width) solid var(--divider); }
+.menu-pop button + button { border-top: var(--separator-width) solid var(--section-rule); }
 .notice { --ink: #fff; background: var(--surface); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
 /* V3.0: popups sit on the pure black canvas, not the card surface. */
 #game-dialog { --ink: #fff; background: var(--canvas); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
 #game-dialog::backdrop { background:#000; }
-.account-details { border-top: var(--separator-width) solid var(--divider); }
+.account-details { border-top: var(--separator-width) solid var(--section-rule); }
 .play-career {
   background: linear-gradient(165deg, var(--accent-mid) 0%, var(--accent-deep) 100%);
   border-color: var(--accent);
@@ -737,7 +737,7 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options,.option,.surface-icon,input,.input-prefix){border:var(--edge-width-strong) solid var(--edge-strong);}
 #game :is(.primary,.secondary,.small-btn,.tile-label,.tile-description,.section-label,.field label,.header-handle,.subtle,.body-text,.welcome-tag){font-weight:700;}
 #game :is(.home-tile,.info-panel){padding:9px 10px;}
-#game :is(.player,.account-details){border:0;border-bottom:var(--separator-width) solid var(--divider);border-radius:0;}
+#game :is(.player,.account-details){border:0;border-bottom:var(--separator-width) solid var(--section-rule);border-radius:0;}
 #game .input-prefix input,#game #header-back{border:0;}
 #game .primary:not(:disabled){border-color:var(--accent-button);}
 #game-dialog,.notice{border:var(--edge-width-strong) solid var(--edge-strong);border-radius:var(--radius-l);}
@@ -801,8 +801,14 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game :is(.home-tile,.info-panel,.paper){padding:var(--card-pad);}
 #game .player,#game .account-details{
  padding-block:var(--divider-clearance);
- border-bottom:var(--separator-width) solid var(--divider);
+ border-bottom:var(--separator-width) solid var(--section-rule);
 }
 #game .menu-pop button{padding-block:var(--divider-clearance);}
-#game .menu-pop button + button{border-top:var(--separator-width) solid var(--divider);}
+#game .menu-pop button + button{border-top:var(--separator-width) solid var(--section-rule);}
 @media(max-width:359px){#game .home-tile{padding:12px;gap:8px;}}
+
+/* V126: consistent white section rules and centred rows. */
+#game .content{gap:var(--section-gap);}
+#game .player,#game .account-details{padding-block:var(--divider-clearance);border-bottom:var(--separator-width) solid var(--section-rule);align-items:center;}
+#game .menu-pop button{min-height:var(--row-min-height);padding-block:var(--divider-clearance);align-items:center;}
+#game .menu-pop button + button{border-top:var(--separator-width) solid var(--section-rule);}

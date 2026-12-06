@@ -178,4 +178,9 @@ body:not(.career-app) .phone{gap:var(--section-gap);}
 body:not(.career-app) :is(#home,.list,.cards,.match-stats,.shortcuts){gap:var(--card-gap);}
 body:not(.career-app) :is(.item,.cards div,.match-stats div){padding-block:var(--divider-clearance);}
 body:not(.career-app) .fixture{padding:var(--card-pad);}
-body:not(.career-app) footer{padding-block:var(--divider-clearance);border-top:var(--separator-width) solid var(--divider);}
+body:not(.career-app) footer{padding-block:var(--divider-clearance);border-top:var(--separator-width) solid var(--section-rule);}
+
+/* V126: match sections share the same spacing. */
+body:not(.career-app) :is(.phone,#home){gap:var(--section-gap);}
+body:not(.career-app) .item{align-items:center;padding-block:var(--divider-clearance);}
+body:not(.career-app) footer{border-top:var(--separator-width) solid var(--section-rule);padding-block:var(--divider-clearance);}

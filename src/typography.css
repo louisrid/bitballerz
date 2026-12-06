@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Bold.ttf?v=125') format('truetype');
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=126') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -150,7 +150,7 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 .text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
 
 /* V118: subtle dark-grey separators, stronger interactive edges. */
-:root{--line:var(--hairline);--separator-width:1.5px;--gem:var(--gold);--gem-button:var(--gold-fill);}
+:root{--line:var(--hairline);--separator-width:2px;--gem:var(--gold);--gem-button:var(--gold-fill);}
 
 /* V119: bold-first typography and independent card/divider styles. */
 :root{font-synthesis:none;}
@@ -188,12 +188,12 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
 
 /* V122: balanced control groups and one consistent internal rhythm. */
 :root{
- --control-gap:8px;
+ --control-gap:10px;
  --control-pad-x:12px;
  --control-pad-y:10px;
  --control-icon-size:20px;
- --card-pad:14px;
- --card-gap:12px;
+ --card-pad:18px;
+ --card-gap:16px;
 }
 :where(button,a.action,.ui-chevron){box-sizing:border-box;}
 :where(button,a.action) {line-height:1.2;}
@@ -202,7 +202,10 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
 
 /* V125: consistent page rhythm and breathing room on both sides of dividers. */
 :root{
- --section-gap:16px;
- --divider-clearance:12px;
- --row-min-height:60px;
+ --section-gap:24px;
+ --divider-clearance:20px;
+ --row-min-height:72px;
 }
+
+/* V126: pure white structural rules; ordinary control borders stay grey. */
+:root{--section-rule:#fff;--section-inset:20px;}
