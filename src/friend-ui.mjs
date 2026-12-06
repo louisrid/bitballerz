@@ -2,7 +2,7 @@ import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,createPitchPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,bestLineup} from './squad-tools.mjs?v=103';
 import {careerPaint} from './badges.mjs?v=103';
-import {escapeText as e} from './player-design.mjs';
+import {escapeText as e,displayPlayerName} from './player-design.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=103';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
@@ -76,7 +76,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
  function lineupEditor(){
   if(!edit||!view?.roster)return '';
   const roster=view.roster,roles=FORMATIONS[edit.formation].map(r=>r[0]);
-  return `<div class="friend-lineup"><h3>your xi</h3><select id="friend-formation" aria-label="formation">${Object.keys(FORMATIONS).filter(f=>bestLineup(roster,FORMATIONS[f].map(r=>r[0]))).map(f=>`<option value="${e(f)}"${f===edit.formation?' selected':''}>${e(f)}</option>`).join('')}</select><button id="friend-best-xi" class="wide">best xi</button>${roles.map((role,i)=>`<label class="friend-lineup-row"><span>${role}</span><select data-friend-slot="${i}">${roster.filter(p=>p.position===role&&(!edit.ids.includes(p.id)||edit.ids[i]===p.id)).sort((a,b)=>b.ovr-a.ovr).map(p=>`<option value="${e(p.id)}"${p.id===edit.ids[i]?' selected':''}>${e(p.name)} • ${p.ovr}</option>`).join('')}</select></label>`).join('')}<button id="friend-save-xi" class="wide career-action">save xi</button></div>`;
+  return `<div class="friend-lineup"><h3>your xi</h3><select id="friend-formation" aria-label="formation">${Object.keys(FORMATIONS).filter(f=>bestLineup(roster,FORMATIONS[f].map(r=>r[0]))).map(f=>`<option value="${e(f)}"${f===edit.formation?' selected':''}>${e(f)}</option>`).join('')}</select><button id="friend-best-xi" class="wide">best xi</button>${roles.map((role,i)=>`<label class="friend-lineup-row"><span>${role}</span><select data-friend-slot="${i}">${roster.filter(p=>p.position===role&&(!edit.ids.includes(p.id)||edit.ids[i]===p.id)).sort((a,b)=>b.ovr-a.ovr).map(p=>`<option value="${e(p.id)}"${p.id===edit.ids[i]?' selected':''}>${e(displayPlayerName(p.name))} • ${p.ovr}</option>`).join('')}</select></label>`).join('')}<button id="friend-save-xi" class="wide career-action">save xi</button></div>`;
  }
  function render(){
   if(getPage()!=='friend-match')return;
@@ -152,7 +152,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   $('friend-match-clock').textContent=remaining>0?'kickoff in '+timer(remaining):view.phase==='finished'||live.finished?'full time':Math.floor(live.scoreboardSeconds/60)+"'";
   const goal=engine.events.findLast(ev=>ev.kind==='goal'&&engine.tick-ev.tick<25);
   const action=selectMatchNotice(engine.events,Math.max(0,engine.events.length-80),engine.tick);
-  $('friend-match-event').textContent=remaining>0||view.phase==='finished'?'':goal?'goal • '+(goal.playerName||live.players.find(p=>p.id===goal.player)?.name||''):action?.label??'';
+  $('friend-match-event').textContent=remaining>0||view.phase==='finished'?'':goal?'goal • '+displayPlayerName(goal.playerName||live.players.find(p=>p.id===goal.player)?.name||''):action?.label??'';
  }
  return {frame,render,invite,open,listMarkup,bindList,poll};
 }

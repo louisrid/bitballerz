@@ -1,4 +1,5 @@
 import { PITCH } from './engine/config.js';
+import { displayPlayerName } from '../../../player-design.mjs?v=174';
 import { CENTRE, clamp, distance, keeper, mix, point } from './engine/geometry.js';
 
 const WORLD = { width: 124, height: 81, x: 9.5, y: 6.5 };
@@ -243,7 +244,7 @@ function drawPlayerTag(ctx, tag, player, radius, canvasWidth) {
   const gap = 4 * unit;
   const maxText = WORLD.width - 2 * gap - 2 * padX;
   ctx.font = '700 ' + nameSize + 'px Utendo';
-  const name = fitText(ctx, tag.name, maxText);
+  const name = fitText(ctx, displayPlayerName(tag.name), maxText);
   const nameWidth = ctx.measureText(name).width;
   if(teamSize)ctx.font = '700 ' + teamSize + 'px Utendo';
   const team=teamSize?fitText(ctx,String(tag.team??''),maxText):'';
@@ -393,7 +394,7 @@ export class Pitch {
     const tag = this.highlight;
     if (this.showLabels && liveBall.state === 'controlled' && tag?.id !== liveBall.owner) {
       const carrier = match.players[liveBall.owner];
-      drawCarrierName(ctx, carrier.source.name, positions[carrier.id], radius, WORLD.width * this.view.scale);
+      drawCarrierName(ctx, displayPlayerName(carrier.source.name), positions[carrier.id], radius, WORLD.width * this.view.scale);
     }
     if (tag && positions[tag.id]) drawPlayerTag(ctx, tag, positions[tag.id], radius, WORLD.width * this.view.scale);
   }

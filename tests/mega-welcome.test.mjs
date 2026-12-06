@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {newCareer,publicCareer,applyCommand,ROLES,RULES,pendingMatches} from '../server/career.mjs';
 import {MEGA_WELCOME_START_MS, WELCOME_COMPOSITION, packOffer, packOdds, drawPack} from '../server/pack-balance.mjs';
 import {recruitmentPlayers} from '../server/world-market.mjs';
-import {sortPackPlayers,packPlayerTile} from '../src/player-design.mjs';
+import {sortPackPlayers,packPlayerTile,displayPlayerName,playerMarkup,tacticsPlayerTile} from '../src/player-design.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 import {shopFreePacks} from '../src/shop-ui.mjs';
 import {packRevealTiming} from '../src/league-overview.mjs';
@@ -77,8 +77,8 @@ test('pack-specific player card markup retains rating, kit number, name and posi
  assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));
  assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));
  assert(html.indexOf('class="player-rating"')<html.indexOf('class="tile-role"'));assert(html.includes('<strong class="tile-role">'));
- assert.match(html,/>78</);assert.match(html,/>Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
- assert(packPlayerTile({name:'Unsafe <name>',position:'GK',ovr:70},'#ffffff','#000000').includes('&lt;name&gt;'));
+ assert.match(html,/>78</);assert.match(html,/>Example Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
+ assert(packPlayerTile({name:'Unsafe <name>',position:'GK',ovr:70},'#ffffff','#000000').includes('&lt;Name&gt;'));
 });
 test('fourth Louis reset grants only the current one-pack welcome career and exact balance',()=>{
  const sql=readFileSync(new URL('../netlify/database/migrations/20261206233200_louis_pack_polish_reset.sql',import.meta.url),'utf8');
@@ -95,3 +95,13 @@ test('fifth Louis reset preserves the current welcome composition and forty thou
 });
 
 test('plain shirt backs use accessible contrasting numbers for every club colour',async()=>{const {shirtNumberInk,playerKit,tacticsPlayerTile}=await import('../src/player-design.mjs');const {PALETTES,contrast}=await import('../src/badges.mjs');for(const [,home,trim] of PALETTES)for(const paint of [home,trim])assert(contrast(shirtNumberInk(paint),paint)>=4.5);const p={name:'James',position:'CB',number:4,ovr:84};for(const fn of [packPlayerTile,tacticsPlayerTile]){const html=fn(p,'#00E4C3','#008FBE','CB');assert(html.includes('--kit-number-ink:#000000'));assert(html.includes('<strong class="tile-role">CB</strong>'));assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));}});
+
+test('player display names use word capitals, preserve accents and mixed-case spellings, and retain full pack names',()=>{
+ const cases=[['JAMES WARD','James Ward'],['james ward','James Ward'],['  joão   FÉLIX ','João Félix'],['Scott McTominay','Scott McTominay'],["O'NEILL","O'Neill"],['Jean-PIERRE','Jean-Pierre'],['virgil van dijk','Virgil Van Dijk'],['ÉDER','Éder']];
+ for(const [input,expected] of cases)assert.equal(displayPlayerName(input),expected);
+ const p={name:'JAMES WARD',position:'CB',ovr:78,number:4,rarity:'Rare'};
+ assert(packPlayerTile(p,'#fff','#000').includes('>James Ward</strong>'));
+ assert(playerMarkup(p,'#fff','#000').includes('>James Ward</span>'));
+ assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>Ward</strong>'));
+ assert.equal(p.name,'JAMES WARD');
+});

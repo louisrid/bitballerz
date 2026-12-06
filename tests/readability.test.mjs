@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=173'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=174'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -330,7 +330,7 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(!js.includes("awayDialog.addEventListener('touchmove'"));
  assert(!js.includes("awayDialog.addEventListener('wheel'"));
  assert(!js.includes('awayTimer='));
- assert(js.includes('&&!awayDialog.open)location.replace'));
+ assert(js.includes("&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open)location.replace"));
 });
 
 test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench outlines',()=>{
@@ -459,11 +459,11 @@ test('manager badge has one centred number, red low levels and a matching red em
 
 test('home friend list has no enclosing frame and preserves separators between rows',()=>{const css=read('src/career-preview.css');assert(css.includes('#home #friends-card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;}'));assert(css.includes('#home #friends-card #friend-rows button.friend-row{background:transparent;border-radius:0;box-shadow:none;}'));assert(css.includes('#friends-card #friend-rows button.friend-row + button.friend-row{\n border-top:var(--separator-width) solid var(--section-rule);'));});
 
-test('full pack cards use exact rarity fills with readable text and sorted results',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');assert(css.includes('background:var(--pack-fill)!important'));assert(!css.includes('data-pack-band'));for(const tier of ['base','uncommon','rare','super','diamond'])assert(css.includes('--pack-fill:var(--tier-'+tier+')'));assert(js.includes('players=sortPackPlayers(receipt.players??[])'));assert(js.includes("cards.scrollTo({top:0,behavior:skip?'auto':'smooth'})"));});
+test('black pack cards use exact rarity outlines with readable text and sorted results',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');assert(css.includes('background:#000!important;color:var(--pack-accent)'));assert(css.includes('border:var(--edge-width) solid var(--pack-accent)!important'));assert(!css.includes('data-pack-band'));for(const tier of ['base','uncommon','rare','super','diamond'])assert(css.includes('--pack-accent:var(--tier-'+tier+')'));assert(js.includes('players=sortPackPlayers(receipt.players??[])'));assert(js.includes("cards.scrollTo({top:0,behavior:skip?'auto':'smooth'})"));});
 
-test('neon rarity palette is distinct from functional green and pack cards omit rarity captions',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');for(const [tier,colour] of Object.entries({uncommon:'#39ff14',rare:'#ffe600',super:'#d15cff',diamond:'#00efff'}))assert(tokens.includes('--tier-'+tier+': '+colour+';'));assert(!js.includes('class="pack-rarity"'));assert(!css.includes('.pack-rarity'));assert(css.includes('--pack-fill:var(--tier-base);--pack-ink:#000;'));assert(css.includes('.player-card-entry.rarity-uncommon{--pack-fill:var(--tier-uncommon);}'));});
+test('neon rarity palette is distinct from functional green and pack cards omit rarity captions',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');for(const [tier,colour] of Object.entries({uncommon:'#39ff14',rare:'#ffe600',super:'#d15cff',diamond:'#00efff'}))assert(tokens.includes('--tier-'+tier+': '+colour+';'));assert(!js.includes('class="pack-rarity"'));assert(!css.includes('.pack-rarity'));assert(css.includes('--pack-accent:var(--tier-base);'));assert(css.includes('.player-card-entry.rarity-uncommon{--pack-accent:var(--tier-uncommon);}'));});
 
-test('pack opening has a pure black frameless surface and readable consistent player typography',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');assert(css.includes('background:#000;border:0;border-radius:0;box-shadow:none;padding:0;'));assert(!css.includes('.pack-contents{position:relative;background:#202020'));assert(css.includes('grid-template-rows:48px minmax(32px,auto) auto auto;'));assert(css.includes('white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(js.includes('packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))'));assert(html.includes('fill-rule="evenodd" d="M17 7h30l5 5v40'));});
+test('pack opening has a pure black frameless surface and readable consistent player typography',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');assert(css.includes('background:#000;border:0;border-radius:0;box-shadow:none;padding:0;'));assert(!css.includes('.pack-contents{position:relative;background:#202020'));assert(css.includes('grid-template-rows:48px minmax(42px,auto) auto auto;'));assert(css.includes('white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(js.includes('packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))'));assert(html.includes('fill-rule="evenodd" d="M17 7h30l5 5v40'));});
 
 test('pack cards are narrower and match the tactics order with a larger shirt and bold typography',()=>{const css=read('src/career-preview.css'),pack=css.slice(css.indexOf('/* V170: slim neon cards'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,96px))'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,82px))'));assert(pack.includes('width:48px;height:48px;'));assert(pack.includes('font-size:var(--text-display);font-weight:var(--weight-heavy);'));assert(pack.includes('font-size:var(--text-subtitle);font-weight:var(--weight-bold);'));assert(pack.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(!pack.includes('font-weight:normal'));});
 
@@ -472,3 +472,15 @@ test('account appearance is a flat unified editor with a single save and no setu
 test('tactics and pack player labels and shirt numbers share one bold font',()=>{const css=read('src/career-preview.css'),player=read('src/player-design.mjs');const shared=css.slice(css.indexOf('/* V172: the same bold'));assert(shared.includes('.formation-player :is(.player-name,.player-rating,.tile-role,.kit-number)'));assert(shared.includes('.player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}'));assert(!css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny)'));assert(player.includes('<strong class="tile-role">'));});
 
 test('legacy club appearance links return to the unified editor and decorative navigation icons are filled',()=>{const js=read('src/career-preview.mjs'),game=read('src/game.js'),css=read('src/career-preview.css');assert(game.includes("location.replace('./career-preview.html?page='"));assert(js.includes("params.get('page')==='account'"));assert(js.includes("page==='account'||$('pack-moment').open"));assert(css.includes('.dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}'));assert(css.includes('.dock .dock-tab .dock-pill{border:0;box-shadow:none;}'));});
+
+test('player display casing is independent of UI lowercase and subtle sparkle is limited to revealed Rare and higher cards',()=>{
+ const css=read('src/career-preview.css'),tokens=read('src/typography.css'),js=read('src/career-preview.mjs');
+ assert(tokens.includes('.player-name,.live-name,.record-player'));
+ assert(tokens.includes('text-transform:none!important;'));
+ assert(js.includes('displayPlayerName(carrier.name)'));
+ assert(css.includes('.player-card-entry.revealed:is(.rarity-rare,.rarity-super,.rarity-legendary,.rarity-diamond)::before'));
+ assert(css.includes('animation:pack-soft-sparkle 7s ease-in-out infinite;'));
+ assert(css.includes('50%{opacity:.23;}'));
+ assert(css.includes('animation:none;opacity:.12;'));
+ assert(css.includes('position:relative;isolation:isolate;overflow:hidden;'));
+});

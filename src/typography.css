@@ -219,3 +219,6 @@ body .release-label{font-family:'Helvetica Neue',Arial,sans-serif !important;fon
 
 /* No text underlines anywhere in the game, including default link styling. */
 body,body *{text-decoration:none!important;}
+
+/* Player names retain their actual display casing even on the lowercase interface. */
+body :is(.player-name,.live-name,.record-player,.sheet-picked>strong,.club-profile-player:not(.club-profile-head)>strong,#ball-carrier,#goal-scorer,#defence-name,#friend-match-event,select[data-friend-slot],select[data-friend-slot] option){text-transform:none!important;}

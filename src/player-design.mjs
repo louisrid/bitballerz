@@ -2,7 +2,15 @@ export const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char 
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 export const primaryPosition = player => player.primaryPosition || player.position;
 export const rarityClass = player => `rarity rarity-${player.rarity.toLowerCase()}`;
-export const surname = player => String(player?.name ?? '').trim().split(/\s+/).at(-1) || '';
+// Presentation only: retain IDs and stored names, including accents and meaningful mixed case.
+// Normalise all-capitals/lowercase segments, then capitalise the start of each word.
+export function displayPlayerName(value){
+ return String(value??'').trim().replace(/\s+/gu,' ').replace(/[\p{L}\p{M}]+/gu,word=>{
+  const rest=word===word.toUpperCase()?word.toLowerCase():word;
+  return rest.replace(/^\p{L}/u,letter=>letter.toUpperCase());
+ });
+}
+export const surname = player => displayPlayerName(player?.name).split(/\s+/u).at(-1) || '';
 
 const hex = (colour, fallback) => /^#[0-9a-f]{6}$/i.test(colour) ? colour : fallback;
 const isKeeper = player => primaryPosition(player) === 'GK';
@@ -36,7 +44,7 @@ export function playerKit(player, paint, trim, size = '') {
 export function playerMarkup(player, paint, trim, {position = true, origin = ''} = {}) {
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
   const source = origin ? `<small class="market-origin">${escapeText(origin)}</small>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(player.name)}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(displayPlayerName(player.name))}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>`;
 }
 
 /* Tile density: OVR above, number centred on the kit, surname below. */
@@ -65,8 +73,8 @@ export function sortPackPlayers(players){
  return [...players].sort((a,b)=>tier(b)-tier(a)||b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
 }
 
-/* Pack cards mirror the tactics order: shirt, surname, OVR, primary position. */
+/* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
- const name=escapeText(surname(player)),rating=escapeText(player.ovr??'–');
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${escapeText(player.name)}">${name}</strong><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
+ const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'–');
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}">${name}</strong><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
 }

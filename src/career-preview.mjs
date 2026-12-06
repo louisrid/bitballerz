@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
 import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=166';
-import {mountFriendGames} from './friend-ui.mjs?v=113';
+import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile} from './player-design.mjs?v=172';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=174';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -257,12 +257,12 @@ function canChange(){return !!state&&!(busy&&!syncing)&&!state.pendingMatches&&!
    and number in the middle, surname underneath. The full name stays in the
    accessible label. */
 function playerCard(player, paint=clubPaint()) {
- return `<button type="button" class="player-card-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(player.name)}, ${e(playerPosition(player))}, ${e(player.ovr)} OVR">${packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))}</button>`;
+ return `<button type="button" class="player-card-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}, ${e(playerPosition(player))}, ${e(player.ovr)} OVR">${packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))}</button>`;
 }
 function item(player, action='',source=false) {
  const {colour:paint,ink}=clubPaint();
  const origin=source?[player.sourceLeague,player.sourceClub].filter(Boolean).join(' • '):'';
- const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(player.name)}${origin?', '+e(origin):''}">${playerMarkup(player,paint,ink,{origin})}</button>`;
+ const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}${origin?', '+e(origin):''}">${playerMarkup(player,paint,ink,{origin})}</button>`;
  return `<div class="player-line${origin?' market-player':''}">${button}${action}</div>`;
 }
 function findPlayer(id){
@@ -340,7 +340,7 @@ function liveRows(){
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(r.p.name)}</span><strong class="live-ovr">${e(r.p.ovr??"–")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(displayPlayerName(r.p.name))}</span><strong class="live-ovr">${e(r.p.ovr??"–")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
  return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
   <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
   <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
@@ -354,7 +354,7 @@ function updateLive(){
  for(const r of liveRows()){
   const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;
   row.dataset.profile=r.p.id;row.classList.toggle('is-live',r.live);
-  for(const [selector,value] of [['.live-role',r.role],['.live-name',r.p.name],['.live-ovr',r.p.ovr??'–'],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
+  for(const [selector,value] of [['.live-role',r.role],['.live-name',displayPlayerName(r.p.name)],['.live-ovr',r.p.ovr??'–'],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
    const cell=row.querySelector(selector);if(cell&&cell.textContent!==String(value))cell.textContent=value;
   }
  }
@@ -364,7 +364,7 @@ function renderProfile(){
  const index=state.matchPlayers?.findIndex(team=>team.some(player=>player.id===p.id));
  const kit=clubPaint(index===1?1:0);
  const stats=state.performance?.players?.[p.id]||{};
- root.innerHTML=`<section class="player-hero ${colour(p)}">${playerKit(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(p.name)}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
+ root.innerHTML=`<section class="player-hero ${colour(p)}">${playerKit(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(displayPlayerName(p.name))}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
   ${p.sourceLeague?`<p class="player-origin">${e(p.sourceLeague)} • ${e(p.sourceClub??'')}</p>`:''}
   <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
   ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap player</button>'}`;
@@ -618,7 +618,7 @@ function renderShop(){
   <div class="store-packs" id="shop-packs">${packRows}</div>
   <details class="shop-disclosure" id="market-section" data-shop-disclosure="market"${opened('market')}><summary><strong>Market</strong><small id="store-countdown"></small></summary>
    ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh • ${number(state.shop.refreshPrice??100)}"${state.gold<(state.shop.refreshPrice??100)?' disabled data-unavailable':!ready?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
-   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy • ${number(p.price)}"${owned.has(p.id)||state.gold<p.price?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
+   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy • ${number(p.price)}"${owned.has(p.id)||state.gold<p.price?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(displayPlayerName(p.name))} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
   </details>`);
  syncShopControls();updateStoreCountdown();
  if($('refresh-store'))$('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
@@ -773,7 +773,7 @@ function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=
 function clubHistoryMarkup(history,owned=false,played=0){
  const leaders=history?.leaders??[],tracked=history?.matchesTracked??0;
  const tile=r=>{
-  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' • joint':''}</span><strong class="record-player">${e(r.player.name)}</strong><span class="record-position">${e(r.player.position)}</span>`;
+  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' • joint':''}</span><strong class="record-player">${e(displayPlayerName(r.player.name))}</strong><span class="record-position">${e(r.player.position)}</span>`;
   const val=`<strong class="record-value">${number(r.value)}</strong>`;
   return owned&&state.inventory.some(p=>p.id===r.player.id)?`<button type="button" class="record-leader record-${e(r.key)}" data-profile="${e(r.player.id)}">${title}${val}</button>`:`<div class="record-leader record-${e(r.key)}">${title}${val}</div>`;
  };
@@ -972,7 +972,7 @@ function renderClubProfile(){
  ${actions}
  ${p.started&&p.history?.leaders?.length?clubHistoryMarkup(p.history,false,played):''}
  ${p.isFriend?friendGames.listMarkup(a.id):''}
- ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} • ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} • ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(displayPlayerName(x.name))}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
  if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
  clubProfileSignature=markup;root.innerHTML=markup;
  $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));
@@ -1015,7 +1015,7 @@ function renderClub(){
 function clearTag(){clearTimeout(tagTimer);tagTimer=0;pitch.highlight=null;}
 function tagPlayer(id){
  clearTag();const player=match?.players?.[id];if(!player)return;
- pitch.highlight={id,name:(player.source?.name||player.role).toLowerCase(),compact:true,expiresAt:performance.now()+1000};
+ pitch.highlight={id,name:displayPlayerName(player.source?.name)||player.role,compact:true,expiresAt:performance.now()+1000};
  tagTimer=setTimeout(clearTag,1000);
 }
 function tacticMenu(open){
@@ -1057,7 +1057,7 @@ function flashGoal(event,qualityNotice=null){
   defenceFlashAt=now;const notice=$('defence-notice'),player=lastState?.players.find(p=>p.id===event.player);
   $('defence-kind').textContent=qualityNotice?.label??event.kind;
   notice.dataset.tone=qualityNotice?.tone??'neutral';
-  $('defence-name').textContent=String(event.playerName||player?.name||'').trim().split(/\s+/).at(-1)||'';
+  $('defence-name').textContent=surname({name:event.playerName||player?.name||''});
   clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=7?1900:qualityNotice?.priority>=3?1600:1250);return;
  }
  goalPriorityUntil=now+1500;$('defence-notice').hidden=true;pendingActionNotice=null;
@@ -1066,7 +1066,7 @@ function flashGoal(event,qualityNotice=null){
  if(event.team===1)node.classList.add('goal-against');
  /* Goals alone occupy the pitch overlay. */
  $('goal-label').textContent=goal?(event.team===0?'goal!':'opponent goal'):event.kind==='tackle'?'tackle':'interception';
- $('goal-scorer').textContent=(event.ownGoal?'own goal • ':'')+(event.playerName||scorer?.name||state.active.fixture.teams[event.team]?.name||'');
+ $('goal-scorer').textContent=(event.ownGoal?'own goal • ':'')+(displayPlayerName(event.playerName||scorer?.name)||state.active.fixture.teams[event.team]?.name||'');
  void node.offsetWidth;node.classList.add('goal-active');goalTimer=setTimeout(()=>{node.hidden=true;node.classList.remove('goal-active','defence-event')},1800);
 }
 function draftRoles(){return FORMATIONS[draftFormation].map(([role])=>role);}
@@ -1125,14 +1125,14 @@ function renderSquad(disabled){
   const p=byId.get(draftLineup[i]),chosen=sheetPick?.slot===i;
   if(!p)return `<button type="button" class="formation-player empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating">–</strong><span class="tile-role">${e(roles[i])}</span></button>`;
   const oop=!fitsRole(p,roles[i]),rating=effectiveOvr(p,roles[i]);
-  return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(p.name)}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
+  return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(displayPlayerName(p.name))}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };
  const bench=topClubReserves(state.inventory,draftLineup,pickedRole);
  const benchTile=p=>{
   const selected=sheetPick?.bench===p.id,legal=!pickedRole||canField(p,pickedRole);
-  return `<button type="button" class="formation-player bench-player club-player ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerKit(p,kit.colour,kit.ink,'tile')}<span class="club-player-info"><strong class="player-name">${e(p.name)}</strong><small class="tile-role">${e(playerPosition(p))}</small></span><strong class="player-rating">${p.ovr}</strong></button>`;
+  return `<button type="button" class="formation-player bench-player club-player ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(displayPlayerName(p.name))}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerKit(p,kit.colour,kit.ink,'tile')}<span class="club-player-info"><strong class="player-name">${e(displayPlayerName(p.name))}</strong><small class="tile-role">${e(playerPosition(p))}</small></span><strong class="player-rating">${p.ovr}</strong></button>`;
  };
- const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} • ${picked.ovr} ovr • ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
+ const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(displayPlayerName(picked.name))}</strong><span>${e(pickedRole||playerPosition(picked))} • ${picked.ovr} ovr • ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
   :sheetPick?.slot!==undefined?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(pickedRole)} · empty</strong><span>choose a player below</span></div><button type="button" id="sheet-cancel">cancel</button></div>`
   :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||(waiting?'tap a slot, then a player':'tap two players to swap'))}</p>`;
  // Keep the formation strip's scroll position while re-rendering the team sheet.
@@ -1198,7 +1198,7 @@ function goFullscreen(){
 }
 function paintFrame(){
  friendGames.frame();
- const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' • '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
+ const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?displayPlayerName(carrier.name)+' • '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  flushActionNotice(paint);
   if(page==='shop')updateStoreCountdown();
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
