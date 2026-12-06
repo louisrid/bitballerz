@@ -666,3 +666,10 @@ input:focus,.input-prefix:focus-within{border-color:#aaa;}
 @keyframes connection-pulse{to{opacity:.3;}}
 html #header-back{background:transparent;border:0;box-shadow:none;}
 @media(prefers-reduced-motion:reduce){.loading-group .loading-status::after{animation:none;}}
+
+/* V108: matching title hierarchy on account and onboarding screens. */
+.page-title{font-size:30px;line-height:1.12;padding-top:12px;}
+.section-label,.tile-label{font-size:17px;font-weight:700;}
+.field label{font-size:15px;}
+.tile-description,.header-handle,.body-text,.subtle{font-size:14px;}
+@media(max-height:680px){.page-title{font-size:26px;padding-top:6px;}}

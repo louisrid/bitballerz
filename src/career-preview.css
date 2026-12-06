@@ -1534,3 +1534,32 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .level-progress-detail small{font-size:12px;color:#aaa;}
 .career-app .level-progress-detail progress{grid-column:1/-1;width:100%;height:4px;accent-color:#a6e7b9;}
 @media(max-width:359px){.career-app .strip-elo strong{font-size:28px;}.career-app .strip-elo small{font-size:12px;}}
+
+/* V108: bottom-aligned, larger navigation and a stronger page hierarchy. */
+.career-app{--dock:76px;}
+.career-app .phone{padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom) + 12px);scroll-padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom) + 12px);}
+.career-app .app-header{margin-bottom:10px;}
+.career-app #detail{padding-top:6px;}
+.career-app .dock{bottom:0;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #242424;}
+.career-app .dock-inner{gap:8px;padding-top:8px;padding-bottom:2px;align-items:end;}
+.career-app .dock-tab,.career-app .dock-pill{min-height:65px;}
+.career-app .dock-pill{justify-content:flex-end;padding:6px 2px 4px;gap:4px;}
+.career-app .dock-tab svg{width:29px;height:29px;stroke-width:2.1;}
+.career-app .dock-tab span{font-size:15px;font-weight:600;line-height:1.15;}
+.career-app .dock-tab[aria-current="true"] span{font-weight:750;}
+.career-app .dock-tab.reward-ready::after{top:9px;right:calc(50% - 22px);}
+.career-app #content>h2:first-child,.career-app .page-heading,.career-app .friends-heading h2,.career-app .account-identity h2,.career-app .club-profile-title h2{font-size:30px;line-height:1.12;font-weight:800;letter-spacing:-.04em;}
+.career-app #content>h2:first-child,.career-app .page-heading{margin-top:12px;margin-bottom:20px;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) .page-heading{margin:12px 0 18px;}
+.career-app .page-section-heading,.career-app #detail .career-heading,.career-app .section-head h2,.career-app .league-summary .section-title,.career-app .club-profile-xi h3,.career-app .club-record-panel h3{font-size:19px;font-weight:750;line-height:1.2;letter-spacing:-.02em;}
+.career-app .shop-disclosure>summary strong,.career-app .settings-collapse summary,.career-app .league-inline-heading strong{font-size:18px;font-weight:700;}
+.career-app .account-identity p,.career-app .club-profile-title p,.career-app .reward-copy>small,.career-app .store-pack-copy small,.career-app .friends-heading .club-link{font-size:14px;line-height:1.35;}
+.career-app .manage-top strong{font-size:26px;font-weight:800;}
+.career-app #home .section-head:not(.league-summary){min-height:38px;}
+@media(max-width:359px){
+ .career-app .dock-tab svg{width:27px;height:27px;}
+ .career-app .dock-tab span{font-size:14px;}
+ .career-app #content>h2:first-child,.career-app .page-heading,.career-app .friends-heading h2,.career-app .account-identity h2,.career-app .club-profile-title h2{font-size:27px;}
+}
+@media(max-height:760px){.career-app .app-header{margin-bottom:6px;}.career-app #detail{padding-top:4px;}}
+@media(max-height:500px) and (orientation:landscape){.career-app{--dock:64px;}.career-app .dock-tab,.career-app .dock-pill{min-height:53px;}.career-app .dock-tab svg{width:24px;height:24px;}.career-app .dock-tab span{font-size:13px;}}
