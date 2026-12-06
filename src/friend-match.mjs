@@ -5,7 +5,7 @@ export const FRIEND_DURATION=SCHEDULE.slotMs;
 export const FRIEND_COUNTDOWN=120000;
 export const FRIEND_TICKS=2400;
 export function createFriendMatch(fixture){
- const match=createScheduledMatch({...fixture,gameplayRevision:3});
+ const match=createScheduledMatch({...fixture,gameplayRevision:fixture.gameplayRevision??3});
  const modes=[...fixture.modes],cursors=[0,0];
  const commands=fixture.tacticCommands??[[],[]];
  match.uniformColours=true;

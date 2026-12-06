@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createManualMatch,createScheduledMatch,simulateToResult} from '../src/vendor/match-sim/integration/index.mjs';
+import {handleEncounter,decideAction} from '../src/vendor/match-sim/dist/engine/play.js';
+import {passOptions} from '../src/vendor/match-sim/dist/engine/passing.js';
+import {POSSESSION_GAMEPLAY_START_MS,SCHEDULE} from '../src/vendor/match-sim/dist/schedule.js';
+test('a clean tackle gives the winner control and blocks an immediate reverse tackle',()=>{
+ const m=createManualMatch({seed:27});
+ for(const p of m.players)Object.assign(p,{x:10,y:5,vx:0,vy:0});
+ const attacker=m.players[5],defender=m.players[12];
+ Object.assign(attacker,{x:50,y:34});Object.assign(defender,{x:50.2,y:34});
+ m.tick=100;m.trackPossession(attacker.team);m.gain(attacker);
+ m.settings.core.fouls=false;m.settings.duel.looseChance=0;m.random=()=>0;
+ m.tick+=Math.ceil(3/m.dt);handleEncounter(m,attacker);
+ assert.equal(m.ball.owner,defender.id);
+ assert(m.ball.recoveryUntil>m.tick);assert(m.ball.protectedUntil>m.ball.recoveryUntil);
+ const takeover=m.tick;decideAction(m,defender);
+ assert.equal(m.ball.owner,defender.id);
+ handleEncounter(m,defender);assert.equal(m.ball.owner,defender.id);
+ m.tick=takeover+Math.ceil(3/m.dt);handleEncounter(m,defender);
+ assert.equal(m.ball.owner,defender.id);
+ assert(m.encounters[defender.id*m.players.length+attacker.id]>m.tick);
+});
+test('repeated two-player pass loops stop without banning all backwards passes',()=>{
+ const m=createManualMatch({seed:27});
+ const passer=m.players[5],previous=m.players[6],third=m.players[7];
+ for(const p of m.teams[0].players)Object.assign(p,{x:5,y:5,vx:0,vy:0});
+ for(const p of m.teams[1].players)Object.assign(p,{x:90,y:60,vx:0,vy:0});
+ Object.assign(passer,{x:40,y:34});Object.assign(previous,{x:32,y:34});Object.assign(third,{x:48,y:34});
+ m.trackPossession(0);m.gain(passer);
+ m.passPair={from:previous.id,to:passer.id,returns:1};
+ const options=passOptions(m,passer);
+ assert(options.some(o=>o.teammate.id===third.id));
+ assert(!options.some(o=>o.teammate.id===previous.id));
+ m.passPair=null;
+ assert(passOptions(m,passer).some(o=>o.teammate.id===previous.id));
+});
+test('existing revision-three fixtures retain their engine and new slots use revision four',()=>{
+ const slot=POSSESSION_GAMEPLAY_START_MS/SCHEDULE.slotMs;
+ assert.equal(createScheduledMatch({slot:slot-1}).gameplayRevision,3);
+ assert.equal(createScheduledMatch({slot,gameplayRevision:3}).gameplayRevision,3);
+ const m=createScheduledMatch({slot,seed:193});
+ assert.equal(m.gameplayRevision,4);
+ const a=simulateToResult(m);
+ assert.deepEqual(a.score,simulateToResult(createScheduledMatch({slot,seed:193})).score);
+});

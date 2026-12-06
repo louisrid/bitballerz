@@ -3,7 +3,7 @@ import {createCareerMatch,managerRecipe,saveTactics,DEFAULT_TACTICS} from '../sr
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
-import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
+import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, POSSESSION_GAMEPLAY_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
 import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection } from './pack-balance.mjs';
@@ -208,7 +208,7 @@ export function createFixture(account,state,catalogue,slot){
  const management=managerRecipe(state.tactics);
  // Opponent rating is frozen at kickoff and tied to the division, not to the user's result.
  opponentEloMilli??=tier.min+Math.max(0,Math.min(190000,60000+(awayOvr-tier.ovr)*15000));
- return {slot,earnings:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(storedEarnings(slot)?{economyRevision:8}:reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
+ return {slot,earnings:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(storedEarnings(slot)?{economyRevision:8}:reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(slot*RULES.slotMs>=POSSESSION_GAMEPLAY_START_MS?{gameplayRevision:4}:slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS?{gameplayRevision:3}:slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS?{gameplayRevision:2}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
  const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);

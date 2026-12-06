@@ -31,3 +31,12 @@ test('offside and rejected goals are distinct high-priority referee notices',()=
  assert.equal(classifyNotice(events,1).tone,'flag');
  assert.equal(selectMatchNotice(events,0,12).label,'goal disallowed');
 });
+
+ test('meaningful shorter passes, ordinary shots and saves show more useful commentary',()=>{
+  const short={...pass,action:'short',distanceMetres:14,advanceMetres:9,completionProbability:.85};
+  assert.equal(classifyNotice([short,complete],1).label,'great pass');
+  assert.equal(classifyNotice([{...short,distanceMetres:9,advanceMetres:5},complete],1).label,'good pass');
+  const modest={...shot,clearChance:false,xg:.08};
+  assert.equal(classifyNotice([modest,{tick:22,kind:'onTarget',team:0,player:9}],1).label,'good shot');
+  assert.equal(classifyNotice([modest,{tick:22,kind:'save',team:1,player:11,shooter:9}],1).label,'good save');
+ });

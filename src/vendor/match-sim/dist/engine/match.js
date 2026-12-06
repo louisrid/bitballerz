@@ -157,12 +157,19 @@ export class Match {
   }
 
   gain(player) {
+    // A genuine turnover gives the winner a brief chance to shield and move.
+    const recovered = this.gameplayRevision >= 4 && this.possession != null &&
+      this.possession !== player.team && this.ball.state !== 'dead';
     if (this.possession !== player.team || (player.id !== this.passPair?.from && player.id !== this.passPair?.to)) {
       this.passPair = null;
     }
     if (this.possession !== player.team || this.lastPass?.to !== player.id) this.lastPass = null;
     this.trackPossession(player.team);
-    this.setBall('controlled', player, { owner: player.id, lastTouch: player.team, lastPlayer: player.id, carryUntil: 0 });
+    const recoveryUntil = recovered ? this.tick + Math.ceil(1.8 / this.dt) : 0;
+    const protectedUntil = recovered ? this.tick + Math.ceil(2.2 / this.dt) : 0;
+    this.setBall('controlled', player, { owner: player.id, lastTouch: player.team, lastPlayer: player.id,
+      carryUntil: recovered && player.role !== 'GK' ? recoveryUntil : 0,
+      ...(recovered ? { recoveryUntil, protectedUntil } : {}) });
     this.scheduleAction(player);
   }
 

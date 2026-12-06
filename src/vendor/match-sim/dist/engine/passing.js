@@ -31,7 +31,7 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
   for (const teammate of team.players) {
     if (teammate === passer || offside.has(teammate.id)) continue;
     const returns = returnPassCount(match, passer, teammate);
-    if (returns !== null && returns >= settings.returnLimit) continue;
+    if (returns !== null && returns >= (match.gameplayRevision >= 4 && !restart ? Math.min(1, settings.returnLimit) : settings.returnLimit)) continue;
     const gap = distance(origin, teammate);
     if (gap < settings.minDistance || gap > settings.longDistance) continue;
     const receiver = teamPoint(teammate, team.direction);
@@ -77,7 +77,7 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
     }
   }
   const { passStyle, passBias } = match.settings;
-  return options.filter(option => {
+  const available = options.filter(option => {
     const dx = (option.destination.x - origin.x) * team.direction;
     const dy = Math.abs(option.destination.y - origin.y);
     const advance = clamp((dx - FORWARD_PASS_METRES) / 12, 0, 1);
@@ -92,6 +92,18 @@ export function passOptions(match, passer, forcedType = null, restart = null) {
     option.completionProbability = passCompletionProbability(match, passer, option, restart);
     return option.weight > 0;
   });
+  // Prefer a third player over immediately recycling the ball to the passer.
+  // Retain a genuine safety outlet when no reasonable alternative exists.
+  if (match.gameplayRevision >= 4 && !restart && forcedType === null) {
+    const previous = match.passPair?.to === passer.id ? match.passPair.from : null;
+    if (previous !== null && available.some(option => option.teammate.id !== previous &&
+        option.completionProbability >= 0.50 &&
+        (option.destination.x - origin.x) * team.direction >= -12)) {
+      return available.filter(option => option.teammate.id !== previous ||
+        (option.destination.x - origin.x) * team.direction >= 12);
+    }
+  }
+  return available;
 }
 
 function crossDestination(match, passer, receiver, direction, gap, setPiece) {

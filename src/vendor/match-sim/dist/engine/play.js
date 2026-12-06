@@ -10,6 +10,7 @@ export function decideAction(match, player) {
   const { core, actionWeights, possession, mentalities, shot: shotSettings } = match.settings;
   const dt = match.dt;
   const held = (match.tick - match.ball.since) * dt;
+  if (match.gameplayRevision >= 4 && match.tick < (match.ball.recoveryUntil ?? 0)) return;
   const minHold = keeper(player) ? possession.keeperDelay : possession.decisionDelay;
   const direction = match.teams[player.team].direction;
   const inShootingBox = !keeper(player) && inBox(player, direction);
@@ -139,7 +140,8 @@ function selectAction(match, player, options) {
 export function handleEncounter(match, attacker) {
   const { core, duel } = match.settings;
   const dt = match.dt;
-  if ((match.tick - match.ball.since) * dt < duel.protectionSeconds || keeper(attacker)) return;
+  if ((match.tick - match.ball.since) * dt < duel.protectionSeconds || keeper(attacker) ||
+      (match.gameplayRevision >= 4 && match.tick < (match.ball.protectedUntil ?? 0))) return;
   const canTackle = core.tackleRate > 0 && duel.encounterBase + duel.encounterPressure > 0;
   const carrying = match.tick < match.ball.carryUntil;
   const approachSpeed = carrying ? Math.hypot(attacker.vx, attacker.vy) : 0;
@@ -186,7 +188,13 @@ export function handleEncounter(match, attacker) {
     }
     if (roll < foul + win) {
       match.record('tackle', defender.team, defender.id, { against: attacker.id });
-      if (match.random() < duel.looseChance) {
+      // Prevent the dispossessed player immediately winning the same duel back.
+      if (match.gameplayRevision >= 4) {
+        const retry = match.tick + Math.ceil(6 / dt);
+        match.encounters[key] = retry;
+        match.encounters[defender.id * match.players.length + attacker.id] = retry;
+      }
+      if (match.random() < duel.looseChance * (match.gameplayRevision >= 4 ? 0.25 : 1)) {
         match.setLoose(attacker, defender.team, point((match.random() - 0.5) * 10, (match.random() - 0.5) * 10));
       } else {
         match.gain(defender);
