@@ -1,3 +1,4 @@
+import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,packRevealTiming} from './league-overview.mjs';
 import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=113';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
@@ -18,6 +19,7 @@ const homeNumber=n=>n>=1000000?compactNumber.format(n):number(n);
 const levelOf=s=>s?.level?.level??managerLevel(s?.stats).level;
 /* One gem treatment everywhere: the header's gem and a tabular number. */
 const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class="gem-face" d="M9.5 3 18 12 9.5 21 1 12Z"/><path class="gem-sparkle" d="M19.5 1 20.6 4.4 24 5.5 20.6 6.6 19.5 10 18.4 6.6 15 5.5 18.4 4.4Z"/></svg>';
+const gemFlight=createGemFlight(document,$('gold-amount').closest('.currency'),$('gold-amount'),homeNumber,COIN);
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gems</span></span>`;
 const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
 let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
@@ -89,8 +91,8 @@ function tidyNames(next){
  for(const row of Object.values(next.performance?.players||{}))for(const record of row.recent||[])record.opponent=plainClub(record.opponent);
 }
 function paintClub(snapshot){const paints=careerPaint(snapshot.account.badge);snapshot.active.fixture.teams.forEach((team,i)=>Object.assign(team,paints[i]));}
-function accept(next){tidyNames(next);paintClub(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
- renderBalances(previous,next);
+function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
+ renderBalances(previous,next,claimOrigin);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
  const key=JSON.stringify(next.active.fixture);if(key!==recipeKey){recipeKey=key;clearTag();match=createCareerMatch(next.active.fixture);match.uniformColours=true;if(previous?.active.slot!==next.active.slot)lastState=null;detailSecond=-1;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
  const ownedById=new Map(state.inventory.map(p=>[p.id,p]));$('xi-rating').textContent=`${Math.floor(state.lineup.reduce((a,id,i)=>a+effectiveOvr(ownedById.get(id),state.roles[i]),0)/11)} ovr`;
@@ -119,11 +121,11 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
  if(!next.pendingMatches)window.bbLaunch?.reveal();
 }
-async function call(body){if(busy)return false;busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
+async function call(body){if(busy)return false;const claimOrigin=gemClaimOrigin(document,body);busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
   const res=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:abort.signal,body:JSON.stringify(body)});
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();window.bbLaunch?.reveal();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
-  if(body.action!=='sync')clearCommand();accept(data);return true;
+  if(body.action!=='sync')clearCommand();accept(data,claimOrigin);return true;
  }catch(error){if(body.auto===true)manageMessage='could not save best xi • try again';setError(error.status?error.message:'Connection lost. Try again.');if(document.documentElement.dataset.launch!=='ready'&&error.status!==401)window.bbLaunch?.fail(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
@@ -608,10 +610,8 @@ function renderClaimButton(){
  tab?.classList.toggle('reward-ready',available);
  tab?.setAttribute('aria-label',available?'Shop, rewards ready':'Shop');
 }
-function renderBalances(previous,next){
- const gold=$('gold-amount');
- gold.textContent=homeNumber(next.gold);
- gold.closest('.currency').setAttribute('aria-label',`${number(next.gold)} gems`);
+function renderBalances(previous,next,claimOrigin){
+ gemFlight.render(previous,next,claimOrigin);
  const level=levelOf(next);
  $('elo').querySelector('strong').textContent=number(level);
  $('elo').setAttribute('aria-label',`Level ${level}, club stats`);

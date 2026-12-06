@@ -2521,3 +2521,21 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #away-summary.launch-away::backdrop{
  background:#000 radial-gradient(ellipse min(88vw, 315px) min(65dvh, 390px) at 50% 50%,#0075ff 0%,#0045bd 38%,#00163f 70%,#000 100%) no-repeat;
 }
+
+/* Confirmed gem credits: particles fly outside the scrolling game canvas. */
+.career-app .gem-flight-particle{
+ position:fixed;z-index:1000;pointer-events:none;display:block;opacity:0;
+ will-change:transform,opacity;filter:drop-shadow(0 0 5px rgb(0 255 69 / .85));
+}
+.career-app .gem-flight-particle svg{display:block;width:100%;height:100%;margin:0;}
+.career-app .gem-flight-particle .gem-face{fill:var(--gem);stroke:none;}
+.career-app .gem-flight-particle .gem-sparkle{fill:#c6ffda;stroke:none;}
+.career-app .gem-flight-wallet{
+ position:fixed;z-index:1001;pointer-events:none;display:flex;align-items:center;justify-content:center;
+ gap:8px;padding:8px 14px;min-height:44px;background:var(--gem-button);color:#000;
+ border:0;border-radius:var(--radius-m);box-shadow:0 4px 20px rgb(0 0 0 / .55);
+}
+.career-app .gem-flight-wallet svg{display:block;width:22px;height:22px;flex:none;}
+.career-app .gem-flight-wallet strong{font-size:var(--text-subheader);color:#000;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
+@media(prefers-reduced-motion:reduce){.career-app .gem-flight-particle,.career-app .gem-flight-wallet{display:none;}}
