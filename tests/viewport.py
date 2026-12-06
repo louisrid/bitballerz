@@ -26,7 +26,7 @@ def check(page, width, height):
     assert frame.size == (width, height), frame.size
     bottom = {frame.getpixel((x, height - 1)) for x in range(int(game['x']) + 1, int(game['x'] + game['width']) - 1)}
     assert bottom == {(0, 0, 0)}, bottom
-    if desktop:
+    if width > expected_width:
         assert frame.getpixel((0, height - 1)) == frame.getpixel((width - 1, height - 1)) == (0, 0, 0)
     print(f'{width}×{height}: black canvas and centered phone frame.', flush=True)
 
