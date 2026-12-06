@@ -73,3 +73,5 @@ test('passwords: set after a username, hashed at rest, log out ends only that de
  assert.equal((await laptop.call('session')).account,null);assert.equal((await phone.call('session')).account.id,club.id);
  assert.equal((await phone.call('recover',{code:'BB-'+'x'.repeat(43)})).status,400);
 });
+
+test('one-tap add creates a mutual friendship immediately and respects blocks',async()=>{const f=fixture(),a=f.client(),b=f.client();const aa=await onboard(a,'Forest FC','forest'),bb=await onboard(b,'River FC','river');const added=await a.call('friend',{target:bb.id,op:'add'});assert.equal(added.status,200);assert.equal(added.friends[0].status,'accepted');assert.equal((await b.call('session')).friends[0].status,'accepted');assert.equal((await a.call('friend',{target:bb.id,op:'add'})).friends.length,1);await b.call('friend',{target:aa.id,op:'block'});assert.equal((await a.call('friend',{target:bb.id,op:'add'})).status,404);});

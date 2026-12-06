@@ -123,7 +123,16 @@ export function createHandler({store,ownerClaimHash='',rateSecret='',clock=Date.
       if(op==='block'){if(!a.blocks.includes(p.id)){if(a.blocks.length>=250)fail(429,'Block list is full.');a.blocks.push(p.id)}delete w.links[id];revise(a);return {write:true,body:snapshot(w,a)}}
       if(op==='unblock'){a.blocks=a.blocks.filter(x=>x!==p.id);revise(a);return {write:true,body:snapshot(w,a)}}
       if(blocked(w,a,p))fail(404,'Player not available.');
-      if(op==='request'){
+      if(op==='add'){
+        if(l?.status==='accepted')return {write:false,body:snapshot(w,a)};
+        if(l?.status!=='pending'){
+          if(l&&now-l.updated<(l.status==='declined'?DAY:60000))fail(429,'Please wait before adding this player again.');
+          a.sent=a.sent.filter(t=>now-t<DAY);if(a.sent.length>=10)fail(429,'Daily friend add limit reached.');
+          if(links(w,a).length>=250||links(w,p).length>=250)fail(429,'Friend list is full.');
+          a.sent.push(now);
+        }
+        w.links[id]={from:a.id,to:p.id,status:'accepted',updated:now};
+      }else if(op==='request'){
         if(l&&['pending','accepted'].includes(l.status))fail(409,'Already connected or requested.');if(l&&now-l.updated< (l.status==='declined'?DAY:60000))fail(429,'Please wait before sending another request.');
         a.sent=a.sent.filter(t=>now-t<DAY);if(a.sent.length>=10)fail(429,'Daily friend request limit reached.');
         if(links(w,a).length>=250||links(w,p).length>=250)fail(429,'Friend list is full.');

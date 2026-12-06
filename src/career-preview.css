@@ -1509,3 +1509,17 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app #league-promotion summary{cursor:pointer;min-height:44px;padding:12px 4px;font-size:var(--type-small);font-weight:var(--weight-bold);color:#ddd;}
 .career-app #league-progress-detail{padding:8px 4px 0;}
 .career-app #league-progress-detail .journey-panel{margin-bottom:8px;}
+
+/* Smaller standings names and consistent in-app friends navigation. */
+.career-app #league-table .table-club{font-size:12px;gap:6px;}
+.career-app #league-table .table-crest{width:15px;height:15px;flex:none;}
+.career-app #league-table .table-row.is-you .table-club{font-weight:600;}
+.career-app[data-page="leaderboards"] .back,.career-app[data-page="friends-search"] .back,.career-app[data-page="club-profile"] .back{border:0;background:transparent;padding:0 8px 0 2px;min-height:44px;margin-bottom:10px;}
+.career-app button.club-link{background:transparent;border:0;padding:8px 0;text-align:left;min-height:36px;}
+.career-app #career-friend-query{width:100%;margin:0 0 12px;}
+.career-app .career-friend-result{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid #242424;padding:9px 0;}
+.career-app .career-friend-result .friend-crest{width:28px;height:28px;}
+.career-app .career-friend-result strong,.career-app .career-friend-result small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.career-app .career-friend-result small{color:#aaa;font-size:12px;}
+.career-app .career-friend-result button:not(:disabled){background:#a6e7b9;border-color:#a6e7b9;color:#07140b;}
+.career-app #career-friend-list{margin-top:20px;}

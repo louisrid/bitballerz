@@ -24,6 +24,7 @@ let draftFormation=null, draftRevision=0;
 let ownedProfile=null,savedProfile=null;
 let squadSlot=9,benchQuery='',benchLimit=12,collectionFilter={query:'',role:'all',rarity:'all'},collectionLimit=30;
 let boardSelection='friends', boardResult=null, boardRequest=0;
+const boardCache=new Map(),profileCache=new Map();
 let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,tagHeld=false,pointerKind='mouse';
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
@@ -208,7 +209,7 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home',collection:'account','club-profile':'home','friend-match':'home'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','friends-search':'home',collection:'account','club-profile':'home','friend-match':'home'};
 function changePage(next){
  if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,true);return;}
  if(next==='tactics')next='squad';
@@ -232,7 +233,8 @@ function changePage(next){
  if(next==='shop'&&previous!==next)shopSignature='';
  if(next==='rewards'&&previous!==next)rewardSignature='';
  if(next==='squad'&&previous!==next){squadSignature='';if(previous!=='player-card'){manageMessage='';sheetPick=null;}}
- if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
+ if(next==='friends-search'&&previous!==next&&state)renderFriendSearch();
+ else if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next==='account'&&previous!==next&&state)renderSettings();
  else if(next!=='home')renderPage();
  if(previous!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -335,6 +337,7 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='squad'){if(squadSignature===squadKey()&&root.querySelector('.formation-pitch'))return;renderSquad(disabled);return;}
  if(page==='collection'){renderCollection();return;}
  if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
+ if(page==='friends-search'){if(!root.querySelector('#career-friend-query'))renderFriendSearch();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='club-profile'){renderClubProfile();refreshClubProfile();return;}
  if(page==='friend-match'){friendGames.render();return;}
@@ -616,10 +619,18 @@ function leagueBadge(index){
  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 28 6.5v10c0 7-5 11.5-12 14-7-2.5-12-7-12-14v-10Z" fill="none" stroke="${tone}" stroke-width="2" stroke-linejoin="round"/><path d="M16 11.5 17.9 16h4.7l-3.8 2.8 1.4 4.5L16 20.5l-4.2 2.8 1.4-4.5L9.4 16h4.7Z" fill="${tone}"/></svg>`;
 }
 /* Per-career simulated standings. Actual user results come from the match ledger. */
+function leagueOpponentBadge(row){
+ const name=String(row.name??'').toLowerCase();
+ const colours=[[/arsenal|liverpool|manchester united|nottingham forest|wrexham|sunderland/,'#c74747'],[/chelsea|everton|leicester|portsmouth|ipswich|birmingham/,'#467fce'],[/manchester city|coventry/,'#7ab6de'],[/newcastle|fulham|tottenham|preston/,'#d3d3d3'],[/wolves|watford|norwich/,'#c3a13d'],[/aston villa|west ham|burnley/,'#963c60'],[/plymouth|forest green/,'#4d9667']];
+ const colour=colours.find(([pattern])=>pattern.test(name))?.[1]??'#777c83';
+ const hash=[...name].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
+ const shapes=['M12 2 21 6v7c0 5-4 8-9 10-5-2-9-5-9-10V6Z','M12 2 22 12 12 22 2 12Z','M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Z'];
+ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[hash%shapes.length]}" fill="${colour}"/><path d="M8 12h8" stroke="#141414" opacity=".5" stroke-width="2"/></svg>`;
+}
 function leagueTableMarkup(table){
  if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
  const header='<span class="table-row table-head" role="row"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
- return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}" role="row"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
+ return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}" role="row"><span>${r.rank??'–'}</span><span class="table-club"><span class="table-crest">${r.you?clubCrest(17):leagueOpponentBadge(r)}</span><span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
 }
 let leagueSignature='';
 function setLeagueOpen(open,scroll=false){
@@ -644,10 +655,34 @@ function renderLeagueCard(){
  $('league-promotion').hidden=!progress&&!relegation;
  $('league-progress-detail').innerHTML=progress+relegation;
 }
+let friendSearchBack='home',friendQuerySeq=0,friendQueryTimer=0;
+function renderFriendSearch(){
+ root.innerHTML='<div class="friends-heading"><h2>friends</h2></div><input id="career-friend-query" class="career-input" type="search" placeholder="Search @username" aria-label="Search username" maxlength="17" autocomplete="off" autocapitalize="none"><div id="career-friend-results" aria-live="polite"></div><div id="career-friend-list"></div>';
+ const input=$('career-friend-query');
+ const search=()=>{clearTimeout(friendQueryTimer);friendQueryTimer=setTimeout(()=>searchCareerFriends(input.value.trim().replace(/^@/,'')),200);};
+ input.addEventListener('input',search);
+ drawCareerFriends();searchCareerFriends('');
+}
+function drawCareerFriends(){
+ const list=$('career-friend-list');if(!list)return;
+ const rows=(state?.friends??[]).filter(r=>!r.you);
+ list.innerHTML=rows.length?'<h3 class="page-section-heading">Your friends</h3>'+rankingMarkup(rows):'';
+ list.querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'friends-search'));
+}
+async function searchCareerFriends(query){
+ const seq=++friendQuerySeq,results=$('career-friend-results');if(!results||page!=='friends-search')return;
+ try{
+  const data=await clubApi('search',{query});
+  if(seq!==friendQuerySeq||page!=='friends-search'||results!==$('career-friend-results'))return;
+  const players=data.players??[];
+  results.innerHTML=players.length?players.map(p=>`<div class="career-friend-result"><span class="friend-crest">${crestFor(p.badge,28)}</span><span><strong>${e(p.club)}</strong><small>@${e(p.username)}</small></span><button class="career-action" data-add-id="${e(p.id)}"${p.relationship==='accepted'?' disabled':''}>${p.relationship==='accepted'?'added':'add'}</button></div>`).join(''):(query?'<p class="dim">No players found</p>':'');
+  results.querySelectorAll('[data-add-id]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await clubApi('friend',{target:b.dataset.addId,op:'add'});b.textContent='added';boardCache.clear();inform('Friend added');await sync();drawCareerFriends();}catch(err){b.disabled=false;inform(err.message);}});
+ }catch(err){if(seq===friendQuerySeq&&page==='friends-search')results.textContent=err.message;}
+}
 function renderBoard(){
  const rows=boardResult?.rows;
  const pinned=boardResult?.self&&!rows?.some(row=>row.you);
- root.innerHTML=`<div class="friends-heading"><h2>leaderboards</h2><a class="club-link" href="./?club=1&amp;view=friends">+ add friend</a></div><nav class="filter-row ranking-filters" aria-label="Rankings">
+ root.innerHTML=`<div class="friends-heading"><h2>leaderboards</h2><button type="button" class="club-link" data-friend-search>+ add friend</button></div><nav class="filter-row ranking-filters" aria-label="Rankings">
    <button data-board="friends" aria-pressed="${boardSelection==='friends'}">Friends</button>
    <button data-board="overall" aria-pressed="${boardSelection==='overall'}">Overall</button>
   </nav><div class="ranking-list">${rows?.length?rankingMarkup(rows)+(pinned?rankingMarkup([boardResult.self]):''):
@@ -658,7 +693,7 @@ function renderBoard(){
 }
 async function loadBoard(board){
  const request=++boardRequest;
- boardSelection=board;boardResult=null;renderBoard();
+ boardSelection=board;boardResult=boardCache.get(board)??(board==='friends'&&state?.friends?.length?{rows:state.friends}:null);renderBoard();
  try{
   const res=await fetch('/api/career',{
    method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',
@@ -667,17 +702,17 @@ async function loadBoard(board){
   if(!res.ok)throw Error('Rankings unavailable.');
   const result=await res.json();
   if(request!==boardRequest)return;
-  boardResult=result;
+  boardResult=result;boardCache.set(board,result);
  }catch{
   if(request!==boardRequest)return;
-  boardResult={error:'Rankings unavailable. Choose a board to retry.'};
+  if(!boardResult?.rows)boardResult={error:'Rankings unavailable. Choose a board to retry.'};
  }
  if(page==='leaderboards')renderBoard();
 }
 
 let clubProfile=null,clubProfileBack='home',clubProfileRequest=0,clubProfileTarget=null,clubProfileLoading=false,clubProfileChecked=0,clubProfileSignature='';
 async function openClubProfile(id,back='leaderboards'){
- clubProfileBack=back;clubProfileTarget=id;clubProfile=null;clubProfileSignature='';clubProfileChecked=0;clubProfileLoading=false;clubProfileRequest++;
+ clubProfileBack=back;clubProfileTarget=id;clubProfile=profileCache.get(id)??null;clubProfileSignature='';clubProfileChecked=0;clubProfileLoading=false;clubProfileRequest++;
  changePage('club-profile');await refreshClubProfile(true);
 }
 async function refreshClubProfile(force=false){
@@ -687,7 +722,7 @@ async function refreshClubProfile(force=false){
  try{
   const response=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:controller.signal,body:JSON.stringify({action:'club-profile',target:id})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Club unavailable.');
-  if(request!==clubProfileRequest||page!=='club-profile')return;clubProfile=data;
+  if(request!==clubProfileRequest||page!=='club-profile')return;clubProfile=data;profileCache.set(id,data);
  }catch{if(request!==clubProfileRequest||page!=='club-profile')return;if(!clubProfile||clubProfile.error)clubProfile={error:'Club unavailable.'};}
  finally{clearTimeout(timeout);if(request===clubProfileRequest){clubProfileLoading=false;if(page==='club-profile')renderClubProfile();}}
 }
@@ -695,7 +730,7 @@ function renderClubProfile(){
  const p=clubProfile;
  if(!p||p.error){const markup=p?.error?'<p class="dim">club unavailable</p><button id="retry-club-profile" class="wide">try again</button>':'<p class="dim">loading club…</p>';if(clubProfileSignature===markup&&root.innerHTML===markup)return;clubProfileSignature=markup;root.innerHTML=markup;$('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));return;}
  const a=p.account,s=p.stats??{},lineup=Array.isArray(p.lineup)?p.lineup:[];
- const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:p.relationship==='pending'?(p.incoming?'<button id="add-club-friend" data-operation="accept" class="wide career-action">accept friend</button>':'<p class="dim">friend request sent</p>'):'<button id="add-club-friend" data-operation="request" class="wide career-action">+ add friend</button>';
+ const actions=p.you?'':p.isFriend?`<button id="challenge-club" class="wide career-action"${p.started?'':' disabled'}>challenge 1v1</button>`:'<button id="add-club-friend" data-operation="add" class="wide career-action">+ add friend</button>';
  const played=Number(s.played)||0,won=Number(s.won)||0,drawn=Number(s.drawn)||0,lost=Number(s.lost)||0,gf=Number(s.goalsFor)||0,ga=Number(s.goalsAgainst)||0,rate=played?Math.round(100*won/played):0;
  const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
@@ -716,7 +751,7 @@ function renderClubProfile(){
  $('challenge-club')?.addEventListener('click',()=>friendGames.invite(a.id));
  $('add-club-friend')?.addEventListener('click',async ev=>{
   const button=ev.currentTarget;button.disabled=true;
-  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});await refreshClubProfile(true);}
+  try{await clubApi('friend',{target:a.id,op:button.dataset.operation});boardCache.clear();await refreshClubProfile(true);sync();}
   catch(err){inform(err.message);button.disabled=false;}
  });
 }
@@ -934,11 +969,12 @@ root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
 });
-const BACK_TO={'player-card':null,collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home'};
-$('back').onclick=()=>changePage(page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home');
+const BACK_TO={'player-card':null,'friends-search':'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home'};
+$('back').onclick=()=>changePage(page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home');
 
 $('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
+document.addEventListener('click',event=>{if(event.target.closest('[data-friend-search]')){friendSearchBack=page;changePage('friends-search');}});
 $('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);
 document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=()=>changePage('league'));
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));

@@ -657,3 +657,12 @@ input:focus,.input-prefix:focus-within{border-color:#aaa;}
 #game-dialog,.notice{background:var(--canvas);border:1px solid #292929;box-shadow:none;}
 #game-dialog{max-width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;}
 @media(max-height:680px){#game{--title-height:58px;--gap:10px;}.content{padding-top:7px;gap:10px;}.footer{padding-top:8px;}.home-tile{min-height:52px;}.welcome{gap:14px;}}
+
+/* Minimal connection state and unobtrusive back navigation. */
+.loading-group{gap:10px;}
+.loading-group .splash-wordmark{font-size:28px;font-weight:800;letter-spacing:-.04em;}
+.loading-group .loading-status{color:#aaa;font-size:12px;font-weight:500;}
+.loading-group .loading-status::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:#a6e7b9;animation:connection-pulse 1.2s ease-in-out infinite alternate;}
+@keyframes connection-pulse{to{opacity:.3;}}
+html #header-back{background:transparent;border:0;box-shadow:none;}
+@media(prefers-reduced-motion:reduce){.loading-group .loading-status::after{animation:none;}}
