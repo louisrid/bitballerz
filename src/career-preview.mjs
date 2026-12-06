@@ -2,7 +2,7 @@ import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=103';
 import {mountFriendGames} from './friend-ui.mjs?v=103';
 import {selectMatchNotice} from './match-notices.mjs?v=103';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
-import {managerElo} from './manager-elo.mjs';
+import {managerLevel,matchXp} from './manager-elo.mjs';
 import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=103';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
 import {mountMatchFocus} from './match-focus.mjs?v=103';
@@ -14,11 +14,11 @@ const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
 const homeNumber=n=>n>=1000000?compactNumber.format(n):number(n);
-const elo=n=>number(Math.round(n));
+const levelOf=s=>s?.level?.level??managerLevel(s?.stats).level;
 /* One gold treatment everywhere: the header's coin and a tabular number. */
 const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" class="coin-face"/><path class="coin-star" d="m12 7 1.5 3.1 3.4.5-2.45 2.4.58 3.4L12 14.8 8.97 16.4l.58-3.4L7.1 10.6l3.4-.5Z"/></svg>';
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gold</span></span>`;
-const eloTag=n=>`<span class="elo-amount"><span>${n}</span> <small>elo</small></span>`;
+const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
 let statSort='goals', profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
 let draftFormation=null, draftRevision=0;
 let ownedProfile=null,savedProfile=null;
@@ -475,7 +475,7 @@ async function renderSettings(){
    .map(input=>[input.id,input.value]):[];
   const me=settingsAccount,owner=me?.isOwner;
   const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
-  root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
+  root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · lvl. ${number(levelOf(state))}</p></div></div>
    <details class="settings-card settings-collapse" data-setting="club"${clubOpen?' open':''}><summary>club</summary>
     <label for="settings-club">Club name</label>
     <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
@@ -560,7 +560,7 @@ function renderStats(){
  const pct=(a,b)=>b?`${Math.round(a/b*100)}%`:'0%';
  const sorts=[['goals','Goals'],['assists','Assists'],['appearances','Appearances'],['tackles','Tackles'],['interceptions','Interceptions'],['saves','Saves'],['cleanSheets','Clean sheets']];
  const records=Object.entries(p?.players||{}).filter(([id])=>byId.has(id)).sort((a,b)=>(b[1][statSort]||0)-(a[1][statSort]||0)||b[1].appearances-a[1].appearances);
- root.innerHTML=`<h2 class="page-heading">Club history</h2>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
+ root.innerHTML=`<h2 class="page-heading">Club history</h2><div class="level-progress-detail"><strong>lvl. ${number(levelOf(state))}</strong><small>${number((state.level??managerLevel(stats)).progress)} / 500 xp</small><progress value="${(state.level??managerLevel(stats)).progress}" max="500" aria-label="Next level progress"></progress></div>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
   ${clubHistoryMarkup(state.history,true,stats.played)}
   <h2 class="career-heading">Player stats</h2><label for="stat-sort">Sort by</label><select id="stat-sort" class="select">${sorts.map(([k,v])=>`<option value="${k}"${statSort===k?' selected':''}>${v}</option>`).join('')}</select>
   <div class="list">${records.map(([id,row])=>item(byId.get(id),`<span class="stat-top"><strong>${number(row[statSort]||0)}</strong><small>${sorts.find(([key])=>key===statSort)[1]}</small></span>`)).join('')||'<p class="dim">No matches played</p>'}</div>`;
@@ -584,23 +584,20 @@ function renderBalances(previous,next){
  const gold=$('gold-amount');
  gold.textContent=homeNumber(next.gold);
  gold.closest('.currency').setAttribute('aria-label',`${number(next.gold)} gold`);
- const points=next.manager?.points??next.elo;
- $('elo').querySelector('strong').textContent=elo(points);
+ const level=levelOf(next);
+ $('elo').querySelector('strong').textContent=number(level);
+ $('elo').setAttribute('aria-label',`Level ${level}, club stats`);
  const tier=next.divisions.findIndex(d=>d.name===next.division);
  $('tier-badge').textContent=tier<0?'-':String(tier+1);
  updatePromotionStrip(next);
  renderClaimButton();
 }
-function eloDelta(before,after){
- const delta=managerElo(after)-managerElo(before);
- return `${delta>=0?'+':''}${number(delta)}`;
-}
 function rankingMarkup(rows){
- return rows.map(({id,rank,club,username,badge,elo:points,you,online})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
+ return rows.map(({id,rank,club,username,badge,level=1,you,online})=>`<button type="button" data-club="${e(id)}" class="ranking-row${you?' is-you':''}">
     <strong class="ranking-place">${rank}</strong>
     <span class="ranking-crest">${crestFor(badge,22)}</span>
     <span class="ranking-name"><strong>${e(club)}</strong><small>${online===undefined||you?'':`<i class="presence-dot ${online?'online':''}"></i>`}@${e(username)}</small></span>
-    <strong>${number(points)}</strong>
+    <strong class="ranking-level"><small>lvl.</small> ${number(level)}</strong>
   </button>`).join('');
 }
 function crestFor(badge,size=17){return validBadge(badge)?renderBadge(badge,size):'';}
@@ -610,7 +607,7 @@ function renderFriends(){
  card.hidden=!rows.length;head.hidden=false;
  $('add-friends').hidden=false;
  if(!rows.length)return;
- $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${r.you?'':`<i class="presence-dot ${r.online?'online':''}" aria-label="${r.online?'active':'offline'}"></i>`}${e(r.club)}</span><strong class="friend-elo">${number(r.elo)}</strong></button>`).join('');
+ $('friend-rows').innerHTML=rows.map(r=>`<button type="button" data-club="${e(r.id)}" class="friend-row${r.you?' is-you':''}"><strong class="friend-rank">${r.rank}</strong><span class="friend-crest">${crestFor(r.badge)}</span><span class="friend-name">${r.you?'':`<i class="presence-dot ${r.online?'online':''}" aria-label="${r.online?'active':'offline'}"></i>`}${e(r.club)}</span><strong class="friend-elo"><small>lvl.</small> ${number(r.level??1)}</strong></button>`).join('');
  $('friend-rows').querySelectorAll('[data-club]').forEach(b=>b.onclick=()=>openClubProfile(b.dataset.club,'home'));
 }
 /* Fictional division emblem. No licensed crest is copied. */
@@ -735,7 +732,7 @@ function renderClubProfile(){
  const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
  const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
- ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('elo',number(p.elo))}${tile('win rate',rate+'%')}</div>
+ ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('level',number(p.level??managerLevel(p.stats).level))}${tile('win rate',rate+'%')}</div>
  <section class="club-record-panel"><h3>record</h3><div class="club-profile-record">${tile('played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
  <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
  <div class="club-profile-goals">${tile('scored',number(gf))}${tile('conceded',number(ga))}${tile('difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
@@ -810,7 +807,7 @@ function formMarkup(){
 }
 function lastResultMarkup(){
  const record=state?.recent?.[0],r=lastResultSummary(record);
- return r?`<div class="last-match"><span class="result-caption">Last match · ${e(r.outcome)}</span><div class="result-score"><strong>${e(r.score)}</strong><span>vs ${e(r.opponent)}</span></div><div class="result-rewards">${gold(r.gold,'+')}${eloTag(eloDelta(record.eloBeforeMilli,record.eloAfterMilli))}</div></div>`:'';
+ return r?`<div class="last-match"><span class="result-caption">Last match · ${e(r.outcome)}</span><div class="result-score"><strong>${e(r.score)}</strong><span>vs ${e(r.opponent)}</span></div><div class="result-rewards">${gold(r.gold,'+')}${xpTag(matchXp(record.outcome))}</div></div>`:'';
 }
 function renderLastResult(){}
 let goalPriorityUntil=0,defenceFlashAt=-Infinity,defenceTimer=0,pendingActionNotice=null;

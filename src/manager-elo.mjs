@@ -25,3 +25,12 @@ export function managerProgress(rating) {
   const next = SCALE[index];
   return {points,next:{name:next.name,points:next.points,from:from.points}};
 }
+
+// Lifetime manager XP: results never subtract XP. Historical matches count automatically.
+export const LEVEL_XP=500;
+export function matchXp(outcome){return outcome==='won'?100:outcome==='drawn'||outcome==='draw'?50:outcome==='lost'?25:0;}
+export function managerLevel(stats={}){
+ const count=k=>Math.max(0,Math.floor(Number(stats?.[k])||0));
+ const xp=count('won')*100+count('drawn')*50+count('lost')*25;
+ return {level:1+Math.floor(xp/LEVEL_XP),xp,progress:xp%LEVEL_XP,target:LEVEL_XP};
+}

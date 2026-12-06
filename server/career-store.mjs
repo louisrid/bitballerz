@@ -36,6 +36,11 @@ export function postgresCareerStore(pool){
   const result=await pool.query('SELECT state FROM bb_career WHERE account_id=$1',[id]);
   return result.rows[0]?.state??null;
  },
+ async levelStats(ids){
+  if(!ids.length)return new Map();
+  const result=await pool.query("SELECT account_id, state->'stats' AS stats FROM bb_career WHERE account_id=ANY($1::text[])",[ids]);
+  return new Map(result.rows.map(row=>[row.account_id,row.stats??{}]));
+ },
  async ratings(ids){
   if(!ids.length)return new Map();
   const result=await pool.query("SELECT account_id, (state->>'eloMilli')::bigint AS rating FROM bb_career WHERE account_id=ANY($1::text[])",[ids]);
