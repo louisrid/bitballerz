@@ -34,7 +34,7 @@ const root=$('content');const notice=$('career-notice'),retry=$('retry');
 
 const AWAY_MIN_MS=10000;
 let checkedAwaySession=0,queuedAway=null,awayRetry=0;
-const awayKey=id=>'bb.away.v1.'+id;
+const awayKey=id=>'bb.away.v1.'+id+(state?.careerResetAt?'.'+state.careerResetAt:'');
 function awayCheckpoint(s){return {at:s.serverNow,played:s.stats.played,won:s.stats.won,drawn:s.stats.drawn,lost:s.stats.lost,goals:s.stats.goalsFor,gold:s.matchGoldEarned??0,division:s.division};}
 function closeAwaySummary(){
  const dialog=$('away-summary');
@@ -103,7 +103,7 @@ function inform(text){
  if(!noticePersistent)noticeTimer=setTimeout(hideNotice,1000);
 }
 function setError(text){$('error').textContent=text||'';$('error').hidden=!text;retry.hidden=!text;}
-function pendingKey(){return `bb.career.pending.${state?.account.id||'unknown'}`;}
+function pendingKey(){return `bb.career.pending.${state?.account.id||'unknown'}${state?.careerResetAt?'.'+state.careerResetAt:''}`;}
 function rememberCommand(cmd){pendingCommand=cmd;try{if(state)sessionStorage.setItem(pendingKey(),JSON.stringify(cmd))}catch{}}
 function clearCommand(){pendingCommand=null;try{if(state)sessionStorage.removeItem(pendingKey())}catch{}}
 function restoreCommand(){if(pendingCommand||!state)return;try{const s=sessionStorage.getItem(pendingKey());if(s)pendingCommand=JSON.parse(s)}catch{}}
@@ -130,7 +130,11 @@ function waitingMatch(){
  }
  syncFullscreenControl();
 }
-function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const previous=state;state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
+function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const previous=state;
+ const reset=!!previous&&next.careerResetAt!==previous.careerResetAt;
+ if(reset){clearCommand();queuedCommand=null;lineupWanted=false;draftLineup=null;draftFormation=null;sheetPick=null;manageMessage='';queuedAway=null;clearTimeout(awayRetry);checkedAwaySession=0;setError(null);}
+ state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
+ if(reset){changePage('home');document.querySelector('.phone').scrollTop=0;}
  renderBalances(previous,next,claimOrigin);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
  const key=JSON.stringify(next.active?.fixture??null);if(key!==recipeKey){recipeKey=key;clearTag();match=next.active?.fixture?createCareerMatch(next.active.fixture):null;if(match)match.uniformColours=true;if(previous?.active?.slot!==next.active?.slot||!match)lastState=null;detailSecond=-1;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}
@@ -170,7 +174,7 @@ if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').te
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})})}
-function command(action,payload={}){if(page==='rewards'&&rewardTransition)return;if(!state||(state.pendingMatches&&action!=='claim-supply'&&(action!=='claim-gold'||state.supply)))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload};rememberCommand(cmd);return call(cmd);}
+function command(action,payload={}){if(page==='rewards'&&rewardTransition)return;if(!state||(state.pendingMatches&&action!=='claim-supply'&&(action!=='claim-gold'||state.supply)))return;if(busy){if(syncing)queuedCommand=()=>command(action,payload);return;}if(pendingCommand){setError('Tap Retry to finish your last action.');return;}const cmd={action,commandId:crypto.randomUUID(),...payload,...(state.careerResetAt?{careerResetAt:state.careerResetAt}:{})};rememberCommand(cmd);return call(cmd);}
 let seenPromotion=null;
 /* ---------- first-run guidance ----------
    One next step at a time: open welcome player packs, field the best XI,
@@ -209,7 +213,7 @@ function renderGuide(){
  target?.classList.add('coach');
 }
 function coach(selector){const el=root.querySelector(selector);if(el)el.classList.add('coach');}
-const guideKey=()=>`bb.guide.${state?.account.id||'none'}`;
+const guideKey=()=>`bb.guide.${state?.account.id||'none'}${state?.careerResetAt?'.'+state.careerResetAt:''}`;
 function guideSeen(){try{return localStorage.getItem(guideKey())==='1';}catch{return false;}}
 function openGuide(auto=false){
  const dialog=$('guide');

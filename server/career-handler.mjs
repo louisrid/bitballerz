@@ -41,6 +41,9 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
    let adjustment=null;
    const result=await store.transact(account.id,()=>newCareer(account,catalogue,clock()),async(state,tx)=>{
     if(state.accountId!==account.id)throw Error('Career/account mismatch');
+    // Old queued writes from before an owner reset must never spend or mutate the new career.
+    if(state.careerResetAt&&body.action!=='sync'&&body.action!=='ack-promotion'&&body.careerResetAt!==state.careerResetAt)
+     throw Object.assign(new Error('Career reset. Refresh to continue.'),{status:409});
     if(body.action==='ack-promotion')return {acknowledged:acknowledgeDivisionChange(state,body.promotionId)};
     if(body.action==='sync')state.lastSeenAt=clock();
     if(body.action==='sync'&&typeof body.seenPromotion==='string')acknowledgeDivisionChange(state,body.seenPromotion);
