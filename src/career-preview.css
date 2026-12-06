@@ -2771,45 +2771,50 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
  html[data-launch="ready"] .career-app #away-summary[open] .away-panel,html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{animation:none;}
 }
 
-/* V145: inverted shop surfaces; no request-dependent recolouring or resizing. */
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.objective-card,#shop-store .market-player){
- background:#fff;color:#000;--ink:#000;--muted:#000;
- border:0;border-radius:var(--radius-m);box-shadow:none;transform:none;transition:none;animation:none;
+/* V156: restore the black Store and Claim surfaces, without changing the stable reconciliation or action sizing. */
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.objective-card){
+ background:#000;color:#fff;--ink:#fff;--muted:#fff;
+ border:var(--edge-width) solid var(--divider);border-radius:var(--radius-m);box-shadow:none;transform:none;transition:none;animation:none;
 }
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.store-pack-copy,.objective-copy,.objective-meta,#shop-store .player-entry){color:#000;background:transparent;border:0;box-shadow:none;}
+.career-app[data-page="shop"] #content #shop-store .player-line{
+ background:transparent;color:#fff;--ink:#fff;--muted:#fff;border:0;border-radius:0;
+ padding:8px 0;gap:8px;box-shadow:none;transform:none;transition:none;animation:none;
+}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.store-pack-copy,.objective-copy,.objective-meta,#shop-store .player-entry){color:#fff;background:transparent;border:0;box-shadow:none;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.store-pack-copy,.objective-copy,.objective-meta) :is(strong,small,span,.gold-amount):not(button *),
-.career-app[data-page="shop"] #content #shop-store .player-entry :is(.player-name,.player-origin,.market-origin,.player-position,.tile-role,.player-rating){color:#000;text-shadow:none;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.objective-copy) .gold-amount :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art{background:#eee;color:#000;border:0;box-shadow:none;border-radius:var(--radius-s);}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art svg{color:#000;stroke:#000;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art .pack-front{fill:#000;stroke:#000;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art .pack-back{fill:#eee;stroke:#000;}
+.career-app[data-page="shop"] #content #shop-store .player-entry :is(.player-name,.player-origin,.market-origin,.player-position,.tile-role,.player-rating){color:#fff;text-shadow:none;}
+.career-app[data-page="shop"] #content #shop-store .player-entry:is(:hover,:active,:focus-visible){background:transparent;border:0;box-shadow:none;transform:none;}
+.career-app[data-page="shop"] #content #shop-store .player-entry:focus-visible .player-name{text-decoration:underline;text-underline-offset:3px;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.objective-copy) .gold-amount :is(.gem-face,.gem-sparkle){fill:var(--gem);stroke:none;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art{background:#171717;color:#fff;border:0;box-shadow:none;border-radius:var(--radius-s);}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art svg{color:#fff;stroke:#fff;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art :is(.gem-face,.gem-sparkle){fill:var(--gem);stroke:none;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art .pack-front{fill:#000;stroke:#fff;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art .pack-back{fill:#242424;stroke:#fff;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art .pack-star{fill:#fff;stroke:none;}
 .career-app[data-page="shop"] #content #shop-store{gap:var(--space-2);}
-.career-app[data-page="shop"] #content #shop-store .market-player{padding:8px;gap:8px;}
 .career-app[data-page="rewards"] #content #reward-inbox .objective-card progress,
-.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-webkit-progress-bar{background:#ddd;}
-.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-webkit-progress-value{background:#000;}
-.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-moz-progress-bar{background:#000;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.market-player) button:is(.reward-claim,[data-pack],[data-buy]),
+.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-webkit-progress-bar{background:var(--progress-track);}
+.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-webkit-progress-value{background:var(--gem);}
+.career-app[data-page="rewards"] #content #reward-inbox .objective-card progress::-moz-progress-bar{background:var(--gem);}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]),
 .career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim{
  box-sizing:border-box;display:flex;justify-content:center;align-items:center;
- background:#000;color:#fff;border:0;outline:0;box-shadow:none;
+ background:var(--gem-button);color:#fff;border:0;outline:0;box-shadow:none;
  border-radius:var(--radius-s);width:var(--shop-action-size,88px);min-width:var(--shop-action-size,88px);max-width:var(--shop-action-size,88px);
  height:44px;min-height:44px;max-height:44px;flex-shrink:0;padding:5px;gap:4px;
  transform:none;transition:none;animation:none;filter:none;opacity:1;
 }
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.market-player) button:is(.reward-claim,[data-pack],[data-buy])[data-unavailable],
- .career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim[data-unavailable]{background:#444;color:#fff;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.market-player) button:is(.reward-claim,[data-pack],[data-buy]) :is(.gold-amount,span),
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy])[data-unavailable],
+.career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim[data-unavailable]{background:#444;color:#fff;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]) :is(.gold-amount,span),
 .career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim :is(.gold-amount,span){color:inherit;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.market-player) button:is(.reward-claim,[data-pack],[data-buy]) .gold-amount :is(.gem-face,.gem-sparkle){fill:currentColor;stroke:none;}
-.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,.market-player) button:is(.reward-claim,[data-pack],[data-buy]):focus-visible,
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]) .gold-amount :is(.gem-face,.gem-sparkle){fill:currentColor;stroke:none;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]):focus-visible,
 .career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim:focus-visible{text-decoration:underline;text-underline-offset:3px;}
-.career-app[data-page="shop"] #content #refresh-store{background:#fff;color:#000;border:0;box-shadow:none;}
-.career-app[data-page="shop"] #content #refresh-store .gold-amount{color:#000;}
-.career-app[data-page="shop"] #content #refresh-store .gold-amount :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
+.career-app[data-page="shop"] #content #refresh-store{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}
+.career-app[data-page="shop"] #content #refresh-store .gold-amount{color:#fff;}
+.career-app[data-page="shop"] #content #refresh-store .gold-amount :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content .shop-navigation button{background:#000;color:#fff;border:var(--edge-width) solid #fff;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content .shop-navigation button[aria-pressed="true"]{background:#fff;color:#000;border-color:transparent;}
 @media(max-width:359px){.career-app{--shop-action-size:72px;}}

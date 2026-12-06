@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=155'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=156'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -388,10 +388,10 @@ test('v144 league and friends occupy one gapless group with three evenly spaced 
  assert(!row.includes('border-top:'));assert(css.includes('#home-links>#league-panel[hidden]{display:none;}'));
 });
 
-test('v145 shop cards use stable inverted surfaces and in-place command locking',()=>{
+test('v156 dark shop cards preserve stable surfaces and in-place command locking',()=>{
  const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');
- assert(css.includes('background:#fff;color:#000;--ink:#000;--muted:#000;'));
- assert(css.includes('background:#000;color:#fff;border:0;outline:0;box-shadow:none;'));
+ assert(css.includes('background:#000;color:#fff;--ink:#fff;--muted:#fff;'));
+ assert(css.includes('background:var(--gem-button);color:#fff;border:0;outline:0;box-shadow:none;'));
  assert(css.includes('height:44px;min-height:44px;max-height:44px;'));
  assert(css.includes('[data-unavailable]'));
  assert(js.includes('JSON.stringify([groups,guideStep()?.id??null])'));
@@ -439,3 +439,5 @@ test('green filled gem surfaces use white ink in their normal and animated state
 test('shared vivid green replaces the previous accent throughout first-party UI',()=>{for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#(?:00ff45|008438)\b|rgb\(0 (?:255 69|132 56)\b/i.test(read(path)),path);});
 
 test('compact header wallet and animated proxy use the same stable dimensions',()=>{const css=read('src/career-preview.css'),js=read('src/gem-effects.mjs');assert(css.includes('height:36px;min-height:36px;max-height:36px;flex:0 0 96px;'));assert(css.includes('padding:5px 6px;gap:5px;align-items:center;justify-content:center;'));assert(css.includes('width:17px;height:17px;flex:0 0 17px;'));assert(css.includes('width:96px;height:36px;min-height:36px;background:var(--gem-button)'));assert(js.includes('viewportWidth-wr.right'));});
+
+test('store packs and claim objectives have black outlined cards, while player rows are borderless',()=>{const css=read('src/career-preview.css');assert(css.includes('background:#000;color:#fff;--ink:#fff;--muted:#fff;\n border:var(--edge-width) solid var(--divider);'));assert(css.includes('#shop-store .player-line{\n background:transparent;color:#fff;--ink:#fff;--muted:#fff;border:0;border-radius:0;'));assert(css.includes('#shop-store .player-entry :is(.player-name,.player-origin,.market-origin,.player-position,.tile-role,.player-rating){color:#fff;'));assert(!css.includes('background:#fff;color:#000;--ink:#000;--muted:#000;'));});
