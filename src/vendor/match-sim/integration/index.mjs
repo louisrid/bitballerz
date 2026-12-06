@@ -76,10 +76,11 @@ function orderedClubs(teams) {
   });
 }
 
-export function createManualMatch({ teams, seed = 27, tuning = {}, commands = [] } = {}) {
+export function createManualMatch({ teams, seed = 27, tuning = {}, commands = [], gameplayRevision = 5 } = {}) {
   checkSeed(seed);
   const setup = makeSetup(seed, { ...BROWSER_DEFAULTS, ...LIVE_GAMEPLAY_BALANCE, 'clock.halfSeconds': 120, ...tuning }, orderedClubs(teams));
-  setup.gameplayRevision = 5;
+  if(!Number.isInteger(gameplayRevision)||gameplayRevision<2||gameplayRevision>5)throw new RangeError('Unsupported gameplay revision');
+  setup.gameplayRevision = gameplayRevision;
   return new Match(setup, commands);
 }
 

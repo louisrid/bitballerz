@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {newCareer,createFixture,publicCareer,applyCommand,settleDue,DIVISIONS,RULES,matchGoldStorage,matchReward} from '../server/career.mjs';
-import {PROGRESSION_START_MS,DIVISION_STRENGTH,DIVISION_POINTS,CAREER_PROMOTION_TARGETS,CAREER_STORAGE,CAREER_EARNINGS,STARTER_QUALITY,SUPPLY_INTERVAL_MS,opponentTarget,divisionOpponentIndex} from '../server/progression-balance.mjs';
+import {PROGRESSION_START_MS,DIVISION_RULES,DIVISION_STRENGTH,DIVISION_POINTS,CAREER_PROMOTION_TARGETS,CAREER_STORAGE,CAREER_EARNINGS,STARTER_QUALITY,SUPPLY_INTERVAL_MS,opponentTarget,divisionOpponentIndex} from '../server/progression-balance.mjs';
 import {supplyOffer,claimSupply} from '../server/wave-rewards.mjs';
 import {settleSeason,seasonView} from '../server/seasons.mjs';
 import {hash32} from '../src/preview-fixtures.mjs';
@@ -61,3 +61,35 @@ test('upper division promotion cannot be rushed through a short winning streak',
  }
 });
 test('all-winning minimum is over six days, before any squad gates or losses',()=>assert(DIVISION_POINTS.reduce((n,x)=>n+x,0)/3*RULES.slotMs>6*86400000));
+
+test('all current division values derive from a single ordered rulebook',()=>{
+ assert.deepEqual(DIVISION_RULES.map(d=>d.name),DIVISIONS.map(d=>d.name));
+ for(let i=0;i<7;i++){const r=DIVISION_RULES[i];assert.equal(r.bank,CAREER_STORAGE[i]);assert.deepEqual(r.earnings,CAREER_EARNINGS[i]);assert.deepEqual(r.opponents,DIVISION_STRENGTH[i]);if(i<6)assert.equal(r.promotion.totalPoints,DIVISION_POINTS[i]);}
+});
+test('new club: welcome recruitment, legal XI, points promotion, bank and one-time claim work together',()=>{
+ const s=newCareer(account,cat,now-1),at=now-1;
+ assert.equal(s.divisionIndex,0);
+ applyCommand(s,account,cat,{action:'claim-reward',rewardId:'welcome'},at);
+ let seed=12871;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let i=0;i<10;i++)applyCommand(s,account,cat,{action:'open-pack',packKey:'welcome',expectedPrice:0},at,{rng});
+ applyCommand(s,account,cat,{action:'set-lineup',auto:true},at);
+ assert(s.active.lineupStrength.quality>=STARTER_QUALITY[0]);
+ for(let i=0;i<10;i++)settleDue(s,account,cat,(s.active.slot+1)*RULES.slotMs,{simulate:()=>({score:[2,1]})});
+ assert.equal(s.journey.stage,1);assert.equal(s.divisionIndex,1);assert.equal(s.divisionTable.rows[0].points,0);
+ const v=publicCareer(s,account,cat,s.active.kickoffMs);
+ assert.equal(v.division,DIVISIONS[1].name);assert.equal(v.journey.promotion.requirements.find(r=>r.key==='divisionPoints').value,0);
+ assert.equal(v.journey.promotion.requirements.find(r=>r.key==='divisionPoints').target,DIVISION_POINTS[1]);
+ const reward=s.rewards.find(r=>r.id==='promotion:1');assert.equal(reward.packs,20);
+ const claimAt=s.active.kickoffMs;
+ const before=s.gold;
+ applyCommand(s,account,cat,{action:'claim-reward',rewardId:reward.id},claimAt);
+ assert.equal(s.gold,before+reward.gold);assert(s.freePackTypes.filter(x=>x==='progress1').length>=20);
+ assert.throws(()=>applyCommand(s,account,cat,{action:'claim-reward',rewardId:reward.id},claimAt),/already claimed/);
+ const pendingAt=claimAt+RULES.slotMs;
+ assert.throws(()=>applyCommand(s,account,cat,{action:'claim-gold',expectedRevision:s.goldClaimRevision},pendingAt),/settling missed matches/);
+ settleDue(s,account,cat,pendingAt,{simulate:()=>({score:[2,1]})});
+ const bank=s.claimableGold;const cash=applyCommand(s,account,cat,{action:'claim-gold',expectedRevision:s.goldClaimRevision},pendingAt);
+ assert.equal(cash.gold,bank);assert.equal(s.claimableGold,0);
+ const supply=supplyOffer(s,pendingAt,1);
+ assert.equal(applyCommand(s,account,cat,{action:'claim-supply',expectedRevision:supply.revision},pendingAt).gold,DIVISION_RULES[1].supplyGold);
+});

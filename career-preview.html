@@ -46,10 +46,10 @@
       <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
       <div class="progress-strip" id="progress-strip">
         <button type="button" class="tier-badge" id="tier-badge" data-page="league" aria-label="View division and promotion requirements">-</button>
-        <span class="strip-bar">
+        <button type="button" class="strip-bar" data-page="league" aria-label="View division promotion requirements">
           <strong id="current-division" class="current-division">your division</strong><span class="strip-labels"><small id="tier-next">next division</small><small id="tier-count"></small></span>
           <progress id="elo-progress" aria-label="Progress to the next tier" value="0" max="1"></progress>
-        </span>
+        </button>
         <span class="strip-rule" aria-hidden="true"></span>
         <button id="elo" class="strip-elo" aria-label="Manager Elo and stats">
           <strong>...</strong><small>elo</small>

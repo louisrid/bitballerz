@@ -1172,3 +1172,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .promotion-target.met>small { color:#88e3b3; }
 .reward-supply { --reward-tone:#ffb47f; }
 @media(max-width:359px) { .progress-strip { gap:6px; } .current-division { font-size:var(--type-small); } .strip-labels #tier-next,.strip-labels #tier-count { font-size:var(--type-tiny); } }
+
+.career-app button.strip-bar { width:100%; text-align:left; padding:0; border:0; background:transparent; box-shadow:none; min-width:0; }
+.career-app button.strip-bar:focus-visible { outline:2px solid #ff83c2; outline-offset:3px; }

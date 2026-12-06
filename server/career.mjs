@@ -200,8 +200,12 @@ export async function restoreDivisionTable(state,account,catalogue,tx){
 }
 export function createFixture(account,state,catalogue,slot){
  repairLineup(state,catalogue);
+ const ladder=slot*RULES.slotMs>=PROGRESSION_START_MS;
+ // Division membership becomes explicit when the first new-rules fixture is made.
+ // Do not reinterpret an in-flight historical fixture or reset existing results.
+ if(ladder&&state.divisionIndex==null)state.divisionIndex=state.journey.stage<3?state.journey.stage:eloDivisionIndex(state.eloMilli);
  const tier=careerDivision(state),index=catalogueIndex(catalogue),formation=state.formation??DEFAULT_FORMATION;
- const divisionIndex=DIVISIONS.indexOf(tier),modern=slot*RULES.slotMs>=ECONOMY_V10_START_MS,ladder=slot*RULES.slotMs>=PROGRESSION_START_MS;
+ const divisionIndex=DIVISIONS.indexOf(tier),modern=slot*RULES.slotMs>=ECONOMY_V10_START_MS;
  const lineup=validateLineup(state,state.lineup,index,formation),strength=lineupStrength(state,lineup,rolesFor(formation));
  const strikerCalibration=slot*RULES.slotMs>=STRIKER_CALIBRATION_START_MS;
  const home=teamFromRoster(`user:${account.id}`,account.club,account.abbreviation||codeFor(account.club),lineup,formation,strikerCalibration);
@@ -289,7 +293,12 @@ export function shopFor(catalogue,now,state=null){
 }
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
  prepareCareer(state);repairLineup(state,catalogue);if(body.action==='sync')return null;
- if(body.action==='claim-gold')return claimMatchGold(state,body.expectedRevision);
+ if(body.action==='claim-gold'){
+  // Otherwise repeated claims while an old backlog is being settled turn one
+  // offline bank into many banks. Wait for the authoritative ledger to catch up.
+  if(now>=PROGRESSION_START_MS&&pendingMatches(state,now)>0)throw err(409,'Finish settling missed matches before collecting match gold.');
+  return claimMatchGold(state,body.expectedRevision);
+ }
  if(body.action==='claim-supply')return claimSupply(state,now,DIVISIONS.indexOf(careerDivision(state)),body.expectedRevision);
  if(pendingMatches(state,now)>0)throw err(409,'Wait for missed matches to finish.');
  const index=catalogueIndex(catalogue);

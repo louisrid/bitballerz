@@ -11,10 +11,10 @@ test('scheduled gameplay cutover keeps earlier fixtures on their original rules'
 
 import {createManualMatch} from '../src/vendor/match-sim/integration/index.mjs';
 import {createCareerMatch} from '../src/manager-tactics.mjs';
-test('selected tactics grant a stable seeded 8–17% situational bonus, balanced grants none',()=>{
+test('legacy revision two retains its stable seeded tactical bonus for historical replays',()=>{
  const teams=[club('4-3-3',0),club('4-3-3',1)];
  for(const seed of [1,27,88,999]){
-  const m=createManualMatch({seed,teams});assert.equal(m.tacticalBoost(0,'Attacking'),1);assert.equal(m.tacticalBoost(0,'Defensive'),1);
+  const m=createManualMatch({seed,teams,gameplayRevision:2});assert.equal(m.tacticalBoost(0,'Attacking'),1);assert.equal(m.tacticalBoost(0,'Defensive'),1);
   m.addCommand({kind:'mentality',team:0,value:'Attacking'});
   const a=m.tacticalBoost(0,'Attacking');assert(a>=1.08&&a<=1.17);assert.equal(m.tacticalBoost(0,'Defensive'),1);
   m.addCommand({kind:'mentality',team:0,value:'Defensive'});const d=m.tacticalBoost(0,'Defensive');assert(d>=1.08&&d<=1.17);
@@ -22,5 +22,17 @@ test('selected tactics grant a stable seeded 8–17% situational bonus, balanced
   const fixture={slot,seed,teams,gameplayRevision:2,management:{version:1,initial:{mode:'Defensive',press:false,manual:true},commands:[]}};
   const career=createCareerMatch(fixture);assert.equal(career.tacticalBoost(0,'Defensive'),d);assert.equal(career.tacticalBoost(1,'Defensive'),1);
   const result=simulateToResult(career);assert.deepEqual(result.score,simulateToResult(createCareerMatch(fixture)).score);
+ }
+});
+
+test('new manual matches use the same fixed tactical trade-offs as new careers',()=>{
+ const teams=[club('4-3-3',0),club('4-3-3',1)];
+ for(const seed of [1,27,88,999]){
+  const m=createManualMatch({seed,teams});assert.equal(m.gameplayRevision,5);
+  assert.equal(m.tacticalBoost(0,'Attacking'),1);
+  m.addCommand({kind:'mentality',team:0,value:'Attacking'});
+  assert.equal(m.tacticalBoost(0,'Attacking'),1.04);assert.equal(m.tacticalBoost(0,'Defensive'),.96);
+  m.addCommand({kind:'mentality',team:0,value:'Defensive'});
+  assert.equal(m.tacticalBoost(0,'Defensive'),1.04);assert.equal(m.tacticalBoost(0,'Attacking'),.96);
  }
 });
