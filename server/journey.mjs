@@ -2,6 +2,7 @@ import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
 import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS} from './pack-balance.mjs';
 import {V10_PROMOTION_GOLD,V10_PROMOTION_PACKS} from './economy-balance.mjs';
+import {STARTER_QUALITY,DIVISION_POINTS} from './progression-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
 // Starter leagues: ten matches minimum, then earn the required wins in the last ten.
 export const MATCHES_PER_STAGE=10;
@@ -67,7 +68,10 @@ export function afterResult(state,divisions,eloBefore,active,score){
   if(active.journeyStage===j.stage){j.qualified++;j.form=[...(j.form??[]),score[0]>score[1]?'won':score[0]===score[1]?'drawn':'lost'].slice(-MATCHES_PER_STAGE);j.wins=j.form.filter(r=>r==='won').length;j.draws=j.form.filter(r=>r==='drawn').length;}
   const floor=divisions[j.stage].min,ceiling=divisions[j.stage+1].min;
   state.eloMilli=Math.min(ceiling-1,Math.max(state.eloMilli,floor));
-  if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins)state.eloMilli=ceiling+5000;
+  const quality=active.lineupStrength?.quality??active.lineupStrength?.ovr??0;
+  const playedHere=state.divisionTable?.division===active.division?state.divisionTable.rows[0].points:null;
+  j.divisionPoints=playedHere??((j.divisionPoints??0)+(score[0]>score[1]?3:score[0]===score[1]?1:0));
+  if(j.qualified>=MATCHES_PER_STAGE&&j.wins>=req.wins&&(active.difficultyRevision!==1||(quality>=STARTER_QUALITY[j.stage]&&j.divisionPoints>=DIVISION_POINTS[j.stage])))state.eloMilli=ceiling+5000;
  }
  const decision=settleSeason(state,divisions,active,score,state.eloMilli-eloBefore);
  const current=state.divisionIndex??tierIndex(divisions,state.eloMilli);
@@ -75,7 +79,7 @@ export function afterResult(state,divisions,eloBefore,active,score){
   for(let i=previous+1;i<=current;i++){const revised=active.economyRevision===9,modern=active.kickoffMs>=ECONOMY_V9_START_MS;const [gold,packs]=revised?[V10_PROMOTION_GOLD[i],V10_PROMOTION_PACKS]:(modern?BONUS:LEGACY_BONUS)[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,modern||revised?rewardPackKey(i,revised):packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
- if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;j.form=[];}
+ if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;j.form=[];j.divisionPoints=0;}
  if(active.kickoffMs<ECONOMY_V9_START_MS)for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
  return decision;
 }
@@ -131,7 +135,9 @@ export function journeyView(state,divisions,lineup,roles){
  const season=seasonView(state,divisions,strength);
  const upper=season?.next?{next:season.next,requiredOvr:season.requiredQuality,xiOvr:strength.ovr}:null;
  const next=j.stage<3?divisions[j.stage+1].name:null;
- const requirements=req?[{key:'matches',label:'minimum division matches',value:Math.min(j.qualified,MATCHES_PER_STAGE),target:MATCHES_PER_STAGE},{key:'wins',label:'wins in last 10 matches',value:j.wins,target:req.wins}]:[];
+ const ladder=state.active?.difficultyRevision===1;
+ const earned=state.divisionTable?.division===divisions[j.stage]?.name?state.divisionTable.rows[0].points:j.divisionPoints??0;
+ const requirements=req?[...(ladder?[{key:'divisionPoints',label:'division points earned',value:earned,target:DIVISION_POINTS[j.stage]},{key:'quality',label:'starting XI strength',value:strength.quality,target:STARTER_QUALITY[j.stage]}]:[{key:'matches',label:'minimum division matches',value:Math.min(j.qualified,MATCHES_PER_STAGE),target:MATCHES_PER_STAGE}]),{key:'wins',label:'wins in last 10 matches',value:j.wins,target:req.wins}]:[];
  const promotion=req?{next,requirements,ready:requirements.every(r=>r.value>=r.target)}:season?.promotion??null;
  return {upper,season,promotion,complete:j.stage>=3,stage:j.stage,played:Math.min(MATCHES_PER_STAGE,j.qualified),required:MATCHES_PER_STAGE,wins:j.wins,draws:j.draws||0,requiredWins:req?.wins??0,xiOvr:strength.ovr,requiredOvr:req?.rating??null,signings:strength.signings,requiredSignings:req?.signings??0,reviewed:eligible(strength,j.stage),next:j.stage<3?divisions[j.stage+1].name:null,welcomeClaimed:state.rewards.some(r=>r.id==='welcome'&&r.claimed),packsOpened:state.packsOpened};
 }

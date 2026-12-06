@@ -1150,3 +1150,25 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .dock-pill>span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .career-dashboard[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }
 @media(max-width:359px) { .record-leader { padding:8px; gap:2px 6px; } .record-value { font-size:var(--type-numeral); } }
+
+/* V96: current and next division always legible; no extra home panels. */
+.career-app .tier-badge { min-height:44px; width:40px; background:#141414; border:1px solid #e94c9d; padding:0; color:#fff; }
+.current-division { font-size:var(--type-medium); line-height:1.2; overflow-wrap:anywhere; color:#fff; }
+.strip-bar { gap:3px; }
+.strip-labels { flex-wrap:wrap; gap:2px 7px; }
+.strip-labels #tier-next { white-space:normal; font-size:var(--type-tiny); color:#c7c7c7; }
+.strip-labels #tier-count { font-size:var(--type-tiny); color:#f6d06b; white-space:nowrap; }
+.promotion-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.promotion-current,.promotion-next { display:grid; gap:4px; padding:10px; background:#181818; border:1px solid #353535; border-radius:var(--radius-m); min-width:0; }
+.promotion-current small,.promotion-next small { color:#bbb; font-size:var(--type-tiny); }
+.promotion-current strong,.promotion-next strong { font-size:var(--type-medium); overflow-wrap:anywhere; }
+.promotion-next { border-color:#66896e; }
+.promotion-next strong { color:#92e1a8; }
+.promotion-summary,.promotion-help,.promotion-target { grid-column:1/-1; }
+.promotion-target { display:grid; gap:6px; min-width:0; padding:9px 0; border-top:1px solid #292929; }
+.promotion-target>div { display:flex; justify-content:space-between; align-items:start; gap:8px; font-size:var(--type-small); }
+.promotion-target>div strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.promotion-target>small,.promotion-help { font-size:var(--type-tiny); color:#bcbcbc; }
+.promotion-target.met>small { color:#88e3b3; }
+.reward-supply { --reward-tone:#ffb47f; }
+@media(max-width:359px) { .progress-strip { gap:6px; } .current-division { font-size:var(--type-small); } .strip-labels #tier-next,.strip-labels #tier-count { font-size:var(--type-tiny); } }

@@ -28,9 +28,9 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="95"'));
- assert(read('sw.js').includes("const VERSION = '95'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=95'));
+ assert(read('index.html').includes('content="96"'));
+ assert(read('sw.js').includes("const VERSION = '96'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=96'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -55,3 +55,5 @@ test('rewards use a separate permanent dock destination without promotion splash
 test('away summary is dismissible and uses settled career stats',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="away-summary"'));assert(js.includes('checkpoint.played>before.played'));assert(js.includes('next.pendingMatches'));assert(js.includes("awayDialog.addEventListener('touchmove'"));});
 
 test('club history shows all-time leaders with responsive records rather than XI-only top scorer',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('Club history'));assert(js.includes('All-time leaders'));assert(js.includes('clubHistoryMarkup(state.history,true,stats.played)'));assert(!js.includes('xi top scorer'));assert(css.includes('.record-leader'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));assert(css.includes('[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }'));});
+
+test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes('Supply drop'));assert(js.includes('supply-countdown'));});

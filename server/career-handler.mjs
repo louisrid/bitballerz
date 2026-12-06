@@ -2,7 +2,7 @@ import { newCareer, applyCommand, publicCareer, pendingMatches, acknowledgeDivis
 import { restoreCareerHistory, settleCareer } from './career-settlement.mjs';
 import { leaderboard } from './leaderboards.mjs';
 import { FRIEND_ACTIONS, handleFriendMatch } from './friend-matches.mjs';
-const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','refresh-shop','leaderboard','club-profile','ack-promotion',...FRIEND_ACTIONS]);
+const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','claim-supply','refresh-shop','leaderboard','club-profile','ack-promotion',...FRIEND_ACTIONS]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -53,7 +53,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
      else {
       const now=clock();
       // Rejected commands must never simulate and then roll back a costly catch-up batch.
-      if(body.action!=='claim-gold'&&pendingMatches(state,now)>0)throw Object.assign(new Error('Wait for missed matches to finish.'),{status:409});
+      if(!['claim-gold','claim-supply'].includes(body.action)&&pendingMatches(state,now)>0)throw Object.assign(new Error('Wait for missed matches to finish.'),{status:409});
       receipt=applyCommand(state,account,catalogue,body,now,commandOptions);await tx.addReceipt(body.commandId,body.action,receipt);
      }
     }

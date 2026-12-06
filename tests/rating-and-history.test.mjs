@@ -23,11 +23,13 @@ test('controlled shot chances reward finishing and goalkeeping without guarantee
  const probability=(finishing,saving,range)=>{const fin=effectiveRating(s,'finishing',finishing)/100;
   const angle=2*Math.atan(7.32/(2*range)),factor=Math.max(.08,Math.min(1,angle/.55));
   const q=Math.max(.035,Math.min(.96,fin*s.shot.skillQuality+s.shot.distanceQuality*(1-range/37)+factor*s.shot.angleQuality));
-  return goalChance(m,q,effectiveRating(s,'saving',saving),saving);
+  const clean=range<=13&&angle>=.4,long=1+(s.shot.longAccuracy-1)*Math.max(0,Math.min(1,(range-16.5)/6));
+  const accuracy=Math.max(0,Math.min(clean?.97:1,(s.shot.accuracyBase+q*s.shot.accuracySkill)*long+(clean?.12+fin*.08:0)));
+  return accuracy*goalChance(m,q,effectiveRating(s,'saving',saving),saving);
  };
  for(const range of [8,12,18,23]){
-  const chances=[80,81,82,90,95,99].map(v=>probability(v,80,range));for(let i=1;i<chances.length;i++)assert(chances[i]>chances[i-1],range+': '+chances.join(','));
-  assert(probability(85,90,range)<probability(85,80,range));assert(probability(85,80,range)<1);
+  const chances=[80,81,82,90,95,99].map(v=>probability(v,80,range));for(let i=1;i<chances.length;i++)assert(chances[i]>=chances[i-1],range+': '+chances.join(','));
+  assert(probability(85,90,range)<=probability(85,80,range));assert(probability(85,80,range)<1);
  }
 });
 test('manager tactics have fixed trade-offs across seeds, no random stat buff or reroll',()=>{

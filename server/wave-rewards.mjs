@@ -1,6 +1,7 @@
 import { ELO_MILESTONES } from '../src/manager-elo.mjs';
 import { packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS } from './pack-balance.mjs';
 import {ECONOMY_V10_START_MS} from './economy-balance.mjs';
+import {PROGRESSION_START_MS,SUPPLY_INTERVAL_MS,SUPPLY_GOLD} from './progression-balance.mjs';
 
 export const UTC_DAY_MS = 86400000;
 const conflict = message => Object.assign(new Error(message), {status:409});
@@ -61,4 +62,17 @@ export function claimMatchGold(state, revision) {
   state.claimableGold = 0;
   state.goldClaimRevision++;
   return {type:'match-gold',gold};
+}
+
+export function supplyOffer(state,now,division){
+ const s=state.supply??={revision:0,lastClaimAt:null};
+ const nextAt=s.lastClaimAt===null?PROGRESSION_START_MS:s.lastClaimAt+SUPPLY_INTERVAL_MS;
+ return {revision:s.revision,available:now>=nextAt,nextAt,gold:SUPPLY_GOLD[division]??SUPPLY_GOLD[0]};
+}
+export function claimSupply(state,now,division,revision){
+ if(now<PROGRESSION_START_MS)throw conflict('Supply rewards are not available yet.');
+ const offer=supplyOffer(state,now,division);
+ if(!offer.available||revision!==offer.revision)throw conflict('Supply reward is not ready.');
+ state.supply.lastClaimAt=now;state.supply.revision++;state.gold+=offer.gold;
+ return {type:'supply',gold:offer.gold,nextAt:now+SUPPLY_INTERVAL_MS};
 }
