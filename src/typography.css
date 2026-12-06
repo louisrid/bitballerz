@@ -5,30 +5,30 @@
   /* One rounded, heavy modern sans-serif throughout. Inter / Inter Display
      when the device has it, otherwise the platform's own rounded face.
      No font binary is hosted or redistributed. */
-  --face: 'Inter Display', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 
   /* Type roles. Target sizes at a 390px viewport. */
   --type-large: 24px;
   --type-medium: 16px;
-  --type-small: 14px;
+  --type-small: 13px;
   --type-tiny: 12px;
   --type-wordmark: 29px;
   --type-numeral: 20px;
 
-  --weight-numeral: 600;
-  --weight-tiny: 700;
-  --weight-small: 700;
-  --weight-text: 750;
-  --weight-bold: 800;
-  --weight-heavy: 850;
+  --weight-numeral: 700;
+  --weight-tiny: 500;
+  --weight-small: 550;
+  --weight-text: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
   --weight-wordmark: 900;
 
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
-  --surface: #111111;
-  --edge: #303030;
-  --edge-strong: #555555;
-  --divider: #242424;
+  --surface: #080808;
+  --edge: #242424;
+  --edge-strong: #3b3b3b;
+  --divider: #1d1d1d;
   --accent: #fb0095;
   /* the logo swoosh: pink into violet */
   --accent-light: #ff4fb8;
@@ -41,7 +41,7 @@
   --gold-deep: #a9770d;
   --gold-fill: #7a5a0d;
   --diamond: #67e8f9;
-  --muted: #fff;
+  --muted: #b5b5b5;
 
   /* Rarity carries on the OVR only, never on names, kits or general text.
      Five target tiers; the live economy still runs on four, so uncommon is
@@ -53,19 +53,21 @@
   --tier-diamond: #67e8f9;
 
   /* Finish. */
-  --radius-s: 8px;
-  --radius-m: 12px;
-  --radius-l: 16px;
-  --edge-width: 2px;
-  --edge-width-strong: 3px;
-  --lift: inset 0 1px 0 rgb(255 255 255 / .07), 0 1px 2px rgb(0 0 0 / .6);
+  --radius-s: 7px;
+  --radius-m: 9px;
+  --radius-l: 12px;
+  --edge-width: 1px;
+  --edge-width-strong: 1px;
+  --lift: none;
 
   --ink: #fff;
   --outline: #000;
   font-family: var(--face);
   font-size: var(--type-medium);
   font-weight: var(--weight-text);
-  line-height: 1.4;
+  line-height: 1.35;
+  font-optical-sizing: auto;
+  color-scheme: dark;
   text-transform: lowercase;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -84,3 +86,9 @@ body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
 input, textarea, code, kbd, .code-box { text-transform: none; }
 input::placeholder { color: #8b8f97; opacity: 1; text-transform: lowercase; }
 input::selection { color: #fff; background: var(--accent); }
+
+/* v101: fewer visual accents and compact, clearly separated text roles. */
+h1,h2,h3{line-height:1.14;letter-spacing:-.035em;}
+button{letter-spacing:-.012em;}
+small{line-height:1.3;}
+:where(button,a,input,select,summary):focus-visible{outline:2px solid #fff;outline-offset:2px;}

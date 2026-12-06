@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the V3.0 typography scale',()=>{
  const css=read('src/typography.css');
- assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[24,16,14,12]);
+ assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[24,16,13,12]);
  assert.deepEqual([...css.matchAll(/--type-(wordmark|numeral):\s*(\d+)px/g)].map(m=>Number(m[2])),[29,20]);
  assert.match(css,/text-transform:\s*lowercase/);
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
@@ -28,9 +28,9 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="100"'));
- assert(read('sw.js').includes("const VERSION = '100'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=100'));
+ assert(read('index.html').includes('content="101"'));
+ assert(read('sw.js').includes("const VERSION = '101'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=101'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -76,4 +76,14 @@ test('store and claim use concise labels, preserve all offers behind disclosures
  const nav=html.slice(html.indexOf('<nav class="dock"'));
  assert(nav.indexOf('data-tab="home"')<nav.indexOf('data-tab="shop"'));assert(nav.indexOf('data-tab="shop"')<nav.indexOf('data-tab="account"'));
  assert(css.includes('background:#080808'));assert(!js.includes('premium signings'));
+});
+
+test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
+ const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1px/);
+ assert.match(tokens,/--edge:\s*#242424/);assert.match(tokens,/--type-small:\s*13px/);
+ assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
+ assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
+ assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
+ for(const target of ['.player-hero','.league-full','.friend-lineup','.settings-card','.live-player','.objective-card','.team-sheet','.dock-pill'])assert(css.includes(target));
 });

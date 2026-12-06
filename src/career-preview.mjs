@@ -1,15 +1,15 @@
-import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=100';
-import {mountFriendGames} from './friend-ui.mjs?v=100';
-import {selectMatchNotice} from './match-notices.mjs?v=100';
+import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=101';
+import {mountFriendGames} from './friend-ui.mjs?v=101';
+import {selectMatchNotice} from './match-notices.mjs?v=101';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=100';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=101';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=100';
+import {mountMatchFocus} from './match-focus.mjs?v=101';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=100';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=101';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, playerKit, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -177,7 +177,7 @@ function openGuide(auto=false){
 function showNoClub(){
  const dialog=$('guide');if(dialog.open)return;
  $('guide-title').textContent='welcome to bitballerz.';
- $('guide-intro').textContent='create your club and badge first. it takes about a minute, then your career starts here. already have one? log in on the same screen.';
+ $('guide-intro').textContent='create a club or log in to play.';
  $('guide-steps').innerHTML='';
  $('guide-go').textContent='create your club or log in';
  $('guide-go').onclick=()=>{location.href='./?club=1';};
@@ -283,10 +283,10 @@ function renderProfile(){
  const index=state.matchPlayers?.findIndex(team=>team.some(player=>player.id===p.id));
  const kit=state.active.fixture.teams[index===1?1:0];
  const stats=state.performance?.players?.[p.id]||{};
- root.innerHTML=`<section class="player-hero ${colour(p)}">${portrait(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(p.name)}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
+ root.innerHTML=`<section class="player-hero ${colour(p)}">${playerKit(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(p.name)}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
   ${p.sourceLeague?`<p class="player-origin">${e(p.sourceLeague)} · ${e(p.sourceClub??'')}</p>`:''}
   <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
-  ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap this player</button>'}`;
+  ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap player</button>'}`;
  if(profileSlot!==null) $('replace-player').onclick=()=>{
   sheetPick={slot:profileSlot};manageMessage='';changePage('squad');
  };
@@ -295,7 +295,7 @@ function promotionCount(p){return p.requirements.filter(r=>r.value>=r.target).le
 function promotionProgress(p){return p.requirements.reduce((sum,r)=>sum+Math.min(1,Math.max(0,r.value/r.target)),0);}
 function promotionPanel(p){
  const count=promotionCount(p),total=p.requirements.length;
- return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>current division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next division</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> · 20 packs</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">Win: 3 pts · draw: 1 pt · automatic promotion</p></div>`;
+ return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> · 20 packs</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">3 pts win · 1 pt draw</p></div>`;
 }
 function leaguePointsPanel(m){
  if(!m)return '';
@@ -451,7 +451,7 @@ async function renderSettings(){
   const me=settingsAccount,owner=me?.isOwner;
   const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
   root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} · ${elo(state.manager?.points??state.elo)} elo</p></div></div>
-   <details class="settings-card settings-collapse" data-setting="club"${settingsOpen.has('club')?' open':''}><summary>club name & username</summary>
+   <details class="settings-card settings-collapse" data-setting="club"${settingsOpen.has('club')?' open':''}><summary>club</summary>
     <label for="settings-club">Club name</label>
     <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
     <label for="settings-username">Username</label>
@@ -663,9 +663,9 @@ function renderClubProfile(){
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
  const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` · <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
  ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('elo',number(p.elo))}${tile('win rate',rate+'%')}</div>
- <section class="club-record-panel"><h3>club record</h3><div class="club-profile-record">${tile('games played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
+ <section class="club-record-panel"><h3>record</h3><div class="club-profile-record">${tile('played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
  <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
- <div class="club-profile-goals">${tile('goals for',number(gf))}${tile('goals against',number(ga))}${tile('goal difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
+ <div class="club-profile-goals">${tile('scored',number(gf))}${tile('conceded',number(ga))}${tile('difference',(gf-ga>0?'+':'')+number(gf-ga))}</div>
  <div class="club-form"><strong>last 5</strong><div>${form.length?form.map(r=>`<span class="form-result ${resultCode(r)}" title="${e(r.opponent??'')} ${e(r.score?.join(' : ')??'')}">${resultCode(r)}</span>`).join(''):'<span>no matches yet</span>'}</div></div></section>`:'<p class="dim">career not started</p>'}
  ${actions}
  ${p.started?clubHistoryMarkup(p.history,false,played):''}
@@ -828,18 +828,19 @@ function renderSquad(disabled){
  const bench=state.inventory.filter(p=>!draftLineup.includes(p.id)).sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name));
  if(pickedRole)bench.sort((a,b)=>Number(fitsRole(b,pickedRole))-Number(fitsRole(a,pickedRole)));
  const benchTile=p=>`<button type="button" class="formation-player bench-player ${colour(p)}${pickedRole&&!canField(p,pickedRole)?' sheet-dim':''}" data-bench="${e(p.id)}" aria-pressed="${sheetPick?.bench===p.id}" aria-label="Substitute ${e(p.name)}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
- const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} · ${picked.ovr} ovr · ${sheetPick.bench?'tap a starter':'tap who to swap with'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
-  :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'tap a player, then tap who to swap with')}</p>`;
+ const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(picked.name)}</strong><span>${e(pickedRole||playerPosition(picked))} · ${picked.ovr} ovr · ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
+  :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||'tap two players to swap')}</p>`;
  // Keep the formation strip's scroll position while re-rendering the team sheet.
  const formationScroll=$('formation')?.scrollLeft??0;
  const legalFormations=new Set(Object.keys(FORMATIONS).filter(name=>bestLineup(state.inventory,FORMATIONS[name].map(([role])=>role))));
- root.innerHTML=`<div class="manage-top"><strong>${rating} ovr · ${e(draftFormation)}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
-  <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>auto best xi</button></div>
+ root.innerHTML=`<div class="manage-top"><strong>${rating} ovr</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
+  <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled}>best xi</button></div>
   ${unitRatings?`<div class="xi-unit-ratings" aria-label="Unit ratings">${[['atk','FWD'],['mid','MID'],['def','DEF'],['gk','GK']].map(([label,key])=>`<span>${label} <strong>${Math.round(unitRatings[key])}</strong></span>`).join('')}</div>`:''}
+  <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
   <div class="formation-pitch team-sheet" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
   <div class="bench-strip" aria-label="Substitutes">${bench.map(benchTile).join('')||'<p class="dim">open packs to add substitutes</p>'}</div>
-  <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>`;
+  `;
  const strip=$('formation');strip.scrollLeft=formationScroll;
  const selected=strip.querySelector('[aria-pressed="true"]');if(selected){const r=selected.getBoundingClientRect(),s=strip.getBoundingClientRect();if(r.right>s.right)strip.scrollLeft+=r.right-s.right;else if(r.left<s.left)strip.scrollLeft-=s.left-r.left;}
  root.querySelectorAll('[data-formation]').forEach(b=>b.onclick=()=>{
@@ -859,7 +860,7 @@ function renderSquad(disabled){
  squadSignature=squadKey();
 }
 function renderCollection(){
- root.innerHTML=`<button class="back" id="collection-back">Back to squad</button><h2>Player collection</h2><input id="collection-search" class="career-input" type="search" placeholder="Search players" aria-label="Search players" value="${e(collectionFilter.query)}"><div class="filter-row"><select class="select" id="collection-role" aria-label="Filter position">${['all',...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].map(r=>`<option value="${e(r)}"${r===collectionFilter.role?' selected':''}>${r==='all'?'All positions':e(r)}</option>`).join('')}</select><select class="select" id="collection-rarity" aria-label="Filter rarity">${['all','diamond','super','rare','uncommon','base'].map(r=>`<option value="${r}"${r===collectionFilter.rarity?' selected':''}>${r==='all'?'All rarities':r}</option>`).join('')}</select></div><p class="dim" id="collection-count"></p><div id="collection-list" class="list"></div>`;
+ root.innerHTML=`<button class="collection-return" id="collection-back">← squad</button><h2>Players</h2><input id="collection-search" class="career-input" type="search" placeholder="Search players" aria-label="Search players" value="${e(collectionFilter.query)}"><div class="filter-row"><select class="select" id="collection-role" aria-label="Filter position">${['all',...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].map(r=>`<option value="${e(r)}"${r===collectionFilter.role?' selected':''}>${r==='all'?'All positions':e(r)}</option>`).join('')}</select><select class="select" id="collection-rarity" aria-label="Filter rarity">${['all','diamond','super','rare','uncommon','base'].map(r=>`<option value="${r}"${r===collectionFilter.rarity?' selected':''}>${r==='all'?'All rarities':r}</option>`).join('')}</select></div><p class="dim" id="collection-count"></p><div id="collection-list" class="list"></div>`;
  $('collection-back').onclick=()=>changePage('squad');
  const filter=()=>{collectionFilter={query:$('collection-search').value,role:$('collection-role').value,rarity:$('collection-rarity').value};collectionLimit=30;updateCollection();};
  $('collection-search').oninput=filter;$('collection-role').onchange=filter;$('collection-rarity').onchange=filter;updateCollection();

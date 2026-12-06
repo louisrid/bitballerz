@@ -622,3 +622,37 @@ html[data-screen="access"] .game-header .wordmark { visibility: hidden; }
 .play-career { background: #20131d; color: #fff; border: 1px solid #a34a78; }
 @media (hover: hover) { .primary:hover { background: #ddd; } .secondary:hover, .small-btn:hover, .home-tile:hover { background: #1d1d1d; } }
 .primary:disabled { background: #181818; color: #aaa; border-color: #303030; }
+
+/* v101: consistent sign-in, creation, badge, club and friends screens. */
+:root{color-scheme:dark;--border:1px solid #242424;--radius:9px;}
+#game{--gap:16px;--title-height:82px;--button-height:50px;}
+.page-title{place-items:end start;text-align:left;padding-bottom:12px;}
+.content{padding-top:12px;gap:16px;}
+.footer{gap:8px;padding-top:14px;background:#000;}
+.field,.settings-fields{gap:8px;}
+.settings-fields{gap:18px;}
+.field label,.section-label{color:#b5b5b5;font-weight:var(--weight-bold);}
+input,.input-prefix{background:#080808;color:#fff;border:1px solid #292929;box-shadow:none;}
+input:focus,.input-prefix:focus-within{border-color:#aaa;}
+.input-prefix input{border:0;}
+.primary{background:#fff;color:#000;border:1px solid #fff;box-shadow:none;}
+.secondary,.small-btn,.home-tile,.player,.info-panel,.menu-pop,.badge-category,.category-options,.option{background:#080808;border:1px solid #242424;box-shadow:none;}
+.secondary:disabled,.small-btn:disabled,.primary:disabled{background:#111;border-color:#242424;color:#a2a2a2;opacity:1;}
+.home-content{gap:16px;}
+.home-hero{background:#000;border:0;box-shadow:none;gap:14px;}
+.home-controls{gap:8px;}
+.home-tile{min-height:62px;padding:12px 10px;}
+.tile-label{font-weight:var(--weight-bold);}
+.tile-description,.header-handle,.body-text,.subtle,.empty-state{color:#b5b5b5;}
+.info-panel{padding:12px 0;border-width:0 0 1px;border-radius:0;gap:12px;}
+.player-list{gap:4px;}
+.player{padding:9px;min-height:54px;}
+.account-details{padding:12px 0;}
+.play-career{background:#fff;border:1px solid #fff;color:#000;box-shadow:none;}
+.play-career img{filter:none;}
+.welcome{gap:20px;}
+.welcome-mark{width:80px;height:80px;box-shadow:none;}
+.welcome-tag{color:#b5b5b5;font-size:var(--type-small);}
+#game-dialog,.notice{background:#080808;border:1px solid #292929;box-shadow:none;}
+#game-dialog{max-width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;}
+@media(max-height:680px){#game{--title-height:58px;--gap:10px;}.content{padding-top:7px;gap:10px;}.footer{padding-top:8px;}.home-tile{min-height:52px;}.welcome{gap:14px;}}

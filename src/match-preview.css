@@ -123,3 +123,18 @@ small, .dim, .preview-sub { letter-spacing: 0; }
  #match-focus .score span:last-child { grid-column:2; }
  #match-focus .clock,#match-focus .ball-carrier,#match-focus .match-expand-label { grid-column:1; }
 }
+
+/* v101: standalone preview uses the same sparse black layout. */
+.phone{gap:14px;min-width:0;width:100%;max-width:var(--phone-width);scrollbar-width:thin;scrollbar-color:#333 #000;}
+.phone:not(.career-app .phone) #detail{min-width:0;}
+.metric{padding:7px 10px;gap:3px;box-shadow:none;}
+.fixture{background:#000;border:0;box-shadow:none;padding:0;}
+.score{gap:7px;padding:0 2px 8px;}
+.ball-carrier{min-height:2em;color:#d2d2d2;}
+.list{gap:4px;margin:10px 0 20px;}
+.item{background:#080808;border:1px solid #242424;padding:9px 10px;box-shadow:none;}
+.item strong{min-width:0;}
+.cards div,.match-stats div{background:#080808;border:1px solid #242424;box-shadow:none;}
+.dim,.preview-sub{color:#b5b5b5;font-weight:var(--weight-small);}
+.select{background:#080808;border:1px solid #292929;}
+.back{background:#000;border:1px solid #303030;box-shadow:none;}

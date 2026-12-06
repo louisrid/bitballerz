@@ -67,7 +67,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
  function lineupEditor(){
   if(!edit||!view?.roster)return '';
   const roster=view.roster,roles=FORMATIONS[edit.formation].map(r=>r[0]);
-  return `<div class="friend-lineup"><h3>your xi</h3><select id="friend-formation" aria-label="formation">${Object.keys(FORMATIONS).filter(f=>bestLineup(roster,FORMATIONS[f].map(r=>r[0]))).map(f=>`<option value="${e(f)}"${f===edit.formation?' selected':''}>${e(f)}</option>`).join('')}</select><button id="friend-best-xi" class="wide">auto best xi</button>${roles.map((role,i)=>`<label class="friend-lineup-row"><span>${role}</span><select data-friend-slot="${i}">${roster.filter(p=>p.position===role&&(!edit.ids.includes(p.id)||edit.ids[i]===p.id)).sort((a,b)=>b.ovr-a.ovr).map(p=>`<option value="${e(p.id)}"${p.id===edit.ids[i]?' selected':''}>${e(p.name)} · ${p.ovr}</option>`).join('')}</select></label>`).join('')}<button id="friend-save-xi" class="wide career-action">save xi</button></div>`;
+  return `<div class="friend-lineup"><h3>your xi</h3><select id="friend-formation" aria-label="formation">${Object.keys(FORMATIONS).filter(f=>bestLineup(roster,FORMATIONS[f].map(r=>r[0]))).map(f=>`<option value="${e(f)}"${f===edit.formation?' selected':''}>${e(f)}</option>`).join('')}</select><button id="friend-best-xi" class="wide">best xi</button>${roles.map((role,i)=>`<label class="friend-lineup-row"><span>${role}</span><select data-friend-slot="${i}">${roster.filter(p=>p.position===role&&(!edit.ids.includes(p.id)||edit.ids[i]===p.id)).sort((a,b)=>b.ovr-a.ovr).map(p=>`<option value="${e(p.id)}"${p.id===edit.ids[i]?' selected':''}>${e(p.name)} · ${p.ovr}</option>`).join('')}</select></label>`).join('')}<button id="friend-save-xi" class="wide career-action">save xi</button></div>`;
  }
  function render(){
   if(getPage()!=='friend-match')return;
@@ -104,7 +104,7 @@ export function mountFriendGames({root,getPage,getState,openPage,notify}){
   if(!relevant.length)return '';
   const finished=relevant.filter(r=>r.phase==='finished'&&r.score);
   const wins=finished.filter(r=>r.score[r.side]>r.score[1-r.side]).length,draws=finished.filter(r=>r.score[0]===r.score[1]).length;
-  return `<section class="friend-match-list"><h3>1v1${peer?' · recent record':''}</h3>${peer&&finished.length?`<p>${wins}w · ${draws}d · ${finished.length-wins-draws}l</p>`:''}${relevant.slice(0,6).map(r=>`<button class="friend-match-link" data-friend-room="${e(r.id)}"><span>${e(r.peer.club)}</span><strong>${r.score?r.score.join(' : '):r.phase==='pending'?(r.side?'accept':'pending'):active(r)?'join match':'full time'}</strong></button>`).join('')}</section>`;
+  return `<section class="friend-match-list"><h3>1v1${peer?' · recent':''}</h3>${peer&&finished.length?`<p>${wins}w · ${draws}d · ${finished.length-wins-draws}l</p>`:''}${relevant.slice(0,6).map(r=>`<button class="friend-match-link" data-friend-room="${e(r.id)}"><span>${e(r.peer.club)}</span><strong>${r.score?r.score.join(' : '):r.phase==='pending'?(r.side?'accept':'pending'):active(r)?'join match':'full time'}</strong></button>`).join('')}</section>`;
  }
  function bindList(node){node.querySelectorAll('[data-friend-room]').forEach(b=>b.onclick=()=>open(b.dataset.friendRoom));}
  async function poll(){
