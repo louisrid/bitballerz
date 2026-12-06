@@ -29,8 +29,8 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
  assert(read('index.html').includes('content="91"'));
- assert(read('sw.js').includes("const VERSION = '91'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=91'));
+ assert(read('sw.js').includes("const VERSION = '92'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=92'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});

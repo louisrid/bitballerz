@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=91';
-import {selectMatchNotice} from './match-notices.mjs?v=91';
+import {mountFriendGames} from './friend-ui.mjs?v=92';
+import {selectMatchNotice} from './match-notices.mjs?v=92';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=91';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=92';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=91';
+import {mountMatchFocus} from './match-focus.mjs?v=92';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=91';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=92';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
