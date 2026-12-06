@@ -2512,15 +2512,18 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #match-fullscreen[hidden]{display:none!important;}
 @media(any-pointer:coarse),(max-width:600px){.career-app #match-fullscreen{display:none!important;}}
 
-/* Away summary: an electric-blue halo outside the black card, fading into black. */
+/* Away summary: a compact blue-only halo attached to the open card. */
 .career-app #away-summary{
- background:#000;
- box-shadow:0 0 22px 3px rgb(0 181 255 / .95),0 0 62px 16px rgb(0 103 255 / .72),0 0 118px 32px rgb(0 70 255 / .35);
+ width:min(calc(var(--phone-width) - 44px),calc(100% - 44px));
+ max-height:calc(100dvh - 48px);
+ background:#000;border-color:#1752b0;box-shadow:none;
+}
+.career-app #away-summary[open]:not(.closing){
+ box-shadow:0 0 6px 1px rgb(0 103 255 / .72),0 0 15px 2px rgb(0 83 255 / .38);
 }
 .career-app #away-summary::backdrop,
-.career-app #away-summary.launch-away::backdrop{
- background:#000 radial-gradient(ellipse min(88vw, 315px) min(65dvh, 390px) at 50% 50%,#0075ff 0%,#0045bd 38%,#00163f 70%,#000 100%) no-repeat;
-}
+.career-app #away-summary.launch-away::backdrop{background:#000;backdrop-filter:none;}
+.career-app #away-summary.closing{box-shadow:none;}
 
 /* Confirmed gem credits: particles fly outside the scrolling game canvas. */
 .career-app .gem-flight-particle{
@@ -2539,3 +2542,32 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .gem-flight-wallet strong{font-size:var(--text-subheader);color:#000;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
 @media(prefers-reduced-motion:reduce){.career-app .gem-flight-particle,.career-app .gem-flight-wallet{display:none;}}
+
+/* V136: one sliding dock indicator, centred navigation and restrained blue halos. */
+.career-app .dock-inner{
+ position:relative;
+ --dock-gap:var(--card-gap);
+ --dock-left:max(var(--page-gutter),env(safe-area-inset-left));
+ --dock-right:max(var(--page-gutter),env(safe-area-inset-right));
+ --dock-top:10px;
+ --dock-bottom:14px;
+ padding:var(--dock-top) var(--dock-right) var(--dock-bottom) var(--dock-left);
+ gap:var(--dock-gap);
+ align-items:center;
+}
+.career-app .dock-inner::before{
+ content:"";position:absolute;pointer-events:none;z-index:2;box-sizing:border-box;
+ left:var(--dock-left);top:var(--dock-top);bottom:var(--dock-bottom);
+ width:calc((100% - var(--dock-left) - var(--dock-right) - var(--dock-gap) - var(--dock-gap)) / 3);
+ border:var(--edge-width) solid var(--accent);border-radius:var(--radius-l);
+ transform:translateX(0);transition:transform 280ms cubic-bezier(.25,.8,.25,1);
+}
+.career-app .dock-inner:has(.dock-tab[data-tab="shop"][aria-current="true"])::before{transform:translateX(calc(100% + var(--dock-gap)));}
+.career-app .dock-inner:has(.dock-tab[data-tab="account"][aria-current="true"])::before{transform:translateX(calc(200% + var(--dock-gap) + var(--dock-gap)));}
+.career-app .dock-tab,.career-app .dock-pill{min-width:0;}
+.career-app .dock-pill{justify-content:center;align-items:center;padding:6px 4px;}
+.career-app .dock-tab[aria-current="true"] .dock-pill{border-color:transparent;box-shadow:none;}
+.career-app #home .primary-actions .action{
+ box-shadow:0 0 4px rgb(0 103 255 / .40),0 0 7px rgb(0 83 255 / .16);
+}
+@media(prefers-reduced-motion:reduce){.career-app .dock-inner::before{transition:none;}}

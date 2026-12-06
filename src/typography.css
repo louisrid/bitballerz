@@ -75,8 +75,8 @@
   --radius-s: 10px;
   --radius-m: 13px;
   --radius-l: 16px;
-  --edge-width: 2px;
-  --edge-width-strong: 2px;
+  --edge-width: 2.5px;
+  --edge-width-strong: 2.5px;
   --lift: none;
 
   --ink: #fff;

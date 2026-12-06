@@ -33,6 +33,9 @@ let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matc
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 
 const AWAY_MIN_MS=15*60*1000;
+// TEMPORARY visual test: set to 0 to restore normal away-summary detection.
+const AWAY_PREVIEW_MS=10000;
+let awayPreviewShown=false,awayPreviewBaseline=null;
 let checkedAwaySession=0,awayTimer=0,awayCloseTimer=0;
 const awayKey=id=>'bb.away.v1.'+id;
 function awayCheckpoint(s){return {at:s.serverNow,played:s.stats.played,won:s.stats.won,drawn:s.stats.drawn,lost:s.stats.lost,goals:s.stats.goalsFor,gold:s.matchGoldEarned??0,division:s.division};}
@@ -41,6 +44,26 @@ function closeAwaySummary(immediate=false){
  if(!dialog.open)return;
  if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){dialog.close();dialog.classList.remove('closing');return;}
  dialog.classList.add('closing');awayCloseTimer=setTimeout(()=>{dialog.close();dialog.classList.remove('closing');},80);
+}
+function showAwaySummary(checkpoint,before){
+ const delta=name=>Math.max(0,Number(checkpoint[name])-Number(before[name]||0));
+ for(const name of ['played','won','drawn','lost','goals','gold'])$('away-'+name).textContent=number(delta(name));
+ $('away-division').textContent=before.division!==checkpoint.division?checkpoint.division:'';
+ const dialog=$('away-summary');dialog.classList.remove('closing');
+ if(!dialog.open){
+  if(document.documentElement.dataset.launch!=='ready')dialog.classList.add('launch-away');
+  dialog.showModal();awayTimer=setTimeout(()=>closeAwaySummary(),9000);
+ }
+}
+function tryAwayPreview(){
+ if(!AWAY_PREVIEW_MS||awayPreviewShown)return;
+ // Never cover another active dialog, or display an unsettled report.
+ if(!state||document.hidden||state.pendingMatches||pendingCommand||document.querySelector('dialog[open]')||document.documentElement.dataset.launch!=='ready'){
+  setTimeout(tryAwayPreview,400);return;
+ }
+ awayPreviewShown=true;
+ const checkpoint=awayCheckpoint(state);
+ showAwaySummary(checkpoint,awayPreviewBaseline||checkpoint);
 }
 function updateAwaySummary(next){
  const visit=window.bbAwayActivity;
@@ -51,12 +74,9 @@ function updateAwaySummary(next){
  if(checkedAwaySession!==visit.id){
   checkedAwaySession=visit.id;
   let before=null;try{before=JSON.parse(localStorage.getItem(key)||'null');}catch{}
-  if(before&&visit.inactiveFor(before.at)>=AWAY_MIN_MS&&checkpoint.played>before.played&&!$('guide').open&&!pendingCommand&&!$('pack-moment').open){
-   const delta=name=>Math.max(0,Number(checkpoint[name])-Number(before[name]||0));
-   for(const name of ['played','won','drawn','lost','goals','gold'])$('away-'+name).textContent=number(delta(name));
-   $('away-division').textContent=before.division!==checkpoint.division?checkpoint.division:'';
-   const dialog=$('away-summary');dialog.classList.remove('closing');
-   if(!dialog.open){if(document.documentElement.dataset.launch!=='ready')dialog.classList.add('launch-away');dialog.showModal();awayTimer=setTimeout(()=>closeAwaySummary(),9000);}
+  if(AWAY_PREVIEW_MS&&!awayPreviewBaseline)awayPreviewBaseline=before||checkpoint;
+  if(!AWAY_PREVIEW_MS&&before&&visit.inactiveFor(before.at)>=AWAY_MIN_MS&&checkpoint.played>before.played&&!$('guide').open&&!pendingCommand&&!$('pack-moment').open){
+   showAwaySummary(checkpoint,before);
   }
  }
  try{localStorage.setItem(key,JSON.stringify(checkpoint));}catch{}
@@ -219,20 +239,24 @@ function openProfile(id, slot=null){
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
 const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','friends-search':'home',collection:'account','club-profile':'home','friend-match':'home'};
+const pageScrollPositions=new Map();
 function changePage(next){
- if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,true);return;}
+ if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,false);return;}
  if(next==='tactics')next='squad';
  if(next==='elo')next='stats';
  if(next==='settings')next='account';
  if(next==='packs')next='rewards';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
- const previous=page;
- if(page!==next){rememberShopDisclosures();if(previous==='club-profile'){clubProfileRequest++;clubProfileLoading=false;}document.querySelector('.phone').scrollTop=0;window.scrollTo(0,0);}
+ const previous=page,scroller=document.querySelector('.phone'),oldY=scroller.scrollTop;
+ if(previous!==next){
+  pageScrollPositions.set(previous,oldY);
+  rememberShopDisclosures();if(previous==='club-profile'){clubProfileRequest++;clubProfileLoading=false;}
+ }
  page=next;
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
  document.body.dataset.page=next;
- const tab=DOCK_TABS[next]||'';
+ const tab=DOCK_TABS[next]||(['squad','match'].includes(next)?'home':DOCK_TABS[previous])||document.querySelector('.dock-tab[aria-current="true"]')?.dataset.tab||'home';
  document.querySelectorAll('.dock-tab').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
  if(state)renderGuide();
  if(next==='squad'&&state&&!['player-card','collection','squad'].includes(previous)){
@@ -246,6 +270,12 @@ function changePage(next){
  else if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next==='account'&&previous!==next&&state)renderSettings();
  else if(next!=='home')renderPage();
+ if(previous!==next){
+  // Restore each screen's last Y; a first visit inherits the previous offset.
+  // Shorter screens clamp naturally instead of creating empty scroll space.
+  const y=pageScrollPositions.get(next)??oldY;
+  scroller.scrollTop=Math.min(y,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
+ }
  if(previous!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const panel=next==='home'?$('home'):$('detail');
   panel.animate([{opacity:.78},{opacity:1}],{duration:160,easing:'ease-out'});
@@ -1031,4 +1061,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updat
 window.addEventListener('focus',checkVersion);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden){sync();if(!frameId)tick();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
+if(AWAY_PREVIEW_MS)setTimeout(tryAwayPreview,Math.max(0,AWAY_PREVIEW_MS-performance.now()));
 renderTactics();sync().then(()=>{const target=new URLSearchParams(location.search).get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');});tick();
