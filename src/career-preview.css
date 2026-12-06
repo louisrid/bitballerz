@@ -1470,3 +1470,14 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
  .career-dashboard[data-page="squad"] .xi-unit-ratings{margin:0;}
  .career-dashboard[data-page="squad"] .bench-strip{margin-top:0;}
 }
+
+/* Shop: use the existing free-pack mint for all available purchase and claim actions. */
+.career-app .shop-navigation button[aria-pressed="true"],
+.career-app #shop-packs button[data-pack]:not(:disabled):not([data-armed]),
+.career-app #shop-store button[data-buy]:not(:disabled):not([data-armed]),
+.career-app #reward-inbox button.reward-claim:not(:disabled),
+.career-app .free-pack button.reward-claim:not(:disabled) {
+  background: #a6e7b9;
+  border-color: #a6e7b9;
+  color: #07140b;
+}
