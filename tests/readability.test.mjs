@@ -17,7 +17,7 @@ test('all game screens share the approved semantic typography scale',()=>{
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
  for(const prefix of ['career','match']){
   assert(read(prefix+'-preview.html').includes('id="ball-carrier"'));
-  const js=read('src/'+prefix+'-preview.mjs');assert(js.includes('pitch.showLabels=false'));assert(js.includes("carrier.name+' • '+carrier.role"));
+  const js=read('src/'+prefix+'-preview.mjs');assert(js.includes('pitch.showLabels=false'));assert(js.includes("displayPlayerName(carrier.name)+' • '+carrier.role"));
  }
  assert(read('src/vendor/match-sim/dist/pitch.js').includes('this.showLabels = true'));
 });
