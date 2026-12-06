@@ -680,3 +680,13 @@ html #header-back{background:transparent;border:0;box-shadow:none;}
 .field label,.body-text{font-size:var(--text-body);}
 .tile-description,.header-handle,.subtle,.welcome-tag{font-size:var(--text-subtitle);}
 @media(max-height:680px){.page-title{font-size:var(--text-header);}}
+
+/* Common action heights and consistent page spacing. */
+#game{--gap:var(--space-4);--button-height:var(--control-primary);}
+.primary{min-height:var(--control-primary);font-size:var(--text-body);}
+.secondary{min-height:var(--control-standard);font-size:var(--text-body);}
+.small-btn{min-height:var(--control-compact);font-size:var(--text-small);}
+.action-row{gap:var(--space-2);}
+.content{gap:var(--space-4);}
+.footer{gap:var(--space-2);padding-top:var(--space-3);}
+@media(max-height:680px){#game{--gap:var(--space-3);}.content{gap:var(--space-3);}}

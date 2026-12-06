@@ -2,16 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-test('all game screens share the V3.0 typography scale',()=>{
+test('all game screens share the approved semantic typography scale',()=>{
  const css=read('src/typography.css');
- assert.deepEqual([...css.matchAll(/--type-(large|medium|small|tiny):\s*(\d+)px/g)].map(m=>Number(m[2])),[24,16,13,12]);
- assert.deepEqual([...css.matchAll(/--type-(wordmark|numeral):\s*(\d+)px/g)].map(m=>Number(m[2])),[29,20]);
- assert.match(css,/--type-title:\s*26px/);
+ const roles={display:32,title:30,header:24,subheader:20,body:16,subtitle:14,small:13,tiny:12};
+ for(const [role,size] of Object.entries(roles))assert(css.includes('--text-'+role+': '+size+'px;'));
  assert.match(css,/text-transform:\s*lowercase/);
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
-  const sizes=[...read(path).matchAll(/font-size:\s*([^;]+);/g)].map(m=>m[1]);
+  const sizes=[...read(path).matchAll(/font-size:\s*([^;}]+)/g)].map(m=>m[1].trim());
   assert(sizes.length>0);
-  for(const size of sizes)assert.match(size,/^var\(--type-(large|medium|small|tiny|wordmark|numeral|title)\)$/);
+  for(const size of sizes)assert(Object.keys(roles).some(role=>size==='var(--text-'+role+')'),path+': '+size);
  }
 });
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
@@ -29,9 +28,10 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="103"'));
- assert(read('sw.js').includes("const VERSION = '103'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=103'));
+ const version=read('sw.js').match(/const VERSION = '(\d+)'/)?.[1];
+ assert(version);
+ assert(read('index.html').includes('name="bitballerz-version" content="'+version+'"'));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v='+version));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -61,13 +61,13 @@ test('club history shows all-time leaders with responsive records rather than XI
 
 test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes("'Supply'"));assert(js.includes('supply-countdown'));});
 
-test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-page="league"'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
+test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-league-open'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
 
 test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(read('src/player-design.mjs').includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
 
 test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('match gold'));assert(js.includes('claim gold on home'));});
 
-test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(html.includes('class="section-head league-summary"'));assert(js.includes("$('league-standing').textContent"));assert(!html.includes('id="league-table"'));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});
+test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(html.includes('class="section-head league-summary"'));assert(js.includes("$('league-standing').textContent"));assert(html.includes('id="league-table"'));assert(html.includes('id="league-panel"'));assert(js.includes('setLeagueOpen'));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});
 
 test('store and claim use concise labels, preserve all offers behind disclosures, and keep a single objective section',()=>{
  const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
@@ -82,7 +82,7 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1px/);
- assert.match(tokens,/--edge:\s*#242424/);assert.match(tokens,/--type-small:\s*13px/);
+ assert.match(tokens,/--edge:\s*#242424/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));

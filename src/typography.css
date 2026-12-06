@@ -110,3 +110,18 @@ small{line-height:1.3;}
 .text-subtitle{font-size:var(--text-subtitle);}
 .text-small{font-size:var(--text-small);}
 .text-tiny{font-size:var(--text-tiny);}
+
+/* Shared spacing and control sizes. */
+:root{
+ --space-1:4px;
+ --space-2:8px;
+ --space-3:12px;
+ --space-4:16px;
+ --space-5:20px;
+ --space-6:24px;
+ --space-8:32px;
+ --control-compact:40px;
+ --control-standard:48px;
+ --control-primary:52px;
+ --control-nav:64px;
+}
