@@ -2251,7 +2251,7 @@ body.career-app{--dock:var(--control-nav);}
  .career-app .formation-pitch .formation-player[aria-pressed="true"] :is(.player-name,.tile-role){color:#fff!important;}
 .career-app .formation-pitch .formation-player[aria-pressed="true"] .player-kit-tile{filter:brightness(1.3);}
 .career-app .formation-pitch .formation-player.out-of-position .tile-role{color:#ef4444!important;}
-.career-app .formation-pitch .formation-player:focus-visible .player-name{text-decoration:underline;}
+.career-app .formation-pitch .formation-player:focus-visible .player-name{text-decoration:none;}
 .career-dashboard[data-page="squad"] .sheet-hint{
  display:flex;align-items:center;justify-content:center;text-align:center;
  min-height:var(--row-min-height);padding-block:var(--divider-clearance);
@@ -2662,9 +2662,9 @@ body.career-app{--dock:var(--control-nav);}
 .career-app :is(.settings-collapse,.shop-disclosure)>summary{border:0;box-shadow:none;}
 
 /* Keep keyboard focus visible without adding a second concentric white box. */
-.career-app :is(button,a,input,select,summary):focus-visible{outline-offset:calc(0px - var(--edge-width));text-decoration:underline;text-underline-offset:3px;}
+.career-app :is(button,a,input,select,summary):focus-visible{outline-offset:calc(0px - var(--edge-width));text-decoration:none;}
 .career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}
-.career-app .bench-strip .formation-player.sheet-dim:focus-visible .player-name{text-decoration:underline;}
+.career-app .bench-strip .formation-player.sheet-dim:focus-visible .player-name{text-decoration:none;}
 .career-app .app-header>#career-refresh:focus-visible{outline-offset:0;}
 
 /* V141: compact, calm stat surfaces; keep black page chrome and 2px white frames. */
@@ -2706,8 +2706,7 @@ body.career-app{--dock:var(--control-nav);}
  background:#000;color:#fff;box-shadow:none;
 }
 .career-app #away-summary #away-continue:focus-visible{
- outline:0;background:var(--stat-surface);text-decoration:underline;
- text-underline-offset:3px;
+ outline:0;background:var(--stat-surface);text-decoration:none;
 }
 /* Other dialogs share the smaller heading scale and moderate internal spacing.
    A focused framed control shows a fill/underline, not a second outline. */
@@ -2717,7 +2716,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #pack-moment .pack-moment-inner{gap:14px;}
 .career-app #pack-moment h2{font-size:var(--text-subheader);}
 .career-app dialog :is(.career-action,.reward-claim,.wide):focus-visible{
- outline:0;text-decoration:underline;text-underline-offset:3px;box-shadow:none;
+ outline:0;text-decoration:none;box-shadow:none;
 }
 @media(max-height:600px){
  .career-app #away-summary .away-panel{padding-top:26px;gap:12px;}
@@ -2740,7 +2739,7 @@ body.career-app{--dock:var(--control-nav);}
  border-radius:0;background:#000;box-shadow:none;text-align:left;
 }
 .career-app #home>#home-links>button#league-card[aria-expanded="true"]{border-bottom-color:var(--section-rule);}
-.career-app #home>#home-links>button:is(#league-card,#friends-header):focus-visible{outline:0;text-decoration:underline;}
+.career-app #home>#home-links>button:is(#league-card,#friends-header):focus-visible{outline:0;text-decoration:none;}
 .career-app #home>#home-links>button:is(#league-card,#friends-header)>.section-title{
  display:block;grid-column:1;margin:0;padding:0;align-self:center;
  font-family:var(--face-display);font-size:var(--text-subheader);
@@ -2782,7 +2781,7 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.store-pack-copy,.objective-copy,.objective-meta) :is(strong,small,span,.gold-amount):not(button *),
 .career-app[data-page="shop"] #content #shop-store .player-entry :is(.player-name,.player-origin,.market-origin,.player-position,.tile-role,.player-rating){color:#fff;text-shadow:none;}
 .career-app[data-page="shop"] #content #shop-store .player-entry:is(:hover,:active,:focus-visible){background:transparent;border:0;box-shadow:none;transform:none;}
-.career-app[data-page="shop"] #content #shop-store .player-entry:focus-visible .player-name{text-decoration:underline;text-underline-offset:3px;}
+.career-app[data-page="shop"] #content #shop-store .player-entry:focus-visible .player-name{text-decoration:none;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-copy,.objective-copy) .gold-amount :is(.gem-face,.gem-sparkle){fill:var(--gem);stroke:none;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art{background:#171717;color:#fff;border:0;box-shadow:none;border-radius:var(--radius-s);}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack) .reward-art svg{color:#fff;stroke:#fff;}
@@ -2809,7 +2808,7 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim :is(.gold-amount,span){color:inherit;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]) .gold-amount :is(.gem-face,.gem-sparkle){fill:currentColor;stroke:none;}
 .career-app:is([data-page="shop"],[data-page="rewards"]) #content :is(.reward-tile,.store-pack,#shop-store .player-line) button:is(.reward-claim,[data-pack],[data-buy]):focus-visible,
-.career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim:focus-visible{text-decoration:underline;text-underline-offset:3px;}
+.career-app[data-page="rewards"] #content #reward-inbox .objective-meta button.reward-claim:focus-visible{text-decoration:none;}
 .career-app[data-page="shop"] #content #refresh-store{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}
 .career-app[data-page="shop"] #content #refresh-store .gold-amount{color:#fff;}
 .career-app[data-page="shop"] #content #refresh-store .gold-amount :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}
@@ -2847,7 +2846,7 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .tile-role{color:#fff;font-size:var(--text-tiny);}
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .player-rating{color:#fff;}
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"] .player-kit-tile{filter:drop-shadow(0 0 4px #fff);}
-.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"] .player-name{text-decoration:underline;text-underline-offset:3px;}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player[aria-pressed="true"] .player-name{text-decoration:none;}
 .career-app[data-page="squad"] #content .club-roster-heading{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0;}
 .career-app[data-page="squad"] #content .club-roster-heading small{font-size:var(--text-small);color:#fff;}
 .career-app[data-page="squad"] #content .bench-strip.club-roster{display:grid;grid-template-columns:minmax(0,1fr);gap:0;overflow:visible;scroll-snap-type:none;margin:0;padding:0;border-top:var(--separator-width) solid var(--section-rule);}
@@ -2937,3 +2936,63 @@ html[data-career-standalone="true"] body.career-app.career-keyboard-open{--caree
  .career-app :is(#league-table,#league-modal-table) .table-crest{display:none;}
  .career-app :is(#league-table,#league-modal-table) .table-row{gap:2px;padding-inline:2px;}
 }
+
+/* V158: a real manager-level badge, not the ordinal of a division. */
+.career-app #progress-strip{grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;}
+.career-app #tier-badge{
+ box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:58px;min-width:58px;height:46px;min-height:46px;gap:2px;padding:3px;
+ background:#383838;color:#fff;border:0;box-shadow:none;border-radius:var(--radius-s);
+ font-variant-numeric:tabular-nums;
+}
+.career-app #tier-badge small{display:block;font-size:var(--text-tiny);line-height:1;color:#fff;}
+.career-app #tier-badge strong{display:block;font-size:var(--text-subheader);line-height:1.1;color:#fff;letter-spacing:0;}
+.career-app #tier-badge[data-division-tier="0"]{background:#383838;}
+.career-app #tier-badge[data-division-tier="1"]{background:#55418c;}
+.career-app #tier-badge[data-division-tier="2"]{background:#234a8b;}
+.career-app #tier-badge[data-division-tier="3"]{background:#12616e;}
+.career-app #tier-badge[data-division-tier="4"]{background:#8a4817;}
+.career-app #tier-badge[data-division-tier="5"]{background:#7b337f;}
+.career-app #tier-badge[data-division-tier="6"]{background:var(--gem-button);}
+.career-app #tier-badge:focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:2px;}
+.career-app #progress-strip .strip-bar{min-width:0;}
+/* Compact tactical overlay: 40% of the old pill's painted area, with a larger invisible touch target. */
+.career-app #tactic-control{min-height:0;top:6px;align-items:center;}
+.career-app #tactic-pill{
+ width:84px;min-width:84px;max-width:84px;height:26px;min-height:26px;
+ padding:0 4px;gap:3px;box-sizing:border-box;overflow:visible;
+ border:1px solid var(--divider);border-radius:var(--radius-s);font-size:var(--text-tiny);line-height:1.2;
+}
+.career-app #tactic-pill::after{width:10px;height:10px;flex:0 0 10px;margin:0;}
+.career-app #tactic-pill::before{display:block;content:"";position:absolute;inset:-9px -4px;}
+.career-app #tactic-menu{box-sizing:border-box;display:flex;gap:2px;padding:2px;border:1px solid var(--divider);border-radius:var(--radius-s);}
+.career-app #tactic-menu[hidden]{display:none;}
+.career-app #tactic-menu button{
+ box-sizing:border-box;min-height:30px;height:30px;min-width:0;padding:0 6px;
+ font-size:var(--text-tiny);line-height:1.2;border:0;border-radius:var(--radius-s);
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;
+}
+.career-app #tactic-menu button[aria-pressed="true"]{background:#fff;color:#000;border:0;}
+.career-app #tactic-menu button[aria-pressed="false"]{background:#000;color:#fff;border:0;}
+/* Dock: one compact row, identical icon and text geometry for every tab. */
+.career-app .dock{grid-row:2;align-self:end;inset:auto;position:relative;padding:0 0 var(--career-bottom-inset);margin:0 auto;}
+.career-app .dock-inner{--dock-top:4px;--dock-bottom:4px;align-items:center;grid-template-columns:repeat(3,minmax(0,1fr));}
+.career-app .dock .dock-tab,.career-app .dock .dock-tab .dock-pill{
+ height:58px;min-height:58px;max-height:58px;width:100%;min-width:0;box-sizing:border-box;
+ border:0;padding:0;margin:0;
+}
+.career-app .dock .dock-tab .dock-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#fff;}
+.career-app .dock .dock-pill>svg{width:23px;height:23px;flex:0 0 23px;margin:0;}
+.career-app .dock .dock-pill>span{font-size:var(--text-tiny);line-height:1.2;letter-spacing:0;margin:0;text-align:center;}
+.career-app .dock .dock-tab.reward-ready::after{top:5px;right:calc(50% - 18px);}
+html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0px;}
+/* No decorative underlining. Keyboard focus is a neutral ring or shirt highlight. */
+.career-app :is(button,a,input,select,summary):focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:2px;text-decoration:none;}
+.career-app #home>#home-links>button:is(#league-card,#friends-header):focus-visible,
+.career-app dialog :is(.career-action,.reward-claim,.wide):focus-visible,
+.career-app #away-summary #away-continue:focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:-2px;}
+.career-app .formation-player:focus-visible .player-kit-tile{filter:drop-shadow(0 0 4px #fff) brightness(1.2);}
+.career-app #shop-store .player-entry:focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:-2px;}
+/* Reserve the continue button's space but reveal it only once the players are ready. */
+.career-app #pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}
+.career-app #claim-pack-list{display:grid;gap:var(--card-gap);}

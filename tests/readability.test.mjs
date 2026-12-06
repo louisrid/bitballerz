@@ -70,10 +70,10 @@ test('league points have plain wording on home, league and rewards',()=>{const j
 
 test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(html.includes('class="section-head league-summary"'));assert(js.includes("$('league-standing').textContent"));assert(html.includes('id="league-table"'));assert(html.includes('id="league-panel"'));assert(js.includes('setLeagueOpen'));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});
 
-test('store and claim use concise labels, preserve all offers behind disclosures, and keep a single objective section',()=>{
+test('store and claim separate purchased offers from earned packs and quests',()=>{
  const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
  assert(js.includes('>Claim</button>'));assert(js.includes('id="active-objectives"'));assert(js.includes('id="market-section"'));
- assert(!js.includes('data-shop-disclosure="rewards"'));assert(js.includes('data-shop-disclosure="packs"'));
+ assert(!js.includes('data-shop-disclosure="rewards"'));assert(!js.includes('data-shop-disclosure="packs"'));
  assert(js.includes("shopClaimGroups(state)"));assert(js.includes("shopFreePacks(state)"));
  const nav=html.slice(html.indexOf('<nav class="dock"'));
  assert(nav.indexOf('data-tab="home"')<nav.indexOf('data-tab="shop"'));assert(nav.indexOf('data-tab="shop"')<nav.indexOf('data-tab="account"'));
@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=157'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=158'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -394,7 +394,7 @@ test('v156 dark shop cards preserve stable surfaces and in-place command locking
  assert(css.includes('background:var(--gem-button);color:#fff;border:0;outline:0;box-shadow:none;'));
  assert(css.includes('height:44px;min-height:44px;max-height:44px;'));
  assert(css.includes('[data-unavailable]'));
- assert(js.includes('JSON.stringify([groups,guideStep()?.id??null])'));
+ assert(js.includes('JSON.stringify([groups,stacks,guideStep()?.id??null])'));
  assert(js.includes("if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}"));
  assert(js.includes('function replaceShopMarkup(markup)'));
  assert(js.includes('button.focus({preventScroll:true})'));
@@ -414,11 +414,11 @@ test('v146 confirmed reward transition and full club roster',()=>{
  assert(css.includes('width:34px;max-width:34px;'));
 });
 
-test('v147 claim is only current quest cards; welcome player packs open in store',()=>{
+test('claim has current quests plus earned player packs; store contains paid offers only',()=>{
  const js=read('src/career-preview.mjs');
  const claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){'));
  assert(claim.includes('id="active-objectives"'));
- assert(!/groups\.ready|groups\.more|claim-daily|claim-supply|rewardTile\(/.test(claim));
+ assert(!/groups\.ready|groups\.more|claim-daily|claim-supply/.test(claim));assert(claim.includes('shopClaimPackRows(state)'));
  assert(js.includes('shopFreePacks(state)'));
 });
 
@@ -444,3 +444,8 @@ test('store packs and claim objectives have black outlined cards, while player r
 
 test('standalone career uses one viewport height and one safe-area reservation',()=>{const html=read('career-preview.html'),css=read('src/career-preview.css');assert(html.includes("navigator.standalone === true"));assert(html.includes('standalone && !keyboard ? Math.max(layout, visible) : visible'));assert(!css.includes('body.career-app:not(.career-keyboard-open){height:100dvh'));assert(css.includes('--dock-bottom:0px'));assert(css.includes('row-gap:0'));assert(css.includes('padding:0 0 var(--career-bottom-inset);margin-block:0'));});
 test('league overview has a scrollable full standings table and an always-accessible close header',()=>{const js=read('src/league-overview.mjs'),css=read('src/career-preview.css');assert(js.includes('id="league-modal-table"'));assert(js.includes("['#','club','p','w','d','l','gd','pts']"));assert(css.includes('#league-overview #league-overview-body{display:grid;gap:16px;padding:12px;min-height:0;overflow:auto'));assert(css.includes('.league-overview-inner>header{flex:none;'));});
+
+test('the single league badge displays actual manager level rather than division ordinal',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(html.includes('id="manager-level-number"'));assert(!html.includes('id="elo"'));assert(!js.includes("$('elo')"));assert(js.includes("$('manager-level-number').textContent=number(level)"));assert(css.includes('#tier-badge[data-division-tier="6"]{background:var(--gem-button);}'));});
+test('compact tactic control and symmetric bottom navigation preserve touch and centering',()=>{const css=read('src/career-preview.css');assert(css.includes('width:84px;min-width:84px;max-width:84px;height:26px;min-height:26px;'));assert(css.includes('height:58px;min-height:58px;max-height:58px'));assert(css.includes('.dock .dock-pill>svg{width:23px;height:23px;'));assert(css.includes('.dock .dock-pill>span{font-size:var(--text-tiny);'));assert(css.includes('position:relative;padding:0 0 var(--career-bottom-inset);margin:0 auto;'));});
+test('pack reveal cannot be skipped and text underlines are removed gamewide',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');assert(!js.includes('skip reveal'));assert(js.includes("$('pack-moment-ok').disabled=packRevealing;"));assert(css.includes('#pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}'));assert(!/text-decoration:\s*underline/.test(css));assert(tokens.includes('body,body *{text-decoration:none!important;}'));});
+test('earned packs and welcome packs appear only on Claim with no More packs disclosure',()=>{const js=read('src/career-preview.mjs'),claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){')),store=js.slice(js.indexOf('function renderShop(){'),js.indexOf('\nconst link='));assert(claim.includes('id="claim-pack-list"'));assert(claim.includes('data-free-pack'));assert(!store.includes('data-free-pack'));assert(!store.includes('More packs'));assert(store.includes('offers.map(o=>'));assert(js.includes("id:'packs',page:'rewards'"));});

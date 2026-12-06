@@ -60,7 +60,7 @@ def assert_home_fits(page):
     dock_gap = page.evaluate("""() => {const dock=document.querySelector('.dock'), tab=dock.querySelector('.dock-tab');return {gap:dock.getBoundingClientRect().bottom-tab.getBoundingClientRect().bottom,inset:parseFloat(getComputedStyle(dock).paddingBottom)};}""")
     assert dock_gap['gap'] <= dock_gap['inset'] + 5, dock_gap
     frame = phone.bounding_box()
-    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
+    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#tier-badge',
                      '#league-card', '#friends-card', '.dock-tab'):
         for control in page.locator(selector).all():
             if not control.is_visible():
@@ -119,12 +119,13 @@ def career_flow(page, url, suffix):
     expect(page.locator('.team-sheet .empty-slot')).to_have_count(11)
     expect(page.locator('.club-roster .empty-bench')).to_have_count(7)
     page.locator('#get-players').click()
-    expect(page.locator('#open-free-pack')).to_have_count(1)
+    expect(page.locator('[data-shop-tab=rewards]')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#claim-pack-list #open-free-pack')).to_have_count(1)
     for i in range(10, 0, -1):
         page.locator('#open-free-pack').click()
         expect(page.locator('#pack-moment')).to_be_visible()
-        if page.locator('#pack-moment-ok').text_content() == 'skip reveal':
-            page.locator('#pack-moment-ok').click()
+        expect(page.locator('#pack-moment-ok')).to_be_visible(timeout=12000)
+        expect(page.locator('#pack-moment-ok')).to_have_text('continue')
         page.locator('#pack-moment-ok').click()
         expect(page.locator('#pack-moment')).to_be_hidden()
     page.locator('.dock-tab[data-tab=home]').click()
@@ -223,6 +224,8 @@ def career_flow(page, url, suffix):
     assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
+    expect(page.locator('[data-free-pack]')).to_have_count(0)
+    expect(page.locator('[data-shop-disclosure=packs]')).to_have_count(0)
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
     expect(page.locator('#shop-packs .store-pack').first).to_have_css('background-color', 'rgb(0, 0, 0)')
     expect(page.locator('#shop-packs .store-pack').first).to_have_css('border-top-width', '2px')
@@ -245,7 +248,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('#open-free-pack')).to_have_count(0)
     page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#active-objectives article')).to_have_count(3)
-    expect(page.locator('#claim-supply, #claim-daily, [data-claim=welcome], #reward-inbox .reward-tile')).to_have_count(0)
+    expect(page.locator('#claim-supply, #claim-daily, [data-claim=welcome]')).to_have_count(0)
     page.locator('[data-shop-tab=shop]').click()
     page.locator('.dock-tab[data-tab=shop]').click()
     assert 'rare or better' not in page.locator('#shop-packs').inner_text().lower()
@@ -300,6 +303,8 @@ def career_flow(page, url, suffix):
     # Shop is a dock tab, so it has no back button: the dock goes home.
     expect(page.locator('#back')).to_be_hidden()
     page.locator('.dock-tab[data-tab=home]').click()
+    expect(page.locator('#manager-level-number')).to_have_text(str(career_api(page, url)['level']['level']))
+    expect(page.locator('#elo')).to_have_count(0)
     page.locator('#tier-badge').click()
     expect(page.locator('#league-overview')).to_be_visible()
     expect(page.locator('#league-overview .league-result')).to_have_count(5)
@@ -400,8 +405,8 @@ def purchase_flow(page, url):
     page.screenshot(path=str(OUT / 'pack-confirm-mobile.png'))
     league_pack.click()
     expect(page.locator('#pack-moment .pack-reveal [data-profile]')).to_have_count(3)
-    if page.locator('#pack-moment-ok').text_content() == 'skip reveal':
-        page.locator('#pack-moment-ok').click()
+    expect(page.locator('#pack-moment-ok')).to_be_visible(timeout=12000)
+    expect(page.locator('#pack-moment-ok')).to_have_text('continue')
     page.locator('#pack-moment-ok').click()
     expect(page.locator('#pack-moment')).to_be_hidden()
     after = career_api(page, url)

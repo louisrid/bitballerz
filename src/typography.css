@@ -215,3 +215,6 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
 
 /* Only the release label is thin; leave the rest of the UI bold. */
 body .release-label{font-family:'Helvetica Neue',Arial,sans-serif !important;font-weight:300 !important;}
+
+/* No text underlines anywhere in the game, including default link styling. */
+body,body *{text-decoration:none!important;}

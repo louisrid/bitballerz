@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shopClaimGroups,shopFreePacks} from '../src/shop-ui.mjs';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from '../src/shop-ui.mjs';
 test('claim shows only the three current live quests and ignores every standalone reward',()=>{
  const reward=(id,claimed=false)=>({id,claimed,packs:2,gold:0});
  const objectives=['wins','goals','signings'].map(key=>({key,title:key,value:40,next:{target:40,packs:2,gold:0},rewardId:'objective:v2:'+key+':0'}));
@@ -26,3 +26,5 @@ test('all distinct earned pack stacks remain available with welcome packs priori
  assert.deepEqual(shopFreePacks({freePacks:0}),[]);
  assert.equal(shopFreePacks({freePacks:2,pack:{key:'progress0',name:'reward pack',odds:{available:false}}})[0].available,false);
 });
+
+test('identically named earned packs share a quantity but keep the actual available recipe',()=>{const s={freePackStacks:[{key:'division5',name:'Championship Reward Pack',count:2,available:false},{key:'progress5',name:'Championship Reward Pack',count:3,available:true},{key:'welcome',name:'Welcome Pack',count:1}]};assert.deepEqual(shopClaimPackRows(s).map(p=>[p.key,p.count]),[['welcome',1],['progress5',5]]);assert.equal(s.freePackStacks[0].count,2);assert.deepEqual(shopFreePacks(s).map(p=>p.count),[1,2,3]);});

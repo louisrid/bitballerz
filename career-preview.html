@@ -65,16 +65,16 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="157" />
-    <link rel="manifest" href="./manifest.webmanifest?v=157" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=157" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=157" />
-    <link rel="stylesheet" href="./src/viewport.css?v=157" />
+    <meta name="bitballerz-version" content="158" />
+    <link rel="manifest" href="./manifest.webmanifest?v=158" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=158" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=158" />
+    <link rel="stylesheet" href="./src/viewport.css?v=158" />
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=157" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=157" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=157" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=157" />
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=158" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=158" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=158" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=158" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -136,15 +136,12 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
       </header>
 
       <button type="button" id="friend-match-banner" class="friend-match-banner" hidden><span id="friend-match-banner-text"></span><strong>view <span class="ui-chevron" aria-hidden="true"></span></strong></button>
-      <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
+      <!-- 02 Progress strip: manager level and current division, with league progress. -->
       <div class="progress-strip" id="progress-strip">
-        <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-overview" aria-haspopup="dialog" aria-label="View division and promotion requirements">-</button>
+        <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-overview" aria-haspopup="dialog" aria-label="Manager level and league details"><small>level</small><strong id="manager-level-number">1</strong></button>
         <button type="button" class="strip-bar" data-league-open aria-controls="league-overview" aria-haspopup="dialog" aria-label="View division promotion requirements">
           <strong id="current-division" class="current-division">your division</strong><span class="strip-labels"><small id="tier-next">next division</small><small id="tier-count"></small></span>
           <progress id="elo-progress" aria-label="Progress to the next tier" value="0" max="1"></progress>
-        </button>
-        <button id="elo" class="strip-elo" aria-label="Manager level and stats">
-          <small>lvl.</small><strong>1</strong>
         </button>
       </div>
 
@@ -337,6 +334,6 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=157"></script>
+    <script type="module" src="./src/career-preview.mjs?v=158"></script>
   </body>
 </html>

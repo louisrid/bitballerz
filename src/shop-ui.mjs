@@ -18,3 +18,14 @@ export function shopFreePacks(state){
  }
  return available.sort((a,b)=>Number(b.key==='welcome')-Number(a.key==='welcome'));
 }
+
+export function shopClaimPackRows(state){
+ const rows=new Map();
+ for(const stack of shopFreePacks(state)){
+  const label=stack.name||stack.key,previous=rows.get(label);
+  if(!previous){rows.set(label,{...stack});continue;}
+  const count=previous.count+stack.count;
+  rows.set(label,{...(previous.available===false&&stack.available!==false?stack:previous),count});
+ }
+ return [...rows.values()];
+}
