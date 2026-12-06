@@ -41,11 +41,12 @@
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
   --surface: #000;
-  --edge: #787878;
-  --edge-strong: #787878;
-  --hairline: #787878;
+  --edge: #fff;
+  --edge-strong: #fff;
+  --hairline: #fff;
   --motion-feedback: 160ms;
-  --divider: #787878;
+  --divider: #fff;
+  --inactive-track: #787878;
   --accent: #00b5f5;
   /* the logo swoosh: light blue into saturated blue */
   --accent-light: #00c9f8;

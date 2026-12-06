@@ -83,7 +83,7 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2\.5px/);
- assert.match(tokens,/--edge:\s*#787878/);assert.match(tokens,/--text-small:\s*13px/);
+ assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
@@ -105,12 +105,12 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=136'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=137'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'2.5px','edge-width-strong':'2.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2.5px','edge-width-strong':'2.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
@@ -121,8 +121,8 @@ test('v120 dark rounded cards, straight dividers, green gems and white accessibl
 
 test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
- assert.match(tokens,/--edge:\s*#787878;/);
- assert.match(tokens,/--edge-strong:\s*#787878;/);
+ assert.match(tokens,/--edge:\s*#fff;/);
+ assert.match(tokens,/--edge-strong:\s*#fff;/);
  assert.match(tokens,/--edge-width:\s*2\.5px;/);
  assert.match(tokens,/--edge-width-strong:\s*2\.5px;/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
@@ -143,7 +143,7 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
 test('v122 common control rhythm and balanced icon-label groups',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--control-gap:10px;'));
- assert(tokens.includes('--edge-width: 2.5px;'));assert(tokens.includes('--divider: #787878;'));
+ assert(tokens.includes('--edge-width: 2.5px;'));assert(tokens.includes('--divider: #fff;'));
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
@@ -186,7 +186,7 @@ test('v123 away summary uses a separate foreground-activity clock with a 15-minu
 
 test('v127 symbol-only header and filled green gem counter',()=>{
  const css=read('src/career-preview.css'),html=read('career-preview.html'),tokens=read('src/typography.css');
- assert(tokens.includes('--divider: #787878;'));
+ assert(tokens.includes('--divider: #fff;'));
  assert(html.includes('<strong id="gold-amount">'));assert(!html.includes('class="wallet-copy"'));
  assert(css.includes('.career-app .currency-cluster .currency strong{\n color:#fff;'));
  assert(css.includes('.career-app .currency-cluster .currency[hidden]{display:none;}'));
@@ -198,7 +198,7 @@ test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--edge-width: 2.5px;'));
  assert(tokens.includes('--separator-width:var(--edge-width);'));
- assert(tokens.includes('--divider: #787878;'));
+ assert(tokens.includes('--divider: #fff;'));
  assert(tokens.includes('--section-gap:24px;'));
  assert(tokens.includes('--divider-clearance:26px;'));
  assert(tokens.includes('--card-gap:16px;'));
@@ -246,7 +246,7 @@ test('v131 level strip has no decorative divider or progress outline',()=>{
  assert(!html.includes('class="strip-rule"'));
  assert(!css.includes('.strip-rule'));
  assert(css.includes('grid-template-columns: auto minmax(0, 1fr) auto;'));
- assert(css.includes('#elo-progress{background:var(--divider);outline:0;}'));
+ assert(css.includes('#elo-progress{background:var(--inactive-track);outline:0;}'));
  assert(html.includes('aria-label="Progress to the next tier"'));
 });
 
@@ -288,4 +288,13 @@ test('v136 preserves page scroll, slides one dock indicator and scopes the tempo
  assert(css.includes('.career-app .dock-inner::before'));
  assert(css.includes('transition:transform 280ms'));
  assert(css.includes('translateX(calc(200% + var(--dock-gap) + var(--dock-gap)))'));
+});
+
+test('v137 neutral borders and dividers use the identical white 2.5px design tokens',()=>{
+ const tokens=read('src/typography.css'),career=read('src/career-preview.css');
+ for(const name of ['edge','edge-strong','hairline','divider'])assert(tokens.includes('--'+name+': #fff;'));
+ assert(tokens.includes('--section-rule:#fff;'));
+ assert(tokens.includes('--separator-width:var(--edge-width)'));
+ assert(tokens.includes('--inactive-track: #787878;'));
+ assert(!/border(?:-left|-right|-top|-bottom)?\s*:\s*(?:1|3)px\s+solid\s+var\(--(?:edge|edge-strong|hairline|divider|section-rule)\)/.test(career));
 });
