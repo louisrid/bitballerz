@@ -1,5 +1,5 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,packRevealTiming} from './league-overview.mjs';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=157';
 import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=147';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
@@ -788,18 +788,16 @@ function leagueOpponentBadge(row){
  const shapes=['M12 2 21 6v7c0 5-4 8-9 10-5-2-9-5-9-10V6Z','M12 2 22 12 12 22 2 12Z','M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Z'];
  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[hash%shapes.length]}" fill="${colour}"/><path d="M8 12h8" stroke="#000" stroke-width="2"/></svg>`;
 }
-function leagueTableMarkup(table){
- if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
- const header='<span class="table-row table-head" role="row"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
- return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}" role="row"><span>${r.rank??'–'}</span><span class="table-club"><span class="table-crest">${r.you?clubCrest(17):leagueOpponentBadge(r)}</span><span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
-}
+const standingsOptions={crest:r=>r.you?clubCrest(17):leagueOpponentBadge(r)};
+function leagueTableMarkup(table){return leagueStandingsMarkup(table,standingsOptions);}
 let overviewSignature='';
  function renderLeagueOverview(){
   const dialog=$('league-overview');if(!state||!dialog.open)return;
-  const markup=leagueOverviewMarkup(state);if(markup===overviewSignature)return;
-  overviewSignature=markup;$('league-overview-body').innerHTML=markup;
+  const markup=leagueOverviewMarkup(state,standingsOptions);if(markup===overviewSignature)return;
+  const body=$('league-overview-body'),top=body.scrollTop;
+  overviewSignature=markup;body.innerHTML=markup;body.scrollTop=top;
  }
- function openLeagueOverview(){if(!state)return;const dialog=$('league-overview');if(!dialog.open)dialog.showModal();renderLeagueOverview();}
+ function openLeagueOverview(){if(!state)return;const dialog=$('league-overview');if(!dialog.open){dialog.showModal();renderLeagueOverview();$('league-overview-body').scrollTop=0;}}
  let leagueSignature='';
 function setLeagueOpen(open,scroll=false){
  const panel=$('league-panel');panel.hidden=!open;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {leagueOverviewData,leagueOverviewMarkup,packRevealTiming} from '../src/league-overview.mjs';
+import {leagueOverviewData,leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from '../src/league-overview.mjs';
 import {playerTagOpacity} from '../src/vendor/match-sim/dist/pitch.js';
 const divisions=['National League 3','National League 2','National League 1','League Two','League One','Championship','Premier League'].map(name=>({name}));
 const snapshot={division:'National League 2',divisions,stats:{},level:{level:8,progress:50,target:500},recent:[{outcome:'won',score:[2,1]},{outcome:'lost',score:[0,1]}],leagueTable:{rank:3,self:{points:24}},journey:{stage:1,played:8,required:10,promotion:{next:'National League 1',requirements:[{key:'divisionPoints',label:'division points earned',value:24,target:120}]}}};
@@ -11,3 +11,14 @@ test('league overview uses current division, genuine results and promotion targe
 });
 test('pack reveals scale with contents and respect reduced motion',()=>{assert(packRevealTiming(1).end>1000);assert(packRevealTiming(3).end>packRevealTiming(1).end);assert(packRevealTiming(10).end>packRevealTiming(3).end);assert.equal(packRevealTiming(10,true).end,0);assert.equal(packRevealTiming(0).end,0);});
 test('player tag stays visible for 650ms then fades to zero within a second',()=>{const tag={expiresAt:1000};assert.equal(playerTagOpacity(tag,0),1);assert.equal(playerTagOpacity(tag,650),1);assert.equal(playerTagOpacity(tag,825),.5);assert.equal(playerTagOpacity(tag,1000),0);assert.equal(playerTagOpacity(tag,1100),0);assert.equal(playerTagOpacity({},1100),1);});
+
+test('league standings display all actual results and goal difference without invented ranks',()=>{
+ const table={rows:[{rank:1,name:'Test & Club',you:true,played:8,won:5,drawn:2,lost:1,goalsFor:14,goalsAgainst:5,points:17},{rank:null,name:'Another club',played:0,won:0,drawn:0,lost:0,goalDifference:0,points:0}]};
+ const markup=leagueStandingsMarkup(table);
+ assert.equal((markup.match(/role="columnheader"/g)||[]).length,8);
+ assert.match(markup,/Test &amp; Club/);assert.match(markup,/class="table-row is-you"/);
+ assert.match(markup,/>8<.*>5<.*>2<.*>1<.*>9<.*>17</);
+ assert.match(markup,/>–<.*Another club/);
+ const modal=leagueOverviewMarkup({...snapshot,leagueTable:{...snapshot.leagueTable,...table}});
+ assert.match(modal,/id="league-modal-table"/);assert.match(modal,/Test &amp; Club/);
+});

@@ -56,6 +56,9 @@ def assert_home_fits(page):
     }""")
     assert abs(dock_fit['bottom'] - dock_fit['visible']) <= 2, dock_fit
     assert abs(dock_fit['mainBottom'] - dock_fit['dockTop']) <= 2, dock_fit
+    # The only space under the tabs is the actual home-indicator inset plus the small inner padding.
+    dock_gap = page.evaluate("""() => {const dock=document.querySelector('.dock'), tab=dock.querySelector('.dock-tab');return {gap:dock.getBoundingClientRect().bottom-tab.getBoundingClientRect().bottom,inset:parseFloat(getComputedStyle(dock).paddingBottom)};}""")
+    assert dock_gap['gap'] <= dock_gap['inset'] + 5, dock_gap
     frame = phone.bounding_box()
     for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
                      '#league-card', '#friends-card', '.dock-tab'):
@@ -300,6 +303,10 @@ def career_flow(page, url, suffix):
     page.locator('#tier-badge').click()
     expect(page.locator('#league-overview')).to_be_visible()
     expect(page.locator('#league-overview .league-result')).to_have_count(5)
+    expect(page.locator('#league-modal-table .table-row.is-you')).to_have_count(1)
+    expect(page.locator('#league-modal-table .table-head [role=columnheader]')).to_have_count(8)
+    assert page.locator('#league-modal-table').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+    expect(page.locator('#league-overview-close')).to_be_visible()
     expect(page.locator('#league-overview .league-pyramid-tier.current')).to_have_count(1)
     page.locator('#league-overview-close').click()
     expect(page.locator('#league-overview')).to_be_hidden()

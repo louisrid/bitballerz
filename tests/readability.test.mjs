@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=156'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=157'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -441,3 +441,6 @@ test('shared vivid green replaces the previous accent throughout first-party UI'
 test('compact header wallet and animated proxy use the same stable dimensions',()=>{const css=read('src/career-preview.css'),js=read('src/gem-effects.mjs');assert(css.includes('height:36px;min-height:36px;max-height:36px;flex:0 0 96px;'));assert(css.includes('padding:5px 6px;gap:5px;align-items:center;justify-content:center;'));assert(css.includes('width:17px;height:17px;flex:0 0 17px;'));assert(css.includes('width:96px;height:36px;min-height:36px;background:var(--gem-button)'));assert(js.includes('viewportWidth-wr.right'));});
 
 test('store packs and claim objectives have black outlined cards, while player rows are borderless',()=>{const css=read('src/career-preview.css');assert(css.includes('background:#000;color:#fff;--ink:#fff;--muted:#fff;\n border:var(--edge-width) solid var(--divider);'));assert(css.includes('#shop-store .player-line{\n background:transparent;color:#fff;--ink:#fff;--muted:#fff;border:0;border-radius:0;'));assert(css.includes('#shop-store .player-entry :is(.player-name,.player-origin,.market-origin,.player-position,.tile-role,.player-rating){color:#fff;'));assert(!css.includes('background:#fff;color:#000;--ink:#000;--muted:#000;'));});
+
+test('standalone career uses one viewport height and one safe-area reservation',()=>{const html=read('career-preview.html'),css=read('src/career-preview.css');assert(html.includes("navigator.standalone === true"));assert(html.includes('standalone && !keyboard ? Math.max(layout, visible) : visible'));assert(!css.includes('body.career-app:not(.career-keyboard-open){height:100dvh'));assert(css.includes('--dock-bottom:0px'));assert(css.includes('row-gap:0'));assert(css.includes('padding:0 0 var(--career-bottom-inset);margin-block:0'));});
+test('league overview has a scrollable full standings table and an always-accessible close header',()=>{const js=read('src/league-overview.mjs'),css=read('src/career-preview.css');assert(js.includes('id="league-modal-table"'));assert(js.includes("['#','club','p','w','d','l','gd','pts']"));assert(css.includes('#league-overview #league-overview-body{display:grid;gap:16px;padding:12px;min-height:0;overflow:auto'));assert(css.includes('.league-overview-inner>header{flex:none;'));});
