@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=140'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=141'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -199,9 +199,9 @@ test('v125 spacing tokens and generous divider clearance',()=>{
  assert(tokens.includes('--edge-width: 2px;'));
  assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider: #fff;'));
- assert(tokens.includes('--section-gap:24px;'));
- assert(tokens.includes('--divider-clearance:26px;'));
- assert(tokens.includes('--card-gap:16px;'));
+ assert(tokens.includes('--section-gap:22px;'));
+ assert(tokens.includes('--divider-clearance:22px;'));
+ assert(tokens.includes('--card-gap:14px;'));
  assert(career.includes('padding-block:var(--divider-clearance)'));
  assert(career.includes('.career-app .dock-inner{padding-block:var(--divider-clearance)'));
  assert(club.includes('padding-block:var(--divider-clearance)'));
@@ -210,7 +210,7 @@ test('v125 spacing tokens and generous divider clearance',()=>{
 test('v126 white section rules and borderless pitch players',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
  assert(tokens.includes('--section-rule:#fff;'));
- assert(tokens.includes('--divider-clearance:26px;'));
+ assert(tokens.includes('--divider-clearance:22px;'));
  assert(css.includes('border-block:var(--separator-width) solid var(--section-rule)'));
  assert(css.includes('border:0!important;outline:0!important;box-shadow:none!important;'));
  assert(css.includes('.career-app .formation-pitch .formation-player[aria-pressed="true"]'));
@@ -236,7 +236,7 @@ test('v129 solid fills have no perimeter border, structural lines use the shared
 test('v130 friend cards have no dangling bottom separator and use roomier dividers',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
  assert(tokens.includes('--separator-width:var(--edge-width);'));
- assert(tokens.includes('--divider-clearance:26px;'));
+ assert(tokens.includes('--divider-clearance:22px;'));
  assert(css.includes('#friends-card #friend-rows button.friend-row:last-child{\n border-bottom:0;'));
  assert(css.includes('#friends-card #friend-rows button.friend-row + button.friend-row{\n border-top:var(--separator-width) solid var(--section-rule);'));
 });
@@ -325,7 +325,7 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(css.includes('.career-app #home .primary-actions>#claim-gold:not(:disabled),'));
  assert(css.includes('border-color:transparent;box-shadow:none;'));
  assert(css.includes('.career-app #pack-moment .pack-contents{border:0;}'));
- assert(css.includes('.career-app #away-summary .away-grid>div{border:0;box-shadow:none;}'));
+ assert(css.includes('.career-app #away-summary .away-grid>div{border:0;box-shadow:none;background:var(--stat-surface);}'));
  assert(!css.includes('border-color:#42614d'));
  assert(!js.includes("awayDialog.addEventListener('touchmove'"));
  assert(!js.includes("awayDialog.addEventListener('wheel'"));
@@ -339,4 +339,13 @@ test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench ou
  assert(!/\.formation-player\.sheet-dim\{[^}]*outline:var\(--edge-width\)/.test(css));
  assert(css.includes('.career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}'));
  assert(css.includes('outline-offset:calc(0px - var(--edge-width))'));
+});
+
+test('v141 compact dark stat tiles and a smaller away heading',()=>{
+ const tokens=read('src/typography.css'),css=read('src/career-preview.css'),html=read('career-preview.html');
+ assert(tokens.includes('--stat-surface: #1b1b1b;'));assert(tokens.includes('--edge-width: 2px;'));
+ assert(css.includes('padding:32px 14px 16px;gap:16px;'));assert(css.includes('width:100%;min-width:0;min-height:76px;'));
+ assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+ assert(css.includes('#away-summary #away-continue:focus-visible{\n outline:0;'));
+ assert(html.includes('id="away-title" tabindex="-1" autofocus'));assert(!html.includes('id="away-continue" class="career-action wide" autofocus'));
 });

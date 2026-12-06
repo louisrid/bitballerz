@@ -42,6 +42,7 @@
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
   --surface: #000;
+  --stat-surface: #1b1b1b;
   --edge: #fff;
   --edge-strong: #fff;
   --hairline: #fff;
@@ -194,8 +195,8 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
  --control-pad-x:12px;
  --control-pad-y:10px;
  --control-icon-size:20px;
- --card-pad:18px;
- --card-gap:16px;
+ --card-pad:16px;
+ --card-gap:14px;
 }
 :where(button,a.action,.ui-chevron){box-sizing:border-box;}
 :where(button,a.action) {line-height:1.2;}
@@ -204,9 +205,9 @@ html,body,body *,body *::before,body *::after,input::placeholder,textarea::place
 
 /* V125: consistent page rhythm and breathing room on both sides of dividers. */
 :root{
- --section-gap:24px;
- --divider-clearance:26px;
- --row-min-height:84px;
+ --section-gap:22px;
+ --divider-clearance:22px;
+ --row-min-height:78px;
 }
 
 /* V126: pure white structural rules; ordinary control borders stay grey. */

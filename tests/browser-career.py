@@ -115,6 +115,22 @@ def career_flow(page, url, suffix):
     assert not page.locator('#guide').is_visible(), 'guide should open once per club'
     assert_phone_frame(page)
     assert_home_fits(page)
+    # Presentation-only test; real away statistics continue to come from the server.
+    page.evaluate("document.getElementById('away-summary').showModal()")
+    expect(page.locator('#away-summary')).to_be_visible()
+    tiles = page.locator('.away-grid > div')
+    expect(tiles).to_have_count(6)
+    for tile in tiles.all():
+        expect(tile).to_have_css('background-color', 'rgb(27, 27, 27)')
+        expect(tile).to_have_css('border-top-width', '0px')
+    boxes = [tile.bounding_box() for tile in tiles.all()]
+    assert all(abs(box['width'] - boxes[0]['width']) <= 1 and abs(box['height'] - boxes[0]['height']) <= 1 for box in boxes)
+    expect(page.locator('#away-title')).to_have_css('font-size', '18px')
+    page.locator('#away-continue').focus()
+    expect(page.locator('#away-continue')).to_have_css('outline-style', 'none')
+    expect(page.locator('#away-continue')).to_have_css('border-top-width', '2px')
+    page.locator('#away-continue').click()
+    expect(page.locator('#away-summary')).to_be_hidden()
     assert page.locator('.dock').is_visible()
     assert page.locator('.dock-tab[data-tab=home][aria-current=true]').count() == 1
     expect(page.locator('#club-sub')).to_have_css('color', 'rgb(181, 181, 181)')

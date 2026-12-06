@@ -2649,7 +2649,7 @@ body.career-app{--dock:var(--control-nav);}
 /* The modal owns its frame; internal content uses open spacing, not stacked frames. */
 .career-app #pack-moment .pack-contents{border:0;}
 .career-app #away-summary .away-panel{border:0;box-shadow:none;}
-.career-app #away-summary .away-grid>div{border:0;box-shadow:none;}
+.career-app #away-summary .away-grid>div{border:0;box-shadow:none;background:var(--stat-surface);}
 .career-app #guide .guide-panel,.career-app #league-overview .league-overview-inner{border:0;box-shadow:none;}
 .career-app #guide .guide-steps li:last-child{border-bottom:0;}
 .career-app #league-overview-close{border:0;}
@@ -2662,3 +2662,60 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}
 .career-app .bench-strip .formation-player.sheet-dim:focus-visible .player-name{text-decoration:underline;}
 .career-app .app-header>#career-refresh:focus-visible{outline-offset:0;}
+
+/* V141: compact, calm stat surfaces; keep black page chrome and 2px white frames. */
+.career-app :is(.player-numbers>div,.career-grid>div,.club-stat,.club-profile-metrics>div){
+ box-sizing:border-box;background:var(--stat-surface);border:0;
+ border-radius:var(--radius-s);box-shadow:none;
+ padding:14px 8px;min-width:0;
+}
+.career-app :is(.player-numbers>div,.career-grid>div,.club-stat,.club-profile-metrics>div) strong{
+ font-size:var(--text-subheader);line-height:1.15;
+}
+.career-app #away-summary .away-panel{
+ padding:32px 14px 16px;gap:16px;align-content:start;
+}
+.career-app #away-summary #away-title{
+ font-size:var(--text-subheader);line-height:1.25;letter-spacing:-.02em;
+ margin:0 0 4px;outline:0;
+}
+.career-app #away-summary .away-division{font-size:var(--text-small);}
+.career-app #away-summary .away-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;align-items:stretch;min-width:0;
+}
+.career-app #away-summary .away-grid>div{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-sizing:border-box;width:100%;min-width:0;min-height:76px;
+ gap:5px;padding:12px 6px;background:var(--stat-surface);
+ border:0;border-radius:var(--radius-m);box-shadow:none;text-align:center;
+}
+.career-app #away-summary .away-grid strong{
+ font-size:var(--text-subheader);line-height:1.15;
+}
+.career-app #away-summary .away-grid span{
+ font-size:var(--text-tiny);line-height:1.2;
+}
+.career-app #away-summary #away-continue{
+ margin:2px 0 0;min-height:44px;font-size:var(--text-small);
+ border:var(--edge-width) solid var(--divider);border-radius:var(--radius-m);
+ background:#000;color:#fff;box-shadow:none;
+}
+.career-app #away-summary #away-continue:focus-visible{
+ outline:0;background:var(--stat-surface);text-decoration:underline;
+ text-underline-offset:3px;
+}
+/* Other dialogs share the smaller heading scale and moderate internal spacing.
+   A focused framed control shows a fill/underline, not a second outline. */
+.career-app :is(#guide,#league-overview) :is(h2){font-size:var(--text-subheader);}
+.career-app #guide .guide-panel{padding:24px 16px 16px;gap:14px;}
+.career-app #league-overview .league-overview-inner{padding:20px 14px 14px;gap:14px;}
+.career-app #pack-moment .pack-moment-inner{gap:14px;}
+.career-app #pack-moment h2{font-size:var(--text-subheader);}
+.career-app dialog :is(.career-action,.reward-claim,.wide):focus-visible{
+ outline:0;text-decoration:underline;text-underline-offset:3px;box-shadow:none;
+}
+@media(max-height:600px){
+ .career-app #away-summary .away-panel{padding-top:26px;gap:12px;}
+ .career-app #away-summary .away-grid>div{min-height:64px;padding-block:9px;}
+}
