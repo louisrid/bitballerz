@@ -48,7 +48,7 @@ def assert_home_fits(page):
     assert abs(pitch[0] / pitch[1] - 124 / 81) < 0.02, pitch
     assert abs(pitch[0] - room) <= 1, (pitch, room)
     frame = phone.bounding_box()
-    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
+    for selector in ('#club-action', '#manage-action', '#rewards-action', '#fixture-view', '#elo',
                      '#league-card', '#friends-card', '.dock-tab'):
         for control in page.locator(selector).all():
             if not control.is_visible():
@@ -88,7 +88,7 @@ def dismiss_guide(page, verify=False):
         expect(page.locator('#guide-steps li')).to_have_count(5)
         expect(page.locator('#guide-steps li.is-current')).to_contain_text('claim 10 welcome packs')
         expect(page.locator('#guide-go')).to_have_text('claim welcome packs')
-        expect(page.locator('.dock-tab[data-tab=shop].coach')).to_have_count(1)
+        expect(page.locator('.dock-tab[data-tab=rewards].coach')).to_have_count(1)
     page.locator('#guide-close').click()
     expect(guide).not_to_be_visible()
 
@@ -148,17 +148,20 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     expect(page.locator('#tactic-pill')).to_have_text('Attacking')
 
-    # One shop page: free items, two packs and the daily store. No sub-pages or pop-ups.
+    # Paid items stay in the shop; earned rewards live in their own tab.
     page.locator('.dock-tab[data-tab=shop]').click()
     assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
+    assert page.locator('#claim-daily, #open-free-pack, [data-claim]').count() == 0
+    page.locator('.dock-tab[data-tab=rewards]').click()
+    expect(page.locator('#reward-inbox')).to_be_visible()
     page.locator('#claim-daily').click()
-    expect(page.locator('#claim-daily')).to_have_count(0)
+    expect(page.locator('#claim-daily')).to_be_disabled()
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('#open-free-pack.coach')).to_have_count(1)
-    # Each pack opens in the middle of the screen; ok returns to the shop.
+    # Each earned pack opens in the middle of the screen; ok returns to rewards.
     for i in range(10, 0, -1):
         expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
         page.locator('#open-free-pack').click()
@@ -183,6 +186,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('#open-free-pack')).to_have_count(0)
     assert page.locator('#content .pack-reveal').count() == 0
     expect(page.locator('#pack-odds, .pack-odds')).to_have_count(0)
+    page.locator('.dock-tab[data-tab=shop]').click()
     assert 'rare or better' not in page.locator('#shop-packs').inner_text().lower()
     page.locator('.dock-tab[data-tab=home]').click()
     page.locator('#manage-action').click()
@@ -221,7 +225,7 @@ def career_flow(page, url, suffix):
     best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
-    expect(page.locator('#shop-store [data-profile]')).to_have_count(9)
+    expect(page.locator('#shop-store [data-profile]')).to_have_count(len(career_api(page, url)['shop']['players']))
     page.locator('#shop-store [data-profile]').first.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
@@ -236,12 +240,15 @@ def career_flow(page, url, suffix):
 
     page.request.post(url + 'test/advance')
     page.reload()
-    expect(page.locator('#claim-gold')).to_be_enabled(timeout=20000)
+    expect(page.locator('#rewards-action')).to_be_visible(timeout=20000)
     assert_home_fits(page)
+    page.locator('#rewards-action').click()
+    expect(page.locator('#claim-gold')).to_be_enabled(timeout=20000)
     before = career_api(page, url)
     assert before['claimableGold'] > 0
     page.locator('#claim-gold').click()
     expect(page.locator('#pending-gold')).to_have_text('0')
+    page.locator('.dock-tab[data-tab=home]').click()
     assert_home_fits(page)
     after = career_api(page, url)
     assert after['gold'] == before['gold'] + before['claimableGold']

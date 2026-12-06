@@ -25,10 +25,10 @@
 
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
-  --surface: #101114;
-  --edge: #34363b;
-  --edge-strong: #4a4d54;
-  --divider: #202228;
+  --surface: #111111;
+  --edge: #303030;
+  --edge-strong: #555555;
+  --divider: #242424;
   --accent: #fb0095;
   /* the logo swoosh: pink into violet */
   --accent-light: #ff4fb8;
@@ -54,8 +54,8 @@
 
   /* Finish. */
   --radius-s: 8px;
-  --radius-m: 11px;
-  --radius-l: 13px;
+  --radius-m: 12px;
+  --radius-l: 16px;
   --edge-width: 2px;
   --edge-width-strong: 3px;
   --lift: inset 0 1px 0 rgb(255 255 255 / .07), 0 1px 2px rgb(0 0 0 / .6);

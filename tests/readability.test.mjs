@@ -28,9 +28,9 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="92"'));
- assert(read('sw.js').includes("const VERSION = '92'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=92'));
+ assert(read('index.html').includes('content="93"'));
+ assert(read('sw.js').includes("const VERSION = '93'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=93'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -42,3 +42,14 @@ test('pitch name tags use neutral black and white instead of team colours',()=>{
  assert(tag.includes("ctx.fillStyle = '#ffffff'"));
  assert(!/tag\.(mine|colour|ink)/.test(tag));
 });
+
+
+test('rewards use a separate permanent dock destination without promotion splash or numeric badge',()=>{
+ const html=read('career-preview.html'),js=read('src/career-preview.mjs');
+ assert.match(html,/data-tab="rewards"/);assert(!html.includes('id="promotion-splash"'));assert(!html.includes('id="reward-count"'));
+ const shop=js.slice(js.indexOf('function renderShop(){'),js.indexOf('const link=(label,attrs)'));
+ assert(!/claim-daily|data-claim|open-free-pack|state\.rewards/.test(shop));
+ assert(js.includes("if(page==='rewards'){renderRewards();return;}"));
+});
+
+test('away summary is dismissible and uses settled career stats',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="away-summary"'));assert(js.includes('checkpoint.played>before.played'));assert(js.includes('next.pendingMatches'));assert(js.includes("awayDialog.addEventListener('touchmove'"));});

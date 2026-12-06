@@ -4,6 +4,7 @@ import { bestLineup, fitsRole, roleGroup, RECRUITMENT_FOCUSES } from '../src/squ
 // Everything else is a standard card, Base (OVR 50-69) or Uncommon (70-76),
 // drawn from the pack's OVR range. All cards keep their catalogue stats.
 // Prices are about two to three wins at that level, so packs stay reachable.
+export const ECONOMY_V9_START_MS = Date.UTC(2026,11,6,0,0);
 export const PACKS = Object.freeze({
   welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
   recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
@@ -17,7 +18,16 @@ export const PACKS = Object.freeze({
   // featured card 1% Diamond, 5% Super, 24% Rare, otherwise 68-72; the other
   // two cards are 55-72 with a 5% Rare chance each. The daily shop is the
   // targeted route; this pack is the gamble on a big card.
-  premier: { name: 'Premier League Pack', price: 2000, min: 55, max: 72, high: 68, odds: [100, 600, 3000], secondaryRare: 500 }
+  premier: { name: 'Premier League Pack', price: 2000, min: 55, max: 72, high: 68, odds: [100, 600, 3000], secondaryRare: 500 },
+  squad: { name: 'Squad Builder Pack', price: 650, min: 58, max: 72, high: 68, rareMax: 80, odds: [10, 120, 1800] },
+  elite: { name: 'Premier League Pack', price: 1750, min: 65, max: 76, high: 73, odds: [150, 900, 4200], secondaryRare: 800 },
+  division0: { name: 'National League 3 Reward Pack', price: 250, min: 54, max: 60, high: 58, rareMax: 77, odds: [0, 0, 100] },
+  division1: { name: 'National League 2 Reward Pack', price: 300, min: 60, max: 65, high: 64, rareMax: 77, odds: [0, 0, 250] },
+  division2: { name: 'National League 1 Reward Pack', price: 350, min: 64, max: 70, high: 68, rareMax: 78, odds: [0, 30, 600] },
+  division3: { name: 'League Two Reward Pack', price: 450, min: 67, max: 73, high: 71, rareMax: 79, odds: [0, 80, 1400] },
+  division4: { name: 'League One Reward Pack', price: 550, min: 70, max: 76, high: 74, rareMax: 81, odds: [25, 180, 2500] },
+  division5: { name: 'Championship Reward Pack', price: 650, min: 73, max: 76, high: 75, rareMax: 82, odds: [50, 350, 4000] },
+  division6: { name: 'Premier League Reward Pack', price: 800, min: 73, max: 76, high: 76, rareMax: 82, odds: [100, 600, 5500] }
 });
 
 export function packKeyForStage(stage) {
@@ -26,25 +36,27 @@ export function packKeyForStage(stage) {
 
 // Two packs are on sale at any time: your league's pack and the Premier League
 // pack. A plain open uses a free pack first; buying one is always allowed.
-export function shopPackKeys(division,premierOnly=false) {
+export const rewardPackKey=stage=>`division${Math.min(6,Math.max(0,Number(stage)||0))}`;
+export function shopPackKeys(division,premierOnly=false,balanced=false) {
+  if(balanced)return ['squad','elite'];
   if(premierOnly)return ['standard'];
   return [...new Set([packKeyForStage(division), 'standard'])];
 }
 // From economy revision 8 bought Premier League packs use the premier recipe; earned free packs are unchanged.
 export const PREMIER_PACK_PRICE = PACKS.premier.price;
-const topFlight = key => key === 'standard' || key === 'premier';
-export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false, premierPrice = null) {
+const topFlight = key => key === 'standard' || key === 'premier' || key === 'elite';
+export function packOffer(state, division = state.journey?.stage, requested = null, paid = false, premierOnly = false, premierPrice = null, balanced = false) {
   const free = state.freePacks > 0 && !paid;
   const current = packKeyForStage(division);
-  const bought = premierOnly ? (premierPrice ? 'premier' : 'standard') : !free && shopPackKeys(division).includes(requested) ? requested : current;
-  const key = free ? state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current) : bought;
+  const bought = balanced ? (shopPackKeys(division,false,true).includes(requested)?requested:'squad') : premierOnly ? (premierPrice ? 'premier' : 'standard') : !free && shopPackKeys(division).includes(requested) ? requested : current;
+  const key = free ? (requested && state.freePackTypes?.includes(requested) ? requested : state.freePackTypes?.[0] || (state.welcomePacksRemaining > 0 ? 'welcome' : current)) : bought;
   const safeKey = Object.hasOwn(PACKS, key) ? key : 'standard';
   const pack = PACKS[safeKey];
   const [diamond, superTier, rare] = pack.odds;
   return {
     key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
     baseRange: [pack.min, pack.max], guaranteedBaseMin: topFlight(safeKey) ? null : pack.high,
-    secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^recruit[0-5]$/.test(safeKey),
+    secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^(recruit[0-5]|division[0-6]|squad)$/.test(safeKey),
     hitOdds: { diamond: diamond / 100, super: (superTier - diamond) / 100, rare: (rare - superTier) / 100, base: (10000 - rare) / 100 }
   };
 }
@@ -157,7 +169,7 @@ export function drawPack(offer, all, owned, roles, rng) {
     const featured = pick(hitPool()) || pick(available('base')) || pick(available('rare'));
     if (!featured) return [];
     selected.pop();
-    const premier = offer.key === 'premier';
+    const premier = offer.key === 'premier' || offer.key === 'elite';
     const secondary = tier => tier === 'base' && premier ? base(pack.min) : available(tier);
     for (let i = 0; i < 2; i++) {
       const primary = rng(10000) < (pack.secondaryRare ?? SECONDARY_RARE) ? 'rare' : 'base';

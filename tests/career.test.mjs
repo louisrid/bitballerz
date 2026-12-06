@@ -555,3 +555,63 @@ test('economy revision 8 stores at most 1,000 unclaimed match gold and sells the
  settleDue(old,account,catalogue,ECONOMY_V8_START_MS+10*ms,{simulate:win});
  assert.equal(old.claimableGold,5000);
 });
+
+
+test('daily visits stack without crediting unvisited days and cannot be claimed twice',()=>{
+ const s=newCareer(account,catalogue,start);
+ for(const offset of [0,1,3,4,5,8,9]){
+  const now=start+offset*UTC_DAY_MS;
+  s.lastSettledSlot=Math.floor(now/ms)-1;
+  publicCareer(s,account,catalogue,now);publicCareer(s,account,catalogue,now);
+ }
+ const now=start+9*UTC_DAY_MS,offer=publicCareer(s,account,catalogue,now).dailyLogin;
+ assert.equal(offer.gold,900);assert.equal(offer.packs,1);
+ const body={action:'claim-daily',day:offer.day};
+ assert.equal(applyCommand(s,account,catalogue,body,now).packs,1);
+ assert.equal(s.gold,900);assert.equal(s.freePacks,1);
+ assert.throws(()=>applyCommand(s,account,catalogue,body,now),/already claimed/);
+});
+test('earned pack stacks keep their exact types and can be opened independently',()=>{
+ const s=newCareer(account,catalogue,start+1);
+ s.freePacks=3;s.freePackTypes=['welcome','recruit1','welcome'];s.welcomePacksRemaining=2;
+ const view=publicCareer(s,account,catalogue,start+1);
+ assert.deepEqual(view.freePackStacks.map(x=>[x.key,x.count]),[['welcome',2],['recruit1',1]]);
+ const receipt=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'recruit1',expectedPrice:0},start+1,{rng:n=>Math.floor(n*.5)});
+ assert.equal(receipt.packType,'recruit1');assert.deepEqual(s.freePackTypes,['welcome','welcome']);assert.equal(s.freePacks,2);
+ assert.equal(s.welcomePacksRemaining,2);
+});
+
+
+test('modern economy has affordable cards, free two-hour rotations and distinct paid packs',async()=>{
+ const {ECONOMY_V9_START_MS,PACKS,packOffer}=await import('../server/pack-balance.mjs');
+ const {SHOP_ROTATION_MS}=await import('../server/career.mjs');
+ const now=ECONOMY_V9_START_MS,s=newCareer(account,catalogue,now);
+ const view=publicCareer(s,account,catalogue,now);
+ assert.deepEqual(view.packs.map(p=>[p.key,p.price]),[['squad',650],['elite',1750]]);
+ assert.equal(view.shop.players.length,13);assert.equal(view.shop.manualRefresh,false);
+ assert.deepEqual(view.shop.players.map(p=>p.rarity),['Diamond','Super','Super','Super','Super','Rare','Rare','Rare','Rare','Uncommon','Uncommon','Base','Base']);
+ assert(view.shop.players.filter(p=>p.rarity==='Base').every(p=>p.price<400));
+ assert.deepEqual(shopFor(catalogue,now+SHOP_ROTATION_MS-1,s),view.shop);
+ assert.notEqual(shopFor(catalogue,now+SHOP_ROTATION_MS,s).slot,view.shop.slot);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'refresh-shop',shopSlot:view.shop.slot,expectedPrice:0},now),/refreshes free/);
+ s.gold=1750;const receipt=applyCommand(s,account,catalogue,{action:'open-pack',packKey:'elite',expectedPrice:1750,paid:true},now,{rng:n=>Math.floor(n*.5)});
+ assert.equal(receipt.spent,1750);assert.equal(receipt.players.length,3);assert.equal(s.gold,0);
+ assert(PACKS.squad.odds[0]<PACKS.elite.odds[0]);
+ assert.equal(packOffer({freePacks:1,freePackTypes:['division1']},1,'division1',false,true,1750,true).key,'division1');
+});
+test('modern promotion earns twenty tiered packs once and objective claims stack',async()=>{
+ const {ECONOMY_V9_START_MS}=await import('../server/pack-balance.mjs');
+ const now=ECONOMY_V9_START_MS,s=newCareer(account,catalogue,now);
+ for(let i=0;i<10;i++)settleDue(s,account,catalogue,(s.active.slot+1)*ms,{simulate:win});
+ const reward=s.rewards.find(r=>r.id==='promotion:1');
+ assert.equal(reward.packs,20);assert.equal(reward.packType,'division1');
+ const claimAt=s.active.slot*ms;
+ assert.equal(applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:reward.id},claimAt).packs,20);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:reward.id},claimAt),/already claimed/);
+ s.stats.won=51;s.stats.goalsFor=101;const v=publicCareer(s,account,catalogue,claimAt);
+ assert(v.rewards.some(r=>r.id==='wins:10'&&!r.claimed));assert(v.rewards.some(r=>r.id==='wins:50'&&!r.claimed));assert(v.rewards.some(r=>r.id==='objective:goals:100'&&!r.claimed));
+ assert.equal(v.objectives.find(o=>o.key==='wins').next.target,150);
+ const objective=applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'wins:50'},claimAt);
+ assert.equal(objective.packs,3);assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'wins:50'},claimAt),/already claimed/);
+ assert.equal(publicCareer(s,account,catalogue,claimAt).matchGoldEarned,s.claimableGold);
+});

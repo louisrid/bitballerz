@@ -1,6 +1,6 @@
 import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
-import {packKeyForStage} from './pack-balance.mjs';
+import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS} from './pack-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
 // Starter leagues: ten matches minimum, then earn the required wins in the last ten.
 export const MATCHES_PER_STAGE=10;
@@ -15,9 +15,10 @@ export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
-// Starter promotions come fast, so their gold is modest; the recruit packs carry
-// the squad up to League Two level. Later promotions take days and pay more.
-const BONUS=[null,[600,1],[900,2],[1200,3],[4000,2],[6500,3],[9000,3]];
+// First-time division promotions earn twenty packs from the new division.
+// Keep the original promotion gold and avoid repeat rewards after relegation.
+const BONUS=[null,[600,20],[900,20],[1200,20],[4000,20],[6500,20],[9000,20]];
+const LEGACY_BONUS=[null,[600,1],[900,2],[1200,3],[4000,2],[6500,3],[9000,3]];
 const WINS=[[1,150,0],[10,400,1],[25,800,1]];
 const METRICS=['goals','assists','shots','onTarget','passes','completed','dribbles','tackles','interceptions','saves','xg'];
 const failure=(status,message)=>Object.assign(new Error(message),{status});
@@ -70,11 +71,11 @@ export function afterResult(state,divisions,eloBefore,active,score){
  const decision=settleSeason(state,divisions,active,score,state.eloMilli-eloBefore);
  const current=state.divisionIndex??tierIndex(divisions,state.eloMilli);
  if(current>previous){
-  for(let i=previous+1;i<=current;i++){const [gold,packs]=BONUS[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,packKeyForStage(i));}
+  for(let i=previous+1;i<=current;i++){const modern=active.kickoffMs>=ECONOMY_V9_START_MS;const [gold,packs]=(modern?BONUS:LEGACY_BONUS)[i];unlock(state,`promotion:${i}`,`${divisions[i].name} promotion`,gold,packs,modern?rewardPackKey(i):packKeyForStage(i));}
   state.lastPromotion={id:`${active.slot}:${current}`,from:divisions[previous].name,to:divisions[current].name,rewardId:`promotion:${current}`};
  }
  if(j.stage<3&&current>j.stage){j.stage=Math.min(3,current);j.stageStart=state.stats.played;j.reviewed=false;j.qualified=0;j.wins=0;j.draws=0;j.form=[];}
- for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
+ if(active.kickoffMs<ECONOMY_V9_START_MS)for(const [count,gold,packs] of WINS)if(state.stats.won>=count)unlock(state,`wins:${count}`,count===1?'first victory':`${count} wins`,gold,packs,packKeyForStage(current));
  return decision;
 }
 function recentPerformance(record, player, role) {

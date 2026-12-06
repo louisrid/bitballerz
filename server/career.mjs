@@ -6,11 +6,12 @@ import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
 import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, POSSESSION_GAMEPLAY_START_MS } from '../src/vendor/match-sim/dist/schedule.js';
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
-import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection } from './pack-balance.mjs';
+import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection, ECONOMY_V9_START_MS } from './pack-balance.mjs';
 import { fitsRole, canField, cardPosition, bestFormation, effectiveOvr, roleAttributes, packImprovement, calibratedStrikerAttributes } from '../src/squad-tools.mjs';
 import { managerProgress } from '../src/manager-elo.mjs';
 import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards, unlockEloMilestones, UTC_DAY_MS } from './wave-rewards.mjs';
 import { ensureSeason } from './seasons.mjs';
+import {unlockObjectives,objectivesView} from './objectives.mjs';
 import {newDivisionTable,recordDivisionRound,divisionTableView} from './division-table.mjs';
 import { ensureExtras, claimReward, reviewLineup, afterResult, recordPerformance, journeyView, lineupStrength } from './journey.mjs';
 
@@ -70,7 +71,8 @@ function prepareCareer(state,slot=state.lastSettledSlot+1){
  ensureExtras(state,DIVISIONS);
  ensureSeason(state,slot,eloDivisionIndex);
  initialiseWaveRewards(state);
- unlockEloMilestones(state,DIVISIONS.indexOf(careerDivision(state)));
+ const division=DIVISIONS.indexOf(careerDivision(state));
+ if(slot*SCHEDULE.slotMs>=ECONOMY_V9_START_MS)unlockObjectives(state,division);else unlockEloMilestones(state,division);
 }
 export function fictionalRoster(key,ovr){
  const used=new Set();
@@ -231,7 +233,7 @@ export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,si
   const eloBefore=state.eloMilli,earned=matchReward(score,active);let gold=earned;const eloAfterValue=eloAfter(eloBefore,active.opponentEloMilli,score,active.eloK??RULES.eloK);
   const outcome=score[0]>score[1]?'won':score[0]===score[1]?'drawn':'lost';
   if(active.economyRevision===8)gold=Math.min(gold,Math.max(0,MATCH_GOLD_STORAGE-state.claimableGold));
-  state.claimableGold+=gold;state.eloMilli=eloAfterValue;state.stats.played++;state.stats[outcome]++;state.stats.goalsFor+=score[0];state.stats.goalsAgainst+=score[1];state.lastSettledSlot=active.slot;
+  state.claimableGold+=gold;state.matchGoldEarned+=gold;state.eloMilli=eloAfterValue;state.stats.played++;state.stats[outcome]++;state.stats.goalsFor+=score[0];state.stats.goalsAgainst+=score[1];state.lastSettledSlot=active.slot;
   recordDivisionRound(state.divisionTable,{slot:active.slot,opponentId:active.fixture.teams[1].id,opponentName:active.fixture.teams[1].name,score});
   const performance=recordPerformance(state,active,result);
   const seasonDecision=afterResult(state,DIVISIONS,eloBefore,active,score);
@@ -252,13 +254,16 @@ export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,si
 // about two wins in the lowest league, a first Diamond a long-term goal.
 export const FIRST_DIAMOND_PRICE=12000;
 export const SHOP_PRICES=Object.freeze({base:[100,10,50],uncommon:[400,50,70],rare:[1200,200,77],super:[4000,500,83],diamond:[FIRST_DIAMOND_PRICE,2000,88]});
-export function priceFor(player){const tier=SHOP_PRICES[player.rarity.toLowerCase()];if(!tier)throw err(400,'Not offered in the shop.');const [from,step,floor]=tier;return from+Math.max(0,player.ovr-floor)*step;}
+export const BALANCED_SHOP_PRICES=Object.freeze({base:[120,10,50],uncommon:[400,75,70],rare:[1250,250,77],super:[3800,700,83],diamond:[10000,1500,88]});
+export const SHOP_ROTATION_MS=2*60*60*1000;
+export function priceFor(player,balanced=false){const tier=(balanced?BALANCED_SHOP_PRICES:SHOP_PRICES)[player.rarity.toLowerCase()];if(!tier)throw err(400,'Not offered in the shop.');const [from,step,floor]=tier;return from+Math.max(0,player.ovr-floor)*step;}
 function playerSummary(p){return {id:p.id,name:p.name,number:p.number,nationalityCode:p.nationalityCode,position:cardPosition(p),primaryPosition:cardPosition(p),secondaryPositions:[],gamePositions:[cardPosition(p)],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:calibratedStrikerAttributes(p),attributeStatus:p.attributeStatus};}
-function offerSummary(p){return {...playerSummary(p),price:priceFor(p)};}
+function offerSummary(p,balanced=false){return {...playerSummary(p),price:priceFor(p,balanced)};}
 export function shopFor(catalogue,now,state=null){
+ if(now>=ECONOMY_V9_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v9:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v9:${slot}`,new Set(state?.ownedIds??[]),true).map(p=>offerSummary(p,true))};}
  const day=Math.floor(now/UTC_DAY_MS),count=state?.shopRotation?.day===day?state.shopRotation.count:0;
  const slot=count?day+':'+count:day;
- return {slot,nextRefresh:(day+1)*UTC_DAY_MS,refreshPrice:SHOP_REFRESH_PRICE,players:shopPreview(catalogue,now,UTC_DAY_MS,count?day+':'+state.accountId+':'+count:undefined,new Set(state?.ownedIds??[])).map(offerSummary)};
+ return {slot,nextRefresh:(day+1)*UTC_DAY_MS,refreshPrice:SHOP_REFRESH_PRICE,players:shopPreview(catalogue,now,UTC_DAY_MS,count?day+':'+state.accountId+':'+count:undefined,new Set(state?.ownedIds??[])).map(p=>offerSummary(p))};
 }
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
  prepareCareer(state);repairLineup(state,catalogue);if(body.action==='sync')return null;
@@ -295,6 +300,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  }
  if(body.action==='refresh-shop'){
   const current=shopFor(catalogue,now,state);
+  if(current.manualRefresh===false)throw err(409,'The shop refreshes free every two hours.');
   if(body.shopSlot!==current.slot)throw err(409,'Store changed.');
   if(body.expectedPrice!==SHOP_REFRESH_PRICE)throw err(409,'Store price changed.');
   if(state.gold<SHOP_REFRESH_PRICE)throw err(409,'Not enough gold.');
@@ -311,7 +317,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=offer.price;return {type:'purchase',spent:offer.price,players:grant([index.get(offer.id)])};
  }
  if(body.action==='open-pack'){
-  const offer=packOffer(state,division,typeof body.packKey==='string'?body.packKey:null,body.paid===true,now>=FINAL_RULES_START_MS,now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null);
+  const offer=packOffer(state,division,typeof body.packKey==='string'?body.packKey:null,body.paid===true,now>=FINAL_RULES_START_MS,now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,now>=ECONOMY_V9_START_MS);
   const focus=validatePackSelection(offer,body);
   if(state.gold<offer.price)throw err(409,'Not enough gold.');
   const owned=inventory(state,index);
@@ -319,7 +325,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},[...index.values()],owned,roles,rng);
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
   if(offer.free){
-   state.freePacks--;state.freePackTypes.shift();
+   state.freePacks--;const earnedIndex=state.freePackTypes.indexOf(offer.key);state.freePackTypes.splice(Math.max(0,earnedIndex),1);
    if(offer.key==='welcome')state.welcomePacksRemaining=Math.max(0,state.welcomePacksRemaining-1);
    if(!players.length){
     const gold=PACKS[offer.key].price||PACKS.recruit0.price;
@@ -355,10 +361,13 @@ export function publicCareer(state,account,catalogue,now){
   const player=index.get(p.id)??state.starters.find(starter=>starter.id===p.id);
   return {...playerSummary({...p,...player,position:player?.position??p.role,rarity:player?.rarity??'Base',attributes:p.attributes}),attributes:{...p.attributes}};
  }));
- const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null;
- const offer=packOffer(state,DIVISIONS.indexOf(division),null,false,premierOnly,premierPrice);
+ const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,balanced=now>=ECONOMY_V9_START_MS;
+ const offer=packOffer(state,DIVISIONS.indexOf(division),null,false,premierOnly,premierPrice,balanced);
  offer.odds=packOdds(offer,[...index.values()],players);
+ const counts=new Map();
+ for(let i=0;i<state.freePacks;i++){const key=state.freePackTypes[i]??offer.key;counts.set(key,(counts.get(key)||0)+1);}
+ const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced);return {key:o.key,name:o.name,count,available:(o.odds??packOdds(o,[...index.values()],players)).available};});
  // Both packs on sale, each with its own odds, for the store.
- const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice);o.odds=packOdds(o,[...index.values()],players);return o;});
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,goldStorage:state.active?.economyRevision===8?MATCH_GOLD_STORAGE:null,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
+ const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly,balanced).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice,balanced);o.odds=packOdds(o,[...index.values()],players);return o;});
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives:balanced?objectivesView(state):[],goldStorage:state.active?.economyRevision===8?MATCH_GOLD_STORAGE:null,goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map(d=>({name:d.name,min:d.min/1000})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
 }
