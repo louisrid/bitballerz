@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=144'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=145'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -386,4 +386,18 @@ test('v144 league and friends occupy one gapless group with three evenly spaced 
  const row=css.split('#home>#home-links>button:is(#league-card,#friends-header){')[1].split('}')[0];
  assert(row.includes('height:60px;min-height:60px;max-height:60px'));assert(row.includes('border:0;border-bottom:var(--separator-width) solid var(--section-rule)'));
  assert(!row.includes('border-top:'));assert(css.includes('#home-links>#league-panel[hidden]{display:none;}'));
+});
+
+test('v145 shop cards use stable inverted surfaces and in-place command locking',()=>{
+ const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');
+ assert(css.includes('background:#fff;color:#000;--ink:#000;--muted:#000;'));
+ assert(css.includes('background:#000;color:#fff;border:0;outline:0;box-shadow:none;'));
+ assert(css.includes('height:44px;min-height:44px;max-height:44px;'));
+ assert(css.includes('[data-unavailable]'));
+ assert(js.includes('JSON.stringify([groups,supply,guideStep()?.id??null])'));
+ assert(js.includes("if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}"));
+ assert(js.includes('function replaceShopMarkup(markup)'));
+ assert(js.includes('button.focus({preventScroll:true})'));
+ assert(js.includes('anchor.tile.getBoundingClientRect().top-anchor.a.rect.top'));
+ assert(js.includes('button.disabled=locked||button.hasAttribute'));
 });

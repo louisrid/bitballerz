@@ -188,6 +188,9 @@ def career_flow(page, url, suffix):
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
+    expect(page.locator('#shop-packs .store-pack').first).to_have_css('background-color', 'rgb(255, 255, 255)')
+    expect(page.locator('#shop-packs .store-pack-copy strong').first).to_have_css('color', 'rgb(0, 0, 0)')
+    expect(page.locator('#shop-packs [data-pack]').first).to_have_css('border-top-width', '0px')
     expect(page.locator('#market-section')).to_have_attribute('open', '')
     expect(page.locator('#shop-packs [data-art=squad]')).to_be_visible()
     expect(page.locator('#shop-packs [data-art=premier]')).to_be_visible()
@@ -205,8 +208,14 @@ def career_flow(page, url, suffix):
     expect(page.locator('#active-objectives article')).to_have_count(3)
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
+    expect(page.locator('#reward-inbox .reward-tile').first).to_have_css('background-color', 'rgb(255, 255, 255)')
+    expect(page.locator('#claim-daily')).to_have_css('background-color', 'rgb(0, 0, 0)')
+    expect(page.locator('#claim-daily')).to_have_css('border-top-width', '0px')
+    supply_width = page.locator('#claim-supply').bounding_box()['width']
     page.locator('#claim-daily').click()
     expect(page.locator('#claim-daily')).to_have_count(0)
+    expect(page.locator('#reward-inbox .reward-tile').first).to_have_css('background-color', 'rgb(255, 255, 255)')
+    assert abs(page.locator('#claim-supply').bounding_box()['width'] - supply_width) <= 1
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('#open-free-pack.coach')).to_have_count(1)
     # Claiming the welcome gift opens Store; each earned pack opens there.

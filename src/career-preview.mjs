@@ -391,6 +391,35 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
 // Store and Claim share the same reward artwork and atomic commands.
 // Buying requires two taps; claiming uses the existing atomic commands.
 let shopSignature='',rewardSignature='';
+const shopActions='[data-claim],[data-free-pack],[data-pack],[data-buy],#claim-daily,#claim-supply,#refresh-store';
+function syncShopControls(){
+ const locked=!canChange();
+ root.querySelectorAll(shopActions).forEach(button=>{
+  if(button.id!=='claim-supply')button.disabled=locked||button.hasAttribute('data-unavailable');
+ });
+ updateSupplyCountdown();
+}
+function shopTileKey(tile){
+ const button=tile.querySelector(shopActions);
+ return tile.dataset.objectiveKey?'objective:'+tile.dataset.objectiveKey:
+  button?(button.id==='claim-daily'||button.id==='claim-supply'?button.id:
+   ['claim','freePack','pack','buy'].map(key=>button.dataset[key]===undefined?'':key+':'+button.dataset[key]).find(Boolean)||button.id):'';
+}
+function replaceShopMarkup(markup){
+ const scroller=document.querySelector('.phone'),oldY=scroller.scrollTop,top=scroller.getBoundingClientRect().top;
+ const tiles='.reward-tile,.store-pack,.objective-card,.market-player';
+ const anchors=Array.from(root.querySelectorAll(tiles)).map(tile=>({key:shopTileKey(tile),rect:tile.getBoundingClientRect()})).filter(x=>x.key&&x.rect.bottom>top&&x.rect.top<top+scroller.clientHeight);
+ const focused=document.activeElement,focusedTile=focused?.closest(tiles);
+ const focusKey=focusedTile&&root.contains(focusedTile)?shopTileKey(focusedTile):'';
+ root.innerHTML=markup;
+ const next=Array.from(root.querySelectorAll(tiles));
+ const anchor=anchors.map(a=>({a,tile:next.find(t=>shopTileKey(t)===a.key&&t.getClientRects().length)})).find(x=>x.tile);
+ let y=oldY;
+ if(anchor&&oldY>0)y=scroller.scrollTop+anchor.tile.getBoundingClientRect().top-anchor.a.rect.top;
+ scroller.scrollTop=Math.max(0,Math.min(y,scroller.scrollHeight-scroller.clientHeight));
+ if(focusKey){const button=next.find(t=>shopTileKey(t)===focusKey)?.querySelector(shopActions);if(button&&!button.disabled)button.focus({preventScroll:true});}
+}
+
 const shopDisclosures={market:true,packs:false,rewards:false};
 const opened=key=>shopDisclosures[key]?' open':'';
 function rememberShopDisclosures(){
@@ -453,14 +482,14 @@ function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
 }
 function supplyCountdown(s){const m=Math.max(0,Math.ceil((s.nextAt-serverTime())/60000));return `${Math.floor(m/60)}h ${m%60}m`;}
-function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||Boolean(busy&&!syncing)||Boolean(pendingCommand);if(node.textContent!==label)node.textContent=label;if(b.disabled!==disabled)b.disabled=disabled;}
+function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||!canChange();if(node.textContent!==label)node.textContent=label;b.toggleAttribute('data-unavailable',!ready);if(b.disabled!==disabled)b.disabled=disabled;}
 function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
 function rewardSummary(r){return [r.packs?`${number(r.packs)} ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
 function renderRewards(){
  const ready=canChange(),off=ready?'':' disabled';
  const groups=shopClaimGroups(state),supply=state.supply;
- const key=JSON.stringify([groups,supply,ready,guideStep()?.id??null]);
- if(key===rewardSignature&&root.querySelector('#reward-inbox'))return;
+ const key=JSON.stringify([groups,supply,guideStep()?.id??null]);
+ if(key===rewardSignature&&root.querySelector('#reward-inbox')){syncShopControls();return;}
  rewardSignature=key;
  rememberShopDisclosures();
  const claim=r=>rewardTile(r.id==='welcome'?'welcome':r.id.startsWith('promotion:')?'promotion':r.packs?'packs':'milestone',r.title,rewardSummary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`);
@@ -468,9 +497,9 @@ function renderRewards(){
  const labels={wins:'Wins',goals:'Goals',signings:'Signings'};
  const objectives=groups.objectives.map(o=>{
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
-  return `<article class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
+  return `<article data-objective-key="${e(o.key)}" class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
- root.innerHTML=`${shopNavigation("rewards")}<div id="reward-inbox">
+ replaceShopMarkup(`${shopNavigation("rewards")}<div id="reward-inbox">
   ${supply||groups.ready.length?`<section class="reward-section" aria-label="Earned and daily rewards">
     ${groups.ready.map(row).join('')}
     ${supply?rewardTile('supply','Supply',`${gold(supply.gold)} • <span id="supply-countdown"></span>`,`<button type="button" class="career-action reward-claim" id="claim-supply" disabled>claim</button>`):''}
@@ -478,8 +507,8 @@ function renderRewards(){
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
   ${groups.more.length?`<details class="shop-disclosure reward-section" data-shop-disclosure="rewards"${opened('rewards')}><summary><strong>More</strong><small>${groups.more.length}</small></summary><div class="disclosure-rows">${groups.more.map(row).join('')}</div></details>`:''}
   ${!supply&&!groups.ready.length&&!objectives&&!groups.more.length?'<p class="dim">Nothing to claim</p>':''}
- </div>`;
- updateSupplyCountdown();
+ </div>`);
+ syncShopControls();
  if($('claim-supply'))$('claim-supply').onclick=()=>command('claim-supply',{expectedRevision:state.supply.revision});
  if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:state.dailyLogin.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
@@ -488,21 +517,21 @@ function renderRewards(){
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled';
  const stacks=shopFreePacks(state);
- const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>[p.id,p.price]),state.inventory.length,stacks,ready,guideStep()?.id??null]);
- if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
+ const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>[p.id,p.price]),state.inventory.length,stacks,guideStep()?.id??null]);
+ if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}
  shopSignature=signature;
  rememberShopDisclosures();
  const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,`${number(s.count)} left`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,'free-pack');
- const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)&&o.baseRange?`3 players • ${o.baseRange.join('–')} OVR`:'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy • ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
- root.innerHTML=`${shopNavigation("shop")}
+ const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)&&o.baseRange?`3 players • ${o.baseRange.join('–')} OVR`:'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy • ${number(o.price)}"${state.gold<o.price||o.odds?.available===false?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
+ replaceShopMarkup(`${shopNavigation("shop")}
   ${stacks.length?`<section class="reward-section shop-featured" aria-label="Free packs">${freeRow(stacks[0],0)}</section>`:''}
   <div class="store-packs" id="shop-packs">${packRows}</div>
   ${stacks.length>1?`<details class="shop-disclosure" data-shop-disclosure="packs"${opened('packs')}><summary><strong>More packs</strong><small>${stacks.slice(1).reduce((sum,s)=>sum+s.count,0)}</small></summary><div class="disclosure-rows">${stacks.slice(1).map((s,i)=>freeRow(s,i+1)).join('')}</div></details>`:''}
   <details class="shop-disclosure" id="market-section" data-shop-disclosure="market"${opened('market')}><summary><strong>Market</strong><small id="store-countdown"></small></summary>
-   ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh • ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
-   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy • ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
-  </details>`;
- updateStoreCountdown();
+   ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh • ${number(state.shop.refreshPrice??100)}"${state.gold<(state.shop.refreshPrice??100)?' disabled data-unavailable':!ready?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
+   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy • ${number(p.price)}"${owned.has(p.id)||state.gold<p.price?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
+  </details>`);
+ syncShopControls();updateStoreCountdown();
  root.querySelectorAll('[data-free-pack]').forEach(b=>b.onclick=()=>{if(canChange())command('open-pack',{packKey:b.dataset.freePack,expectedPrice:0,focus:'auto'});});
  if($('refresh-store'))$('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
  root.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{
