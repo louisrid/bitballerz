@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=150'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=151'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -431,3 +431,5 @@ test('v148 waiting screen has no simulation and a clean unmarked tactics board',
 });
 
 test('claim gems stays green filled with white text in every button state',()=>{const css=read('src/career-preview.css');assert(css.includes('#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full){\n background:var(--gem-button);color:#fff;border:0;box-shadow:none;'));assert(css.includes('#claim-gold :is(#claim-status,#pending-gold,.action-icon){color:#fff!important;}'));assert(css.includes('#claim-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));});
+
+test('away gem earnings use the same green fill and white text as Claim Gems',()=>{const css=read('src/career-preview.css'),html=read('career-preview.html');assert(html.includes('class="away-gold"'));assert(css.includes('.away-grid>.away-gold{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}'));assert(css.includes('.away-grid>.away-gold :is(strong,span){color:#fff!important;}'));});

@@ -144,7 +144,11 @@ def career_flow(page, url, suffix):
     tiles = page.locator('.away-grid > div')
     expect(tiles).to_have_count(6)
     for tile in tiles.all():
-        expect(tile).to_have_css('background-color', 'rgb(27, 27, 27)')
+        expected_fill = 'rgb(0, 255, 69)' if tile.locator('#away-gold').count() else 'rgb(27, 27, 27)'
+        expect(tile).to_have_css('background-color', expected_fill)
+        if tile.locator('#away-gold').count():
+            expect(tile.locator('strong')).to_have_css('color', 'rgb(255, 255, 255)')
+            expect(tile.locator('span')).to_have_css('color', 'rgb(255, 255, 255)')
         expect(tile).to_have_css('border-top-width', '0px')
     boxes = [tile.bounding_box() for tile in tiles.all()]
     assert all(abs(box['width'] - boxes[0]['width']) <= 1 and abs(box['height'] - boxes[0]['height']) <= 1 for box in boxes)

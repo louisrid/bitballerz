@@ -2880,3 +2880,7 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app .setup-actions button{width:100%;}
 .career-app[data-page="squad"] #content .club-roster .empty-bench{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:60px;padding:9px 8px;border-bottom:var(--separator-width) solid var(--section-rule);background:#171717;color:#fff;}
 .career-app[data-page="squad"] #content .club-roster .empty-bench span,.career-app[data-page="squad"] #content .club-roster .empty-bench strong{font-size:var(--text-body);color:#fff;}
+
+/* V151: highlight earned gems without changing the away-grid geometry. */
+.career-app #away-summary .away-grid>.away-gold{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}
+.career-app #away-summary .away-grid>.away-gold :is(strong,span){color:#fff!important;}
