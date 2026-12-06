@@ -94,17 +94,17 @@ test('career navigation occupies the final visible viewport row without duplicat
 test('launch gate hides incomplete UI and never replays cached HTML',()=>{for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(path);assert(html.includes('data-launch="pending"'));assert(html.includes('window.bbLaunch'));assert(html.includes('bb-reveal'));}const sw=read('sw.js');assert(!sw.includes("cache.match('./index.html')"));assert(sw.includes("request.mode === 'navigate'"));assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));});
 
 
-test('v119 Utendo is the only font and weights are exactly regular or bold',()=>{
+test('v121 Utendo Bold is the sole UI font',()=>{
  const css=read('src/typography.css');
  assert(css.includes("--face: 'Utendo';"));assert(css.includes("--face-display: 'Utendo';"));
- assert.equal((css.match(/@font-face\s*\{/g)||[]).length,2);
- assert.match(css,/--weight-thin:\s*400;/);assert.match(css,/--weight-heavy:\s*700;/);
+ assert.equal((css.match(/@font-face\s*\{/g)||[]).length,1);
+ assert.match(css,/--weight-thin:\s*700;/);assert.match(css,/--weight-heavy:\s*700;/);
  for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','sw.js','src/vendor/match-sim/dist/pitch.js','src/vendor/match-sim/dist/style.css']){
   const content=read(path);assert(!/BarlowCondensed|font-family:\s*system-ui|font-family:\s*Inter|px system-ui|ui-monospace/.test(content),path);
-  for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert([400,700].includes(Number(m[1])),path+' '+m[1]);
+  for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(read(path).includes('Utendo-Regular.ttf?v=120'));assert(read(path).includes('Utendo-Bold.ttf?v=120'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=121'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -127,4 +127,14 @@ test('v120 neutral outlines use one solid divider colour',()=>{
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
   assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
  }
+});
+
+test('v121 navigation rows share an equal 20px inset and one chevron geometry',()=>{
+ const tokens=read('src/typography.css'),career=read('src/career-preview.css'),js=read('src/career-preview.mjs');
+ assert(tokens.includes('--row-inset:20px'));assert(tokens.includes('--row-arrow-size:20px'));
+ assert(tokens.includes("font-weight: 700 !important"));
+ assert(career.includes('.career-app .settings-collapse>summary{padding-inline:0;}'));
+ assert(career.includes('padding:0 var(--row-inset)'));
+ assert(career.includes('mask:var(--chevron-right) center/contain no-repeat'));
+ assert(js.includes('class="ui-chevron"'));assert(!js.includes('&rsaquo;'));
 });

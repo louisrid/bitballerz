@@ -1,13 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Regular.ttf?v=120') format('truetype');
- font-weight: 400;
- font-style: normal;
- font-display: block;
-}
-@font-face {
- font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Bold.ttf?v=120') format('truetype');
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=121') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -17,7 +10,7 @@
    Shared by the club app, the gallery and both preview pages.
    V3.0 replaces the conflicting older visual rules; gameplay is untouched. */
 :root {
-  /* Utendo Regular and Bold are the sole sitewide font faces. */
+  /* Utendo Bold is the sole sitewide font face. */
   --face-display: 'Utendo';
   --face: 'Utendo';
 
@@ -36,7 +29,7 @@
   --text-small: 13px;
   --text-tiny: 12px;
 
-  --weight-thin: 400;
+  --weight-thin: 700;
   --weight-numeral: 700;
   --weight-tiny: 700;
   --weight-small: 700;
@@ -163,7 +156,32 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 :root{font-synthesis:none;}
 :where(body,button,input,textarea,select,option,dialog,pre,code,kbd,samp,output){font-family:var(--face);font-style:normal;}
 :where(h1,h2,h3,h4,h5,h6,b,strong,button,label,summary,small){font-weight:700;}
-:where(.text-thin,.text-subtitle){font-weight:400;}
+:where(.text-thin,.text-subtitle){font-weight:700;}
 :where(input,textarea){font-size:var(--text-body);}
-input::placeholder,textarea::placeholder{font-weight:400;}
+input::placeholder,textarea::placeholder{font-weight:700;}
 :is(h1,h2,h3,.wordmark,.gallery-brand,.text-display,.text-title,.text-header,.text-subheader){letter-spacing:-.025em;line-height:1.12;}
+
+/* V121: one real bold font throughout the UI, including browser-native controls. */
+html,body,body *,body *::before,body *::after,input::placeholder,textarea::placeholder {
+ font-family: 'Utendo' !important;
+ font-weight: 700 !important;
+ font-style: normal !important;
+ font-synthesis: none;
+}
+
+/* A single rounded stroke chevron; shared spacing for navigable rows. */
+:root{
+ --row-inset:20px;
+ --row-min-height:56px;
+ --row-arrow-size:20px;
+ --chevron-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 5 7 7-7 7' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ui-chevron{
+ display:inline-block;
+ flex:none;
+ width:var(--row-arrow-size);
+ height:var(--row-arrow-size);
+ background:currentColor;
+ mask:var(--chevron-right) center/contain no-repeat;
+ -webkit-mask:var(--chevron-right) center/contain no-repeat;
+}

@@ -750,3 +750,15 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game :is(input,.input-prefix):focus-within{border-color:var(--accent);}
 #game .input-prefix input,#game #header-back{border:0;}
 #game-dialog,.notice{border:var(--edge-width) solid var(--divider);}
+
+/* V121: equal insets for club setup rows and menus; no edge-hugging labels. */
+#game .badge-category{padding-inline:var(--row-inset);column-gap:8px;min-height:48px;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) var(--row-arrow-size);}
+#game .badge-category img{width:var(--row-arrow-size);height:var(--row-arrow-size);flex:none;}
+#game .menu-pop button{padding-inline:var(--row-inset);min-height:48px;}
+#game .home-tile{padding-inline:12px;column-gap:8px;}
+#game .info-panel{padding:12px 14px;}
+#game .player{padding-inline:12px;}
+#game :is(.primary,.secondary){padding-inline:var(--row-inset);}
+#game .primary img{width:var(--row-arrow-size);height:var(--row-arrow-size);}
+#game :is(button,a,input,summary):focus-visible{box-shadow:none;}
+@media(max-width:359px){#game .badge-category{padding-inline:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) var(--row-arrow-size);column-gap:6px;}}

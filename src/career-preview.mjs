@@ -455,7 +455,7 @@ function renderShop(){
  if(guideStep()?.id==='packs')coach('#open-free-pack');
 }
 
-const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span aria-hidden="true">&rsaquo;</span></${attrs.startsWith('href')?'a':'button'}>`;
+const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span class="ui-chevron" aria-hidden="true"></span></${attrs.startsWith('href')?'a':'button'}>`;
 // Profile: your club, then the settings that matter. No menus.
 function renderAccount(){renderSettings();}
 async function clubApi(action,payload={}){

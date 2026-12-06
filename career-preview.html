@@ -22,7 +22,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
   box.querySelector('p').textContent=message;box.hidden=false;
  }
  function hide(){epoch++;clearTimeout(timer);root.dataset.launch='pending';const box=document.getElementById('launch-error');if(box)box.hidden=true;timer=setTimeout(()=>fail(),45000);}
- function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;Promise.all([document.fonts.load('400 16px Utendo'),document.fonts.load('700 16px Utendo')]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}))).catch(()=>fail('Unable to load the game font. Try again.'));}
+ function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;document.fonts.load('700 16px Utendo').then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}))).catch(()=>fail('Unable to load the game font. Try again.'));}
  window.bbLaunch={hide,reveal,fail};hide();
  window.addEventListener('pagehide',()=>{root.dataset.launch='pending';epoch++;clearTimeout(timer);});
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
@@ -39,16 +39,16 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="120" />
-    <link rel="manifest" href="./manifest.webmanifest?v=120" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=120" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=120" />
-    <link rel="stylesheet" href="./src/viewport.css?v=120" />
-    <link rel="preload" href="./assets/fonts/Utendo-Regular.ttf?v=120" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=120" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=120" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=120" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=120" />
+    <meta name="bitballerz-version" content="121" />
+    <link rel="manifest" href="./manifest.webmanifest?v=121" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=121" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=121" />
+    <link rel="stylesheet" href="./src/viewport.css?v=121" />
+
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=121" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=121" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=121" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=121" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -83,7 +83,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=120" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=121" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -102,7 +102,7 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
         </div>
       </header>
 
-      <button type="button" id="friend-match-banner" class="friend-match-banner" hidden><span id="friend-match-banner-text"></span><strong>view ›</strong></button>
+      <button type="button" id="friend-match-banner" class="friend-match-banner" hidden><span id="friend-match-banner-text"></span><strong>view <span class="ui-chevron" aria-hidden="true"></span></strong></button>
       <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
       <div class="progress-strip" id="progress-strip">
         <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-panel" aria-expanded="false" aria-label="View division and promotion requirements">-</button>
@@ -294,6 +294,6 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=120"></script>
+    <script type="module" src="./src/career-preview.mjs?v=121"></script>
   </body>
 </html>

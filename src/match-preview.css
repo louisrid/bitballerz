@@ -158,3 +158,7 @@ button:disabled{opacity:1;border-style:solid;}
 /* V120: shared dark-grey solid outlines. */
 .item,.cards div,.match-stats div,.select,.shortcuts button,.club-link{border:var(--edge-width) solid var(--divider);}
 button:disabled{border-color:var(--divider);}
+
+/* V121: exhibition rows share the same inset and bold labels. */
+body:not(.career-app) .item{padding:12px var(--row-inset);min-height:var(--row-min-height);}
+body:not(.career-app) .select{padding-inline:var(--row-inset);}
