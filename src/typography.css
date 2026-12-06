@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Barlow Condensed Black';
- src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=116') format('truetype');
+ src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=117') format('truetype');
  font-weight: 900;
  font-style: normal;
  font-display: swap;
@@ -46,20 +46,20 @@
   --hairline: #fff;
   --motion-feedback: 160ms;
   --divider: #fff;
-  --accent: #24c8ff;
+  --accent: #00c8ff;
   /* the logo swoosh: light blue into saturated blue */
-  --accent-light: #65ddff;
-  --accent-blue: #0067dc;
-  --accent-mid: #0075ce;
+  --accent-light: #00e0ff;
+  --accent-blue: #0067ff;
+  --accent-mid: #007bff;
   --accent-deep: #001e30;
   --accent-soft: #000;
-  --accent-button: #24c8ff;
-  --accent-button-hover: #65ddff;
+  --accent-button: #00c8ff;
+  --accent-button-hover: #00e0ff;
   --gold: #f2ff00;
   --gold-mid: #f2ff00;
   --gold-deep: #f2ff00;
   --gold-fill: #f2ff00;
-  --diamond: #67e8f9;
+  --diamond: #00e5ff;
   --muted: #fff;
 
   /* Rarity carries on the OVR only, never on names, kits or general text.
@@ -69,7 +69,7 @@
   --tier-uncommon: #22c55e;
   --tier-rare: #f2ff00;
   --tier-super: #ef4444;
-  --tier-diamond: #67e8f9;
+  --tier-diamond: #00e5ff;
 
   /* Finish. */
   --radius-s: 7px;
