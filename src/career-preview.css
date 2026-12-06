@@ -1491,3 +1491,21 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   border-color: #07140b;
   box-shadow: inset 0 0 0 1px #07140b;
 }
+
+/* Home league: inline disclosure, full-length page scroll, no nested page. */
+.career-app #league-card{margin-top:16px;min-height:48px;padding:8px 0;scroll-margin-top:14px;}
+.career-app #league-card[aria-expanded="true"]{border-bottom-color:transparent;}
+.career-app #league-card[aria-expanded="true"] .chevron{transform:rotate(90deg);}
+.career-app #league-panel:not([hidden]){display:grid;gap:10px;padding:8px 0 16px;min-width:0;border-bottom:1px solid #242424;}
+.career-app .league-inline-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 4px 4px;}
+.career-app .league-inline-heading strong{font-size:var(--type-medium);font-weight:var(--weight-bold);}
+.career-app .league-inline-heading small{color:#b5b5b5;font-size:var(--type-small);white-space:nowrap;}
+.career-app #league-table{gap:0;width:100%;}
+.career-app #league-table .table-row{grid-template-columns:1.5em minmax(0,1fr) 2em 2em 2.5em;gap:6px;min-height:34px;padding:6px 5px;}
+.career-app #league-table .table-head{min-height:28px;border-bottom:1px solid #333;}
+.career-app #league-table .table-club>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.career-app #league-table .table-row.is-you{background:#101b14;color:#a6e7b9;border-bottom-color:#2d4133;}
+.career-app #league-promotion{margin-top:3px;border-top:1px solid #242424;}
+.career-app #league-promotion summary{cursor:pointer;min-height:44px;padding:12px 4px;font-size:var(--type-small);font-weight:var(--weight-bold);color:#ddd;}
+.career-app #league-progress-detail{padding:8px 4px 0;}
+.career-app #league-progress-detail .journey-panel{margin-bottom:8px;}

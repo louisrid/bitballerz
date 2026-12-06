@@ -9,20 +9,20 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="103" />
-    <link rel="manifest" href="./manifest.webmanifest?v=103" />
+    <meta name="bitballerz-version" content="105" />
+    <link rel="manifest" href="./manifest.webmanifest?v=105" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=103" />
-    <link rel="stylesheet" href="./src/typography.css?v=103" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=103" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=104" />
+    <link rel="stylesheet" href="./src/viewport.css?v=105" />
+    <link rel="stylesheet" href="./src/typography.css?v=105" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=105" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=105" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=103" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=105" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,8 +45,8 @@
       <button type="button" id="friend-match-banner" class="friend-match-banner" hidden><span id="friend-match-banner-text"></span><strong>view ›</strong></button>
       <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
       <div class="progress-strip" id="progress-strip">
-        <button type="button" class="tier-badge" id="tier-badge" data-page="league" aria-label="View division and promotion requirements">-</button>
-        <button type="button" class="strip-bar" data-page="league" aria-label="View division promotion requirements">
+        <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-panel" aria-expanded="false" aria-label="View division and promotion requirements">-</button>
+        <button type="button" class="strip-bar" data-league-open aria-controls="league-panel" aria-expanded="false" aria-label="View division promotion requirements">
           <strong id="current-division" class="current-division">your division</strong><span class="strip-labels"><small id="tier-next">next division</small><small id="tier-count"></small></span>
           <progress id="elo-progress" aria-label="Progress to the next tier" value="0" max="1"></progress>
         </button>
@@ -127,11 +127,20 @@
           </button>
         </nav>
 
-        <button class="section-head league-summary" id="league-card" data-page="league" aria-label="Open the league">
+        <button class="section-head league-summary" id="league-card" type="button" aria-controls="league-panel" aria-expanded="false" aria-label="League standings">
           <span class="section-title">league</span>
           <span class="league-standing" id="league-standing"></span>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </button>
+
+        <section id="league-panel" aria-label="League standings" hidden>
+          <div class="league-inline-heading"><strong id="league-division"></strong><small id="league-form"></small></div>
+          <div id="league-table" class="mini-table league-full" role="table" aria-label="Division standings"></div>
+          <details id="league-promotion" class="league-promotion">
+            <summary>Promotion &amp; division progress</summary>
+            <div id="league-progress-detail"></div>
+          </details>
+        </section>
 
         <!-- 06 Friends -->
         <button class="section-head" data-page="leaderboards" aria-label="Open the friends ranking">
@@ -225,6 +234,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=104"></script>
+    <script type="module" src="./src/career-preview.mjs?v=105"></script>
   </body>
 </html>

@@ -210,6 +210,7 @@ function openProfile(id, slot=null){
 }
 const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home',collection:'account','club-profile':'home','friend-match':'home'};
 function changePage(next){
+ if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,true);return;}
  if(next==='tactics')next='squad';
  if(next==='elo')next='stats';
  if(next==='settings')next='account';
@@ -306,13 +307,6 @@ function leaguePointsPanel(m){
  if(!m)return '';
  return `<section class="journey-panel league-points"><strong>${number(m.points)}</strong><small>Premier League points</small></section>`;
 }
-function renderLeague(){
- const j=state.journey,s=j.season,p=j.promotion;
- const strength=state.divisions.find(d=>d.name===state.division)?.strength;
- const progress=p?promotionPanel(p):state.premierMastery?leaguePointsPanel(state.premierMastery):'';
- const relegation=s?.relegation?`<p class="league-footnote">Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:'';
- root.innerHTML=`<h2 class="page-heading">${p?'Promotion':e(state.division)}</h2>${progress}<div class="league-detail-heading"><h3 class="page-section-heading">Standings</h3>${strength?`<small>${strength[0]}–${strength[1]} opponent OVR</small>`:''}</div><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><div class="league-form-row"><small>last five</small><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div></div>${relegation}`;
-}
 function updatePromotionStrip(next){
  const progress=$('elo-progress'),p=next.journey?.promotion;
  $('current-division').textContent=next.division;
@@ -340,7 +334,6 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='player-card'){renderProfile();return;}
  if(page==='squad'){if(squadSignature===squadKey()&&root.querySelector('.formation-pitch'))return;renderSquad(disabled);return;}
  if(page==='collection'){renderCollection();return;}
- if(page==='league'){renderLeague();return;}
  if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='club-profile'){renderClubProfile();refreshClubProfile();return;}
@@ -625,13 +618,31 @@ function leagueBadge(index){
 /* Per-career simulated standings. Actual user results come from the match ledger. */
 function leagueTableMarkup(table){
  if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
- const header='<span class="table-row table-head"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
- return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
+ const header='<span class="table-row table-head" role="row"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
+ return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}" role="row"><span>${r.rank??'–'}</span><span class="table-club">${r.you?`<span class="table-crest">${clubCrest(17)}</span>`:''}<span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
+}
+let leagueSignature='';
+function setLeagueOpen(open,scroll=false){
+ const panel=$('league-panel');panel.hidden=!open;
+ $('league-card').setAttribute('aria-expanded',String(open));
+ document.querySelectorAll('[data-league-open]').forEach(b=>b.setAttribute('aria-expanded',String(open)));
+ if(open&&state)renderLeagueCard();
+ if(open&&scroll)requestAnimationFrame(()=>$('league-card').scrollIntoView({block:'start',behavior:'instant'}));
 }
 function renderLeagueCard(){
- const table=state.leagueTable;
- const points=number(table?.self?.points??0)+' pts';
+ const table=state.leagueTable,points=number(table?.self?.points??0)+' pts';
  $('league-standing').textContent=table?.rank?`#${table.rank} · ${points}`:points;
+ if($('league-panel').hidden)return;
+ const j=state.journey,p=j?.promotion,s=j?.season;
+ const signature=JSON.stringify([state.division,table,p,s?.relegation,state.premierMastery,state.account.badge]);
+ if(signature===leagueSignature)return;leagueSignature=signature;
+ $('league-division').textContent=state.division;
+ $('league-form').textContent=(table?.self?.form??[]).join(' ');
+ $('league-table').innerHTML=leagueTableMarkup(table);
+ const progress=p?promotionPanel(p):state.premierMastery?leaguePointsPanel(state.premierMastery):'';
+ const relegation=s?.relegation?`<p class="league-footnote">Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:'';
+ $('league-promotion').hidden=!progress&&!relegation;
+ $('league-progress-detail').innerHTML=progress+relegation;
 }
 function renderBoard(){
  const rows=boardResult?.rows;
@@ -928,6 +939,8 @@ $('back').onclick=()=>changePage(page==='player-card'?profileBack:page==='club-p
 
 $('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
+$('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);
+document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=()=>changePage('league'));
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(!document.hidden){lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
