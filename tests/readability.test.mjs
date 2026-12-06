@@ -61,3 +61,5 @@ test('promotion and supply are visible without exposing pack odds or reward coun
 test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-page="league"'));assert(read('src/career-preview.mjs').includes("p?.requirements.find(r=>r.key==='divisionPoints')"));});
 
 test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
+
+test('the same milestone language is used on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('premier league mastery'));assert(js.includes('Match gold bank'));assert(js.includes('collect match gold before your bank fills'));});

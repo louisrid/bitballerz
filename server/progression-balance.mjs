@@ -60,3 +60,6 @@ export function upgradeOpponent(entry,target){
 // Normal reserve: two full banks plus one squad-builder pack.
 export const normalGoldReserve=d=>2*DIVISION_RULES[d].bank+DIVISION_RULES[d].squadPack.price;
 export const rebuildSquadRating=d=>[53,61,66,72,77,81,85][d];
+
+// Long-term endgame: genuine Premier League points, one reward per milestone.
+export const PREMIER_MASTERY=Object.freeze([[1500,750,5],[4000,1500,8],[8000,2500,12],[15000,5000,15]].map(Object.freeze));

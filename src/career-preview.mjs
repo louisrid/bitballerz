@@ -163,7 +163,7 @@ function openGuide(auto=false){
   {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'they are waiting in rewards.'},
   {done:j.welcomeClaimed&&!state.freePacks,title:'open your packs',text:'each pack adds three players to your squad.'},
   {done:j.welcomeClaimed&&!state.freePacks&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
-  {done:state.stats.played>0,title:'let the matches play',text:'a match kicks off every 3 minutes, even while you are away. claim the gold each one earns.'},
+  {done:state.stats.played>0,title:'let the matches play',text:'matches continue every 3 minutes. collect match gold before your bank fills.'},
   j.complete?{done:true,title:'starter journey complete',text:'promotion now comes from recent results and squad strength.'}
    :{done:false,title:`reach ${j.next}`,text:`${j.played} / ${j.required} minimum matches · ${j.wins} / ${j.requiredWins} wins in the last 10`}
  ];
@@ -300,12 +300,16 @@ function promotionPanel(p){
  const count=promotionCount(p),total=p.requirements.length;
  return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>current division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next division</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> · 20 player packs on first promotion</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress><small>${r.value>=r.target?'complete':r.key==='quality'?'improve your starting XI':r.key==='divisionPoints'?`${number(Math.max(0,r.target-r.value))} points remaining`:r.key==='wins'||r.key==='points'?'improve recent form':'keep playing'}</small></div>`).join('')}<p class="promotion-help">Win = 3 points · draw = 1 point. Promotion is automatic when every target is met.</p></div>`;
 }
+function masteryPanel(m){
+ if(!m)return '';
+ return `<section class="journey-panel mastery-panel"><div class="mastery-heading"><small>premier league mastery</small><strong>${number(m.points)} pts</strong></div>${m.next?`<div class="promotion-target"><div><span>next milestone</span><strong>${number(m.next.target)} pts</strong></div><progress value="${Math.min(m.points,m.next.target)}" max="${m.next.target}" aria-label="Premier League mastery progress"></progress><small>${number(m.next.target-m.points)} points remaining · ${m.next.packs} packs + ${gold(m.next.gold)}</small></div>`:'<p>all mastery milestones achieved</p>'}<p class="promotion-help">Earn points in the Premier League. Milestones stay completed if you are relegated.</p></section>`;
+}
 function renderLeague(){
  const j=state.journey,s=j.season,p=j.promotion;
  const strength=state.divisions.find(d=>d.name===state.division)?.strength;
- const progress=p?promotionPanel(p):`<div class="journey-panel"><h2>${s?'Highest division reached':'Division standings'}</h2></div>`;
+ const progress=p?promotionPanel(p):state.premierMastery?masteryPanel(state.premierMastery):`<div class="journey-panel"><h2>${s?'Highest division reached':'Division standings'}</h2></div>`;
  const form=s?`<p>${s.formPoints} points in ${s.formPlayed} of the last ${s.formMatches} matches</p>${s.relegation?`<p>Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:''}`:'';
- root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${strength?`opponents ${strength[0]}–${strength[1]} ovr`:eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">simulated division · ${state.leagueTable?.rows?.length??0} clubs</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2>${form}<div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
+ root.innerHTML=`<h2>${e(state.division)}</h2><p class="dim">${strength?`opponents ${strength[0]}–${strength[1]} ovr`:eloTag(elo(state.manager?.points??state.elo))}</p>${progress}<h2 class="career-heading">league table</h2><p class="dim">${state.leagueTable?.rows?.length??0} clubs · your results decide progression</p><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><h2 class="career-heading">division form</h2>${form}<div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div>`;
 }
 function updatePromotionStrip(next){
  const progress=$('elo-progress'),p=next.journey?.promotion;
@@ -318,7 +322,7 @@ function updatePromotionStrip(next){
   $('tier-next').textContent=`↑ ${p.next}`;
   $('tier-count').textContent=points?`${number(points.value)}/${number(points.target)} pts`:`${count}/${total} targets met`;
   progress.setAttribute('aria-label',points?`${points.value} of ${points.target} division points; ${count} of ${total} targets met for ${p.next}`:`${count} of ${total} promotion targets met for ${p.next}`);
- }else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
+ }else if(next.premierMastery?.next){const m=next.premierMastery;progress.hidden=false;progress.max=m.next.target;progress.value=Math.min(m.points,m.next.target);$('tier-next').textContent='mastery';$('tier-count').textContent=`${number(m.points)}/${number(m.next.target)} pts`;progress.setAttribute('aria-label','Premier League mastery progress');}else{$('tier-next').textContent='top tier';$('tier-count').textContent='';}
 }
 function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no club yet</h2><p class="dim">Create your club or log in to start your career.</p><a class="club-link career-action" href="./?club=1">create your club or log in</a>';return;}
  const disabled=canChange()?'':' disabled';const owned=new Set(state.inventory.map(p=>p.id));
@@ -381,7 +385,7 @@ function renderRewards(){
  const stacks=state.freePackStacks??(state.freePacks>0?[{key:state.pack.key,name:state.pack.name,count:state.freePacks,available:state.pack.odds?.available!==false}]:[]);
  const goldWaiting=Boolean(state.supply&&state.pendingMatches);
  const goldReady=!!amount&&!goldWaiting&&!(busy&&!syncing)&&!pendingCommand;
- const key=JSON.stringify([waiting,login,stacks,amount,state.goldStorage,state.goldClaimRevision,state.objectives,supply,supplyReady,supplyEnabled,ready,goldReady,goldWaiting,guideStep()?.id??null]);
+ const key=JSON.stringify([waiting,login,stacks,amount,state.goldStorage,state.goldClaimRevision,state.objectives,state.premierMastery,supply,supplyReady,supplyEnabled,ready,goldReady,goldWaiting,guideStep()?.id??null]);
  if(key===rewardSignature&&root.querySelector('#reward-inbox'))return;
  rewardSignature=key;
  const summary=r=>[r.packs?`${number(r.packs)} player ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' · ');
@@ -392,13 +396,13 @@ function renderRewards(){
  const daily=login&&!login.claimed?summary(login):'claimed today';
  root.innerHTML=`<h2 class="page-heading">Rewards</h2><div id="reward-inbox">
   <section class="reward-section" aria-label="Daily rewards and match earnings">
-   ${rewardTile('gold','Match earnings',`<strong class="reward-value" id="pending-gold">${number(amount)}</strong>${state.goldStorage?' / '+number(state.goldStorage):''} gold${goldWaiting?' · settling matches':state.goldStorage&&amount>=state.goldStorage?' · bank full':''}`,`<button type="button" class="career-action reward-claim" id="claim-gold"${goldReady?'':' disabled'}>claim</button>`)}
+   ${rewardTile('gold','Match earnings',`<strong class="reward-value" id="pending-gold">${number(amount)}</strong>${state.goldStorage?' / '+number(state.goldStorage):''} gold${goldWaiting?' · settling matches':state.goldStorage&&amount>=state.goldStorage?' · bank full':''}${state.goldStorage?`<progress class="bank-progress" value="${Math.min(amount,state.goldStorage)}" max="${state.goldStorage}" aria-label="Match gold bank"></progress>`:''}`,`<button type="button" class="career-action reward-claim" id="claim-gold"${goldReady?'':' disabled'}>claim</button>`)}
    ${supply?rewardTile('supply','Supply drop',`<span id="supply-countdown">${supplyReady?'ready now':supplyCountdown(supply)}</span> · ${gold(supply.gold)}`,`<button type="button" class="career-action reward-claim" id="claim-supply"${supplyEnabled?'':' disabled'}>claim</button>`):''}
    ${rewardTile('daily','Daily reward',daily,`<button type="button" class="career-action reward-claim" id="claim-daily"${ready&&login&&!login.claimed?'':' disabled'}>${login&&!login.claimed?'claim':'claimed'}</button>`)}
   </section>
-  <h3 class="page-section-heading">Division rewards</h3><section class="reward-section">${promotions.length?promotions.map(claim).join(''):'<p class="reward-empty">no division rewards waiting</p>'}</section>
+  <h3 class="page-section-heading">Career rewards</h3><section class="reward-section">${promotions.length?promotions.map(claim).join(''):'<p class="reward-empty">no division rewards waiting</p>'}</section>
   <h3 class="page-section-heading">Player packs</h3><section class="reward-section">${stacks.length?stacks.map((s,i)=>rewardTile('packs',s.name,`<strong class="reward-value">${number(s.count)}</strong> left · 3 players each`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,`pack-${e(s.key)}`)).join(''):'<p class="reward-empty">no unopened packs</p>'}</section>
-  <h3 class="page-section-heading">Objectives</h3><section class="reward-section">${milestones.map(claim).join('')}${objectives||'<p class="reward-empty">no objectives waiting</p>'}</section>
+  <h3 class="page-section-heading">Objectives</h3><section class="reward-section">${milestones.map(claim).join('')}${state.division==='Premier League'?masteryPanel(state.premierMastery):''}${objectives||'<p class="reward-empty">no objectives waiting</p>'}</section>
  </div>`;
  $('claim-gold').onclick=()=>command('claim-gold',{expectedRevision:state.goldClaimRevision});
  $('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
@@ -410,10 +414,10 @@ function renderRewards(){
 }
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange();
- const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.shop.poolSize,state.inventory.length,ready]);
+ const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.shop.poolSize,state.shop.capacity,state.inventory.length,ready]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
- const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)?`3 players · ${o.baseRange.join('–')} standard ovr`:['elite','elite2'].includes(o.key)?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
+ const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)?`3 players · ${o.baseRange.join('–')} standard OVR`:['elite','elite2'].includes(o.key)?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
  root.innerHTML=`<h2 class="page-heading">Shop</h2>
   <h3 class="page-section-heading">Player packs</h3><div class="store-packs" id="shop-packs">${packRows}</div>
   <div class="store-heading"><h3 class="page-section-heading">Transfer market</h3>${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}</div><div class="market-meta"><p class="dim" id="store-countdown"></p>${state.shop.poolSize?`<small>${state.shop.players.length}/${state.shop.capacity??15} available · England + Europe</small>`:''}</div>
@@ -593,7 +597,7 @@ function renderLeagueCard(){
  $('league-badge').innerHTML=leagueBadge(index);
  $('league-name').textContent=state.division;
  const progress=p?.requirements.find(r=>r.key==='divisionPoints')??p?.requirements.find(r=>r.key==='points'||r.key==='wins');
- $('league-sub').textContent=p&&progress?`${number(progress.value)}/${number(progress.target)} ${progress.key==='wins'?'wins':'pts'} · ${promotionCount(p)}/${p.requirements.length} targets met`:season?'highest division':'division standings';
+ $('league-sub').textContent=p&&progress?`${number(progress.value)}/${number(progress.target)} ${progress.key==='wins'?'wins':'pts'} · ${promotionCount(p)}/${p.requirements.length} targets met`:state.premierMastery?.next?`${number(state.premierMastery.points)}/${number(state.premierMastery.next.target)} mastery pts`:season?'highest division':'division standings';
  $('league-standing').textContent=table?.rank?`#${table.rank} · ${table.self.points} pts`:'0 pts';
  $('league-table').innerHTML=leagueTableMarkup(table,true);
 }

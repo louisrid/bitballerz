@@ -157,6 +157,8 @@ def career_flow(page, url, suffix):
     assert page.locator('#claim-daily, #open-free-pack, [data-claim]').count() == 0
     page.locator('.dock-tab[data-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
+    assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+    page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
     page.locator('#claim-daily').click()
     expect(page.locator('#claim-daily')).to_be_disabled()
     page.locator('[data-claim=welcome]').click()
@@ -226,7 +228,9 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
     expect(page.locator('#shop-store [data-profile]')).to_have_count(len(career_api(page, url)['shop']['players']))
-    page.locator('#shop-store [data-profile]').first.click()
+    assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+    page.screenshot(path=str(OUT / f'shop-{suffix}.png'))
+    page.locator('#shop-store [data-profile]').last.click()
     expect(page.locator('.player-hero .player-tier')).to_have_text('Diamond')
     if suffix == 'mobile':
         page.screenshot(path=str(OUT / 'career-profile-mobile.png'))
@@ -234,8 +238,10 @@ def career_flow(page, url, suffix):
     # Shop is a dock tab, so it has no back button: the dock goes home.
     expect(page.locator('#back')).to_be_hidden()
     page.locator('.dock-tab[data-tab=home]').click()
-    page.locator('[data-page=league]').click()
-    expect(page.locator('.journey-panel progress')).to_be_visible()
+    page.locator('.section-head[data-page=league]').click()
+    expect(page.locator('.journey-panel progress').first).to_be_visible()
+    assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+    page.screenshot(path=str(OUT / f'league-{suffix}.png'))
     page.locator('#back').click()
 
     page.request.post(url + 'test/advance')

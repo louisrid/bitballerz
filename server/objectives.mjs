@@ -1,5 +1,6 @@
 import {rewardPackKey} from './pack-balance.mjs';
 import {V10_OBJECTIVE_LEVELS} from './economy-balance.mjs';
+import {PREMIER_MASTERY} from './progression-balance.mjs';
 export const OBJECTIVE_TRACKS=Object.freeze([
  {key:'wins',title:'Win matches',metric:s=>s.stats.won,levels:[[10,500,2],[50,1000,3],[150,2000,5],[500,4000,8]]},
  {key:'goals',title:'Score goals',metric:s=>s.stats.goalsFor,levels:[[25,300,1],[100,750,2],[300,1500,3],[1000,3000,5]]},
@@ -25,4 +26,30 @@ export function objectivesView(state,modern=false){
   const next=track.levels.find(([target])=>value<target&&!state.rewards?.some(r=>r.id===rewardId(track.key,target)));
   return {key:track.key,title:track.title,value,next:next?{target:next[0],gold:next[1],packs:next[2]}:null};
  });
+}
+
+// Carry genuine Premier League points across subsequent top-flight visits.
+// Seed existing saves from their current table/season, not invented results.
+export function premierPoints(state){
+ const table=state.divisionTable;
+ const current=table?.division==='Premier League'?(Number(table.rows?.[0]?.points)||0):state.divisionIndex===6&&state.season?3*(Number(state.season.won)||0)+(Number(state.season.drawn)||0):0;
+ return Math.max(0,Number(state.premierPointsTotal??current)||0);
+}
+export function recordPremierPoints(state,active,score){
+ if(active.division!=='Premier League')return;
+ state.premierPointsTotal=premierPoints(state)+(score[0]>score[1]?3:score[0]===score[1]?1:0);
+}
+export function unlockPremierMastery(state,division){
+ if(division!==6&&state.premierPointsTotal===undefined)return;
+ const points=premierPoints(state);
+ for(const [target,gold,packs] of PREMIER_MASTERY){
+  if(points<target)break;
+  const id='premier:'+target;
+  if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title:'Premier League · '+target.toLocaleString('en-GB')+' points',gold,packs,packType:'progress6',claimed:false,objective:'premier'});
+ }
+}
+export function premierMasteryView(state,division){
+ if(division!==6&&state.premierPointsTotal===undefined)return null;
+ const points=premierPoints(state),next=PREMIER_MASTERY.find(([target])=>points<target);
+ return {points,next:next?{target:next[0],gold:next[1],packs:next[2]}:null,completed:PREMIER_MASTERY.filter(([target])=>points>=target).length,total:PREMIER_MASTERY.length};
 }
