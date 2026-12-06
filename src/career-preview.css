@@ -2814,11 +2814,11 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 @media(max-width:359px){.career-app{--shop-action-size:72px;}}
 
 /* V146: confirmed claim motion, neutral typography and a complete inline club roster. */
-.career-app #home .primary-actions>#claim-gold:not(:disabled){
- background:#242424;color:#fff;border:0;box-shadow:none;
+.career-app #home .primary-actions>#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full){
+ background:var(--gem-button);color:#fff;border:0;box-shadow:none;
 }
-.career-app #home .primary-actions>#claim-gold:not(:disabled) :is(#claim-status,#pending-gold,.action-icon){color:#fff;}
-.career-app #home .primary-actions>#claim-gold:not(:disabled) :is(.gem-face,.gem-sparkle){fill:var(--gem);}
+.career-app #home .primary-actions>#claim-gold :is(#claim-status,#pending-gold,.action-icon){color:#fff!important;}
+.career-app #home .primary-actions>#claim-gold :is(.gem-face,.gem-sparkle){fill:#fff;}
 .career-app :is(.rarity-uncommon .player-tier,.rarity-uncommon .player-rating,.rarity-uncommon .player-name,.rarity-uncommon .ovr,.record-goals .record-label,.record-cleanSheets .record-label,.record-saves .record-label){color:#fff;}
 .career-app[data-page="rewards"] #content #reward-inbox button.reward-claim{color:#fff;}
 .career-app[data-page="rewards"] #content #reward-inbox button.reward-claim[data-unavailable]{background:#444;color:#fff;}

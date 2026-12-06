@@ -60,7 +60,7 @@ test('away summary is dismissible and uses settled career stats',()=>{const html
 
 test('club history shows all-time leaders with responsive records rather than XI-only top scorer',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('Club history'));assert(js.includes('All-time leaders'));assert(js.includes('clubHistoryMarkup(state.history,true,stats.played)'));assert(!js.includes('xi top scorer'));assert(css.includes('.record-leader'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));assert(css.includes('[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }'));});
 
-test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes("'Supply'"));assert(js.includes('supply-countdown'));});
+test('promotion remains visible while supply and other standalone rewards are absent from Claim',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));const claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){'));assert(!claim.includes('supply-countdown'));assert(!claim.includes('claim-supply'));});
 
 test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-league-open'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
 
@@ -85,7 +85,7 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
  assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
- assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
+ assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
  for(const target of ['.player-hero','.league-full','.friend-lineup','.settings-card','.live-player','.objective-card','.team-sheet','.dock-pill'])assert(css.includes(target));
 });
@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=148'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=149'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -429,3 +429,5 @@ test('v148 waiting screen has no simulation and a clean unmarked tactics board',
  assert(js.includes('id="start-career"'));assert(js.includes('class="formation-player empty-slot'));
  assert(css.includes('.formation-pitch.team-sheet::after{content:none;display:none;}'));
 });
+
+test('claim gems stays green filled with white text in every button state',()=>{const css=read('src/career-preview.css');assert(css.includes('#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full){\n background:var(--gem-button);color:#fff;border:0;box-shadow:none;'));assert(css.includes('#claim-gold :is(#claim-status,#pending-gold,.action-icon){color:#fff!important;}'));assert(css.includes('#claim-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));});
