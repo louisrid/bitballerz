@@ -302,6 +302,13 @@ def career_flow(page, url, suffix):
             child = row.locator(selector).bounding_box()
             assert abs(child['y'] + child['height']/2 - bounds['y'] - bounds['height']/2) <= 1
     assert abs(league.bounding_box()['width'] - friends.bounding_box()['width']) <= 1
+    group = page.locator('#home-links').bounding_box()
+    league_box, friends_box = league.bounding_box(), friends.bounding_box()
+    assert abs(friends_box['y'] - league_box['y'] - league_box['height']) <= 0.5
+    assert abs(group['height'] - league_box['height'] - friends_box['height'] - 2) <= 0.5
+    for row in (league, friends):
+        expect(row).to_have_css('border-top-width', '0px')
+        expect(row).to_have_css('border-bottom-width', '2px')
     assert abs(league.locator('.section-title').bounding_box()['x'] - friends.locator('.section-title').bounding_box()['x']) <= 1
     assert abs(league.locator('.chevron').bounding_box()['x'] - friends.locator('.chevron').bounding_box()['x']) <= 1
     page.locator('#league-card').click()
