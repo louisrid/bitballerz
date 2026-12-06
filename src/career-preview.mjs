@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, playerKit, attributeBars, tacticsPlayerTile} from './player-design.mjs?v=160';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers} from './player-design.mjs?v=167';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -549,16 +549,17 @@ function finishPackReveal(skip=false){
  $('pack-moment-gain').hidden=!(lastPack?.upgrade?.delta>0);
  $('pack-moment-ok').disabled=false;
  $('pack-moment-ok').textContent='continue';
+ if(layer.classList.contains('pack-large'))cards.scrollTo({top:0,behavior:skip?'auto':'smooth'});
  if(layer.open)$('pack-moment-ok').focus({preventScroll:true});
 }
 function showPackMoment(receipt){
- cancelPackTimers();const layer=$('pack-moment'),cards=$('pack-moment-cards'),players=receipt.players??[];
+ cancelPackTimers();const layer=$('pack-moment'),cards=$('pack-moment-cards'),players=sortPackPlayers(receipt.players??[]);
  const timing=packRevealTiming(players.length,matchMedia('(prefers-reduced-motion: reduce)').matches);
  $('pack-moment-kicker').textContent='opening pack';
  $('pack-moment-title').textContent=receipt.packName||'pack opened';
  layer.classList.toggle('pack-large',players.length>=20);
  cards.innerHTML=players.map(p=>playerCard(p)).join('');
- [...cards.children].forEach((card,i)=>{const p=players[i];card.dataset.packBand=p.ovr<55?'base-low':p.ovr<60?'base-mid':'base-high';card.insertAdjacentHTML('beforeend',`<small class="pack-rarity">${e(p.rarity)}</small>`);});
+ [...cards.children].forEach((card,i)=>{const p=players[i];card.insertAdjacentHTML('beforeend',`<small class="pack-rarity">${e(p.rarity)}</small>`);});
  cards.scrollTop=0;
  const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=true;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
  const nodes=[...cards.querySelectorAll('.player-card-entry')];

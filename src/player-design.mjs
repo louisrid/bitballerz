@@ -56,3 +56,10 @@ export function attributeBars(player) {
 export function tacticsPlayerTile(player, paint, trim, role){
  return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'–')}</strong><span class="tile-role">${escapeText(role)}</span>`;
 }
+
+/* Pack results are ordered by actual rarity, then OVR, highest first. Do not mutate the receipt. */
+export function sortPackPlayers(players){
+ const rank={diamond:4,super:3,legendary:3,rare:2,uncommon:1,base:0};
+ const tier=p=>rank[String(p.rarity??'base').toLowerCase()]??0;
+ return [...players].sort((a,b)=>tier(b)-tier(a)||b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
+}

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {newCareer,publicCareer,applyCommand,ROLES,RULES,pendingMatches} from '../server/career.mjs';
 import {MEGA_WELCOME_START_MS} from '../server/pack-balance.mjs';
+import {sortPackPlayers} from '../src/player-design.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 import {shopFreePacks} from '../src/shop-ui.mjs';
 import {packRevealTiming} from '../src/league-overview.mjs';
@@ -28,3 +29,26 @@ test('forty distinct players are credited once, with a legal XI and no gems spen
 });
 test('legacy welcome grants retain their original recipe',()=>{const s=newCareer(a,catalogue,MEGA_WELCOME_START_MS-1);assert.equal(s.freePacks,10);assert(s.freePackTypes.every(k=>k==='welcome'));});
 test('mega welcome appears once with the correct count and long accessible reveal',()=>{assert.deepEqual(shopFreePacks({rewards:[{id:'welcome',packType:'welcome40',packs:1,claimed:false}]}),[{key:'welcome40',name:'Welcome Pack',count:1,available:true,playerCount:40}]);assert(packRevealTiming(40).end>=16000);assert(packRevealTiming(40).end<=18000);assert.equal(packRevealTiming(40,true).end,0);});
+
+test('improved welcome pack keeps forty real players, raises the base range by four OVR and includes an uncommon',()=>{
+ for(const seedValue of [1,17,73,117,623,2026]){
+  const s=newCareer(a,catalogue,now);s.gold=40000;
+  let seed=seedValue;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+  const r=applyCommand(s,a,catalogue,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng});
+  assert.equal(r.players.length,40);assert.equal(new Set(r.players.map(p=>p.id)).size,40);
+  assert(r.players.every(p=>p.ovr>=54));assert(r.players.some(p=>p.rarity==='Uncommon'&&p.ovr>=70&&p.ovr<=73));
+  assert(bestLineup(r.players,ROLES));assert.equal(s.gold,40000);assert.equal(s.freePacks,0);
+  const sorted=sortPackPlayers(r.players);for(let i=1;i<sorted.length;i++)assert(sorted[i-1].ovr>=sorted[i].ovr);
+ }
+});
+test('pack order is rarity first then rating, preserving the receipt',()=>{
+ const input=[{id:'low',rarity:'Base',ovr:55},{id:'elite',rarity:'Super',ovr:85},{id:'best',rarity:'Diamond',ovr:90},{id:'rare2',rarity:'Rare',ovr:81},{id:'rare1',rarity:'Rare',ovr:77},{id:'base',rarity:'Base',ovr:63}];
+ assert.deepEqual(sortPackPlayers(input).map(p=>p.id),['best','elite','rare2','rare1','base','low']);
+ assert.equal(input[0].id,'low');
+});
+test('third Louis reset template is exactly the fresh upgraded career with 40000 gems',()=>{
+ const sql=readFileSync(new URL('../netlify/database/migrations/20261206232500_louis_welcome_quality_reset.sql',import.meta.url),'utf8');
+ const s=JSON.parse(sql.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
+ const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
+ assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('7b38b8f3-2d27-4898-8a67-f2a194ea523b'));
+});

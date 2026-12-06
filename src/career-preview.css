@@ -3061,15 +3061,19 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app #home #friends-card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;}
 .career-app #home #friends-card #friend-rows button.friend-row{background:transparent;border-radius:0;box-shadow:none;}
 
-/* V166: full-card rarity fills and a bounded forty-player reveal. */
-.career-app #pack-moment .player-card-entry{--pack-fill:#343434;--pack-ink:#fff;background:var(--pack-fill);color:var(--pack-ink);border:0;}
-.career-app #pack-moment .player-card-entry.rarity-base[data-pack-band="base-mid"]{--pack-fill:#34546a;}
-.career-app #pack-moment .player-card-entry.rarity-base[data-pack-band="base-high"]{--pack-fill:#254872;}
-.career-app #pack-moment .player-card-entry.rarity-uncommon{--pack-fill:#008a10;}
-.career-app #pack-moment .player-card-entry.rarity-rare{--pack-fill:#fff45c;--pack-ink:#000;}
-.career-app #pack-moment :is(.rarity-super,.rarity-legendary){--pack-fill:#b4242f;}
-.career-app #pack-moment .player-card-entry.rarity-diamond{--pack-fill:#00cef8;--pack-ink:#000;}
-.career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role,.pack-rarity){color:var(--pack-ink)!important;opacity:1;}
+/* V167: exact shared rarity colours fill the entire pack card, not just its rating. */
+.career-app #pack-moment .player-card-entry{
+ --pack-fill:var(--tier-base);--pack-ink:#000;
+ box-sizing:border-box;background:var(--pack-fill)!important;color:var(--pack-ink);
+ border:0!important;box-shadow:none;opacity:1;
+}
+.career-app #pack-moment .player-card-entry.rarity-uncommon{--pack-fill:var(--tier-uncommon);--pack-ink:#fff;}
+.career-app #pack-moment .player-card-entry.rarity-rare{--pack-fill:var(--tier-rare);}
+.career-app #pack-moment .player-card-entry:is(.rarity-super,.rarity-legendary){--pack-fill:var(--tier-super);}
+.career-app #pack-moment .player-card-entry.rarity-diamond{--pack-fill:var(--tier-diamond);}
+.career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role,.pack-rarity){color:var(--pack-ink)!important;background:transparent;opacity:1;text-shadow:none;}
+.career-app #pack-moment .player-card-entry:not(.revealed){opacity:0;}
+.career-app #pack-moment .player-card-entry:focus-visible{outline:var(--edge-width) solid #fff;outline-offset:2px;}
 .career-app #pack-moment .pack-rarity{font-size:var(--text-tiny);line-height:1.1;text-transform:uppercase;}
 .career-app #pack-moment.pack-large{box-sizing:border-box;overflow:hidden;}
 .career-app #pack-moment.pack-large .pack-moment-inner{display:flex;flex-direction:column;align-self:stretch;min-height:0;height:100%;max-height:100%;gap:12px;}

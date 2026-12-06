@@ -9,7 +9,7 @@ export const ECONOMY_V9_START_MS = Date.UTC(2026,11,6,0,0);
 export const MEGA_WELCOME_START_MS = Date.UTC(2026,11,6,23,14);
 export const MEGA_WELCOME_COUNT = 40;
 export const PACKS = Object.freeze({
-  welcome40: {name:'Welcome Pack',price:0,min:50,max:59,high:55,odds:[20,120,800],playerCount:MEGA_WELCOME_COUNT},
+  welcome40: {name:'Welcome Pack',price:0,min:54,max:63,high:59,odds:[20,120,800],playerCount:MEGA_WELCOME_COUNT},
   welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
   recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
   recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
@@ -81,7 +81,7 @@ const emptyOdds = () => Object.fromEntries(TIERS.map(tier => [tier, 0]));
 
 export function packOdds(offer, all, owned) {
   const seen = new Set(owned.map(p => p.id));
-  if(offer.key==='welcome40')return {available:all.filter(p=>!seen.has(p.id)&&rarity(p)==='base'&&p.ovr>=50&&p.ovr<=59).length>=MEGA_WELCOME_COUNT};
+  if(offer.key==='welcome40')return {available:all.filter(p=>!seen.has(p.id)&&rarity(p)==='base'&&p.ovr>=PACKS.welcome40.min&&p.ovr<=PACKS.welcome40.max).length>=MEGA_WELCOME_COUNT};
   const standard = topFlight(offer.key);
   const counts = emptyOdds();
   for (const player of all) {
@@ -141,16 +141,19 @@ export function validatePackSelection(offer,body){
 function drawMegaWelcome(all,owned,roles,rng){
   const seen=new Set(owned.map(p=>p.id)),selected=[];
   const eligible=()=>all.filter(p=>!seen.has(p.id));
-  const base=()=>eligible().filter(p=>rarity(p)==='base'&&p.ovr>=50&&p.ovr<=59);
+  const recipe=PACKS.welcome40;
+  const base=()=>eligible().filter(p=>rarity(p)==='base'&&p.ovr>=recipe.min&&p.ovr<=recipe.max);
   if(base().length<MEGA_WELCOME_COUNT)return [];
   const pick=pool=>{if(!pool.length)return false;const p=pool[rng(pool.length)];if(!p)throw Error('Invalid pack random index');selected.push(p);seen.add(p.id);return true;};
   for(const role of [...roles,...roles])if(!pick(base().filter(p=>fitsRole(p,role)))&&!pick(base()))return [];
-  while(selected.length<30)if(!pick(base()))return [];
+  // Modest starter boost: one 70–73 OVR uncommon, in addition to the original ten featured draws.
+  while(selected.length<29)if(!pick(base()))return [];
+  if(!pick(eligible().filter(p=>p.rarity.toLowerCase()==='uncommon'&&p.ovr>=70&&p.ovr<=73))&&!pick(base()))return [];
   for(let i=0;i<10;i++){
     const roll=rng(10000),hit=roll<20?'diamond':roll<120?'super':roll<800?'rare':'base';
     let chosen=false;
     for(const tier of lowerTiers(hit)){
-      const candidates=tier==='base'?base().filter(p=>p.ovr>=55):eligible().filter(p=>rarity(p)===tier&&(tier!=='rare'||p.ovr<=82));
+      const candidates=tier==='base'?base().filter(p=>p.ovr>=recipe.high):eligible().filter(p=>rarity(p)===tier&&(tier!=='rare'||p.ovr<=82));
       if(pick(candidates)){chosen=true;break;}
     }
     if(!chosen&&!pick(base()))return [];
