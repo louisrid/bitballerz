@@ -540,17 +540,22 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .result-rewards { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: var(--text-small); color: var(--gold); font-weight: var(--weight-tiny); }
 
 /* status, dialogs and the gold transfer */
-/* Status messages float above the dock as a short toast, so they never push
-   the home screen out of shape or sit unseen at the bottom of a long page. */
+/* Compact top-centre toast, independent of the scroll and layout. */
 #career-notice {
-  position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--dock) + max(8px, env(safe-area-inset-bottom)) + 10px);
-  width: max-content; max-width: min(calc(var(--phone-width) - 32px), calc(100% - 32px));
-  padding: 9px 16px; border-radius: 999px; background: var(--surface); border: var(--edge-width) solid var(--edge-strong);
-  font: inherit; font-size: var(--text-small); font-weight: var(--weight-text); line-height: 1.4;
-  text-align: center; overflow-wrap: anywhere; pointer-events: none; box-shadow: 0 6px 24px rgb(0 0 0 / .6);
+  position:fixed;z-index:1100;left:50%;transform:translateX(-50%);
+  top:calc(var(--career-viewport-top,0px) + max(8px,env(safe-area-inset-top)) + 46px);bottom:auto;
+  width:max-content;max-width:min(calc(var(--phone-width) - 32px),calc(100% - 32px));
+  padding:8px 14px;border:0;outline:0;border-radius:var(--radius-s);
+  background:var(--stat-surface);color:#fff;box-shadow:none;
+  font-size:var(--text-small);font-weight:var(--weight-text);line-height:1.25;
+  text-align:center;overflow-wrap:anywhere;pointer-events:none;
 }
-#career-notice[hidden] { display: none; }
+#career-notice:not([hidden]){animation:career-notice-in 110ms ease-out both;}
+#career-notice.closing:not([hidden]){animation:career-notice-out 130ms ease-in both;}
+#career-notice[hidden]{display:none;}
+@keyframes career-notice-in{from{opacity:0;}to{opacity:1;}}
+@keyframes career-notice-out{from{opacity:1;}to{opacity:0;}}
+@media(prefers-reduced-motion:reduce){#career-notice:not([hidden]),#career-notice.closing:not([hidden]){animation:none;}}
 #retry { margin-top: 0; color: var(--gold); border-color: var(--divider); flex-shrink: 0; }
 .gold-transfer { position: fixed; z-index: 40; color: var(--gold); font-size: var(--text-subheader); font-weight: var(--weight-numeral); pointer-events: none; }
 #career-confirm {
@@ -2654,7 +2659,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #guide .guide-steps li:last-child{border-bottom:0;}
 .career-app #league-overview-close{border:0;}
 .career-app .coach{box-shadow:none;}
-.career-app #home .section-head[data-page="leaderboards"]{border-top:0;}
+
 .career-app :is(.settings-collapse,.shop-disclosure)>summary{border:0;box-shadow:none;}
 
 /* Keep keyboard focus visible without adding a second concentric white box. */
@@ -2718,4 +2723,43 @@ body.career-app{--dock:var(--control-nav);}
 @media(max-height:600px){
  .career-app #away-summary .away-panel{padding-top:26px;gap:12px;}
  .career-app #away-summary .away-grid>div{min-height:64px;padding-block:9px;}
+}
+
+/* V142: both home navigation rows use the exact same geometry and type. */
+.career-app #home>button:is(#league-card,#friends-header){
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto var(--row-arrow-size);
+ align-items:center;justify-items:start;column-gap:12px;
+ height:60px;min-height:60px;max-height:60px;width:100%;
+ padding:0 var(--section-inset);margin:0;flex:0 0 60px;
+ border:0;border-top:var(--separator-width) solid transparent;
+ border-bottom:var(--separator-width) solid var(--section-rule);
+ border-radius:0;background:#000;box-shadow:none;text-align:left;
+}
+.career-app #home>button#league-card{border-top-color:var(--section-rule);}
+.career-app #home>button:is(#league-card,#friends-header)>.section-title{
+ display:block;grid-column:1;margin:0;padding:0;align-self:center;
+ font-family:var(--face-display);font-size:var(--text-subheader);
+ font-weight:var(--weight-bold);line-height:1.2;letter-spacing:-.02em;
+ white-space:nowrap;
+}
+.career-app #home>button#league-card>.league-standing{
+ grid-column:2;align-self:center;justify-self:end;margin:0;padding:0;
+ font-size:var(--text-body);line-height:1.2;text-align:right;
+}
+.career-app #home>button:is(#league-card,#friends-header)>.chevron{
+ grid-column:3;grid-row:1;align-self:center;justify-self:center;
+ width:var(--row-arrow-size);height:var(--row-arrow-size);margin:0;padding:0;
+}
+/* The away panel emerges from a pure black backdrop, with no outer frame. */
+html[data-launch="ready"] .career-app #away-summary[open]{
+ border:0;outline:0;box-shadow:none;background:#000;
+ animation:none;transition:none;opacity:1;transform:none;
+}
+.career-app #away-summary[open]::backdrop{background:#000;}
+.career-app #away-summary[open] .away-panel{animation:away-panel-in 180ms ease-out both;}
+.career-app #away-summary[open].closing .away-panel{animation:away-panel-out 140ms ease-in both;}
+@keyframes away-panel-in{from{opacity:0;}to{opacity:1;}}
+@keyframes away-panel-out{from{opacity:1;}to{opacity:0;}}
+@media(prefers-reduced-motion:reduce){
+ .career-app #away-summary[open] .away-panel,.career-app #away-summary[open].closing .away-panel{animation:none;}
 }

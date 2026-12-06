@@ -118,6 +118,7 @@ def career_flow(page, url, suffix):
     # Presentation-only test; real away statistics continue to come from the server.
     page.evaluate("document.getElementById('away-summary').showModal()")
     expect(page.locator('#away-summary')).to_be_visible()
+    expect(page.locator('#away-summary')).to_have_css('border-top-width', '0px')
     tiles = page.locator('.away-grid > div')
     expect(tiles).to_have_count(6)
     for tile in tiles.all():
@@ -292,7 +293,17 @@ def career_flow(page, url, suffix):
     expect(page.locator('#league-overview .league-pyramid-tier.current')).to_have_count(1)
     page.locator('#league-overview-close').click()
     expect(page.locator('#league-overview')).to_be_hidden()
-    assert abs(page.locator('#league-card').bounding_box()['height']-page.locator('.section-head[data-page=leaderboards]').bounding_box()['height']) < 1
+    league = page.locator('#league-card')
+    friends = page.locator('#friends-header')
+    for row in (league, friends):
+        expect(row).to_have_css('height', '60px')
+        bounds = row.bounding_box()
+        for selector in ('.section-title', '.chevron'):
+            child = row.locator(selector).bounding_box()
+            assert abs(child['y'] + child['height']/2 - bounds['y'] - bounds['height']/2) <= 1
+    assert abs(league.bounding_box()['width'] - friends.bounding_box()['width']) <= 1
+    assert abs(league.locator('.section-title').bounding_box()['x'] - friends.locator('.section-title').bounding_box()['x']) <= 1
+    assert abs(league.locator('.chevron').bounding_box()['x'] - friends.locator('.chevron').bounding_box()['x']) <= 1
     page.locator('#league-card').click()
     expect(page.locator('#league-panel')).to_be_visible()
     expect(page.locator('#home')).to_be_visible()

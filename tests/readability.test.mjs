@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=141'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=142'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -348,4 +348,22 @@ test('v141 compact dark stat tiles and a smaller away heading',()=>{
  assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  assert(css.includes('#away-summary #away-continue:focus-visible{\n outline:0;'));
  assert(html.includes('id="away-title" tabindex="-1" autofocus'));assert(!html.includes('id="away-continue" class="career-action wide" autofocus'));
+});
+
+test('v142 top-centre notification fades quickly without moving layout or being interrupted by sync',()=>{
+ const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');
+ const toast=css.match(/#career-notice\s*\{([^}]+)\}/)[1];
+ assert(toast.includes('position:fixed'));assert(toast.includes('left:50%'));assert(toast.includes('top:calc('));
+ assert(toast.includes('bottom:auto'));assert(toast.includes('border:0;outline:0'));assert(toast.includes('pointer-events:none'));
+ assert(css.includes('career-notice-in 110ms'));assert(css.includes('career-notice-out 130ms'));
+ assert(js.includes('noticeTimer=setTimeout(hideNotice,1000)'));assert(js.includes('else if(!pendingCommand&&noticePersistent)inform'));
+});
+test('v142 home row geometry is identical and away modal fades only after manual dismissal',()=>{
+ const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
+ assert(html.includes('id="friends-header"'));assert(html.includes('<span class="section-title">friends</span>'));
+ assert(css.includes('button:is(#league-card,#friends-header)'));assert(css.includes('height:60px;min-height:60px;max-height:60px'));
+ assert(css.includes('html[data-launch="ready"] .career-app #away-summary[open]{\n border:0;outline:0;box-shadow:none'));
+ assert(css.includes('away-panel-in 180ms'));assert(css.includes('away-panel-out 140ms'));
+ assert(js.includes("dialog.classList.add('closing')"));assert(js.includes("setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140)"));
+ assert(js.includes('const AWAY_MIN_MS=10000;'));assert(!js.includes('setTimeout(()=>closeAwaySummary'));
 });
