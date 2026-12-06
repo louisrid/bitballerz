@@ -1,5 +1,5 @@
 :root {
-  --green: #00ff45;
+  --green: #008438;
   --black: #000;
   --white: #fff;
   --paper-hover: #fff;
@@ -662,7 +662,7 @@ input:focus,.input-prefix:focus-within{border-color:var(--divider);}
 .loading-group{gap:10px;}
 .loading-group .splash-wordmark{font-size:var(--text-title);font-weight:var(--weight-heavy);letter-spacing:-.04em;}
 .loading-group .loading-status{color:#fff;font-size:var(--text-tiny);font-weight:var(--weight-small);}
-.loading-group .loading-status::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:#00ff45;animation:connection-pulse 1.2s ease-in-out infinite alternate;}
+.loading-group .loading-status::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:#008438;animation:connection-pulse 1.2s ease-in-out infinite alternate;}
 @keyframes connection-pulse{to{opacity:.3;}}
 html #header-back{background:transparent;border:0;box-shadow:none;}
 @media(prefers-reduced-motion:reduce){.loading-group .loading-status::after{animation:none;}}

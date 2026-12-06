@@ -49,7 +49,7 @@ with preview() as url, sync_playwright() as pw:
   print('OBJECTIVE GEOMETRY',w,json.dumps(audit),flush=True)
   assert len(audit)==3
   assert max(x['height'] for x in audit)-min(x['height'] for x in audit)<1
-  assert all(x['center']<1 and min(x['pad'])>=16 and abs(x['pad'][0]-x['pad'][1])<1 and abs(x['track'][0]-x['track'][1])<1 and x['track'][2]==3 and x['track'][3]>=16 and len(set(x['border']+[x['divider']]))==1 and x['trackColor']=='rgb(56, 56, 56)' and not x['overflow'] and (not x['action'] or (x['action']['border']=='0px' and x['action']['fill']=='rgb(0, 255, 69)' and x['action']['center']<1)) for x in audit),audit
+  assert all(x['center']<1 and min(x['pad'])>=16 and abs(x['pad'][0]-x['pad'][1])<1 and abs(x['track'][0]-x['track'][1])<1 and x['track'][2]==3 and x['track'][3]>=16 and len(set(x['border']+[x['divider']]))==1 and x['trackColor']=='rgb(56, 56, 56)' and not x['overflow'] and (not x['action'] or (x['action']['border']=='0px' and x['action']['fill']=='rgb(0, 132, 56)' and x['action']['center']<1)) for x in audit),audit
   # Real claim handler remains connected after wrapping the action.
   page.locator('#active-objectives .objective-ready button').first.click()
   expect(page.locator('#active-objectives .objective-ready')).to_have_count(1)

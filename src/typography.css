@@ -58,10 +58,10 @@
   --accent-soft: #000;
   --accent-button: #00b5f5;
   --accent-button-hover: #00c9f8;
-  --gold: #00ff45;
-  --gold-mid: #00ff45;
-  --gold-deep: #00ff45;
-  --gold-fill: #00ff45;
+  --gold: #008438;
+  --gold-mid: #008438;
+  --gold-deep: #008438;
+  --gold-fill: #008438;
   --diamond: #00cef8;
   --muted: #fff;
 
@@ -69,7 +69,7 @@
      Five target tiers; the live economy still runs on four, so uncommon is
      defined and reserved until the fifth tier is calibrated. */
   --tier-base: #fff;
-  --tier-uncommon: #00ff45;
+  --tier-uncommon: #008438;
   --tier-rare: #fff45c;
   --tier-super: #ef4444;
   --tier-diamond: #00cef8;
