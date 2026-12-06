@@ -479,7 +479,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   padding: 15px;
   overflow: auto;
 }
-#game-dialog::backdrop { background: rgb(0 0 0 / .75); }
+#game-dialog::backdrop { background:#000; }
 #game-dialog form { display: grid; gap: 13px; }
 #game-dialog h2 { font-size: var(--text-body); overflow-wrap: anywhere; }
 #game-dialog .secondary { flex-basis: min(95px, 30%); }
@@ -564,7 +564,7 @@ input[aria-invalid="true"] { border-style: dashed; }
   .secondary:hover, .small-btn:hover, .surface-icon:hover, .home-tile:hover { background: #000; border-color: var(--edge-strong); }
   .menu-pop button:hover { background: #000; }
 }
-.primary:active { filter: brightness(.92); }
+.primary:active { filter:none; }
 .secondary:active, .small-btn:active, .surface-icon:active, .home-tile:active { background: #000; }
 button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
   outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none;
@@ -597,7 +597,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-style: solid; }
 .notice { --ink: #fff; background: var(--surface); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
 /* V3.0: popups sit on the pure black canvas, not the card surface. */
 #game-dialog { --ink: #fff; background: var(--canvas); border: var(--edge-width) solid var(--edge); border-radius: var(--radius-l); }
-#game-dialog::backdrop { background: rgb(0 0 0 / .85); }
+#game-dialog::backdrop { background:#000; }
 .account-details { border-top: 1px solid var(--divider); }
 .play-career {
   background: linear-gradient(165deg, var(--accent-mid) 0%, var(--accent-deep) 100%);
@@ -716,3 +716,10 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game :is(.section-label,.tile-label,.field label,.primary,.secondary,.small-btn){font-weight:var(--weight-bold);}
 #game :is(.primary,.secondary,.small-btn):disabled{--ink:#fff;background:#000;color:#fff;border:1px dashed #fff;opacity:1;}
 .progress-dots i{background:#000;border:1px solid #fff;}.progress-dots .done{background:#fff;}.progress-dots .active{background:var(--accent);border-color:var(--accent);}
+
+/* V116: secondary controls share the pure black and white outline treatment. */
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon){background:#000;color:#fff;border-color:#fff;opacity:1;box-shadow:none;}
+#game :is(.secondary,.small-btn,.home-tile,.badge-category,.category-options .option,.menu-pop button,.surface-icon):not(:disabled):is(:hover,:active){background:#000;color:#fff;border-color:#fff;filter:none;}
+#game :is(.page-title,.page-title h1,.section-label,.tile-label,.info-panel strong,.welcome-word,.splash-wordmark,.wordmark){font-family:var(--face-display);font-weight:var(--weight-heavy);font-style:normal;letter-spacing:.005em;line-height:1.08;}
+#game :is(.primary,.secondary,.small-btn){font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.025em;}
+#game :is(.tile-description,.header-handle,.body-text,.subtle,.empty-state,.welcome-tag,.loading-status){font-family:var(--face);font-weight:var(--weight-thin);opacity:1;}

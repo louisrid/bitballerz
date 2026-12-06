@@ -10,15 +10,15 @@ const isKeeper = player => primaryPosition(player) === 'GK';
 /* Every owned player wears the selected club kit whatever their original club.
    Goalkeepers wear a separate keeper kit built from the same club identity, so
    the two are always distinguishable without inventing a second palette. */
-export function kitFor(player, paint = '#f0f0f0', trim = '#777777') {
-  const shirtColour = hex(paint, '#f0f0f0'), trimColour = hex(trim, '#777777');
+export function kitFor(player, paint = '#ffffff', trim = '#000000') {
+  const shirtColour = hex(paint, '#ffffff'), trimColour = hex(trim, '#000000');
   return isKeeper(player)
     ? {shirt: trimColour, trim: shirtColour, keeper: true}
     : {shirt: shirtColour, trim: trimColour, keeper: false};
 }
 
-export function shirt(paint = '#f0f0f0', trim = '#777777') {
-  return `<span class="player-shirt" style="--shirt:${hex(paint,'#f0f0f0')};--trim:${hex(trim,'#777777')}" aria-hidden="true"></span>`;
+export function shirt(paint = '#ffffff', trim = '#000000') {
+  return `<span class="player-shirt" style="--shirt:${hex(paint,'#ffffff')};--trim:${hex(trim,'#000000')}" aria-hidden="true"></span>`;
 }
 
 /* The one shared player representation: the club kit with the squad number

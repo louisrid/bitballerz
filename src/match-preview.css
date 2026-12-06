@@ -141,3 +141,8 @@ small, .dim, .preview-sub { letter-spacing: 0; }
 
 /* V115: readable monochrome match controls. */
 button:disabled{opacity:1;border-style:dashed;}
+
+/* V116 exhibition follows the same outlined secondary control system. */
+.shortcuts button,.club-link{background:#000;color:#fff;border:1px solid #fff;opacity:1;box-shadow:none;}
+.shortcuts button{font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.025em;}
+.score b,.cards strong,.match-stats strong,.metric strong{font-family:var(--face-display);font-weight:var(--weight-heavy);letter-spacing:.01em;}

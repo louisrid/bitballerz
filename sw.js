@@ -1,9 +1,9 @@
-const VERSION = '115';
+const VERSION = '116';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
   ...versioned([
-    'manifest.webmanifest', 'assets/brand/mark.png',
+    'manifest.webmanifest', 'assets/brand/mark.png', 'assets/fonts/BarlowCondensed-Black.ttf',
     ...['viewport.css', 'typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs'].map(name => 'src/' + name),
     ...['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'search', 'dice', 'check', 'settings',
       'users', 'menu', 'close', 'refresh'].map(name => 'assets/ui/' + name + '-icon.svg'),

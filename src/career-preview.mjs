@@ -620,11 +620,11 @@ function leagueBadge(index){
 /* Per-career simulated standings. Actual user results come from the match ledger. */
 function leagueOpponentBadge(row){
  const name=String(row.name??'').toLowerCase();
- const colours=[[/arsenal|liverpool|manchester united|nottingham forest|wrexham|sunderland/,'#c74747'],[/chelsea|everton|leicester|portsmouth|ipswich|birmingham/,'#467fce'],[/manchester city|coventry/,'#7ab6de'],[/newcastle|fulham|tottenham|preston/,'#d3d3d3'],[/wolves|watford|norwich/,'#c3a13d'],[/aston villa|west ham|burnley/,'#963c60'],[/plymouth|forest green/,'#4d9667']];
- const colour=colours.find(([pattern])=>pattern.test(name))?.[1]??'#777c83';
+ const colours=[[/arsenal|liverpool|manchester united|nottingham forest|wrexham|sunderland/,'#c74747'],[/chelsea|everton|leicester|portsmouth|ipswich|birmingham/,'#467fce'],[/manchester city|coventry/,'#7ab6de'],[/newcastle|fulham|tottenham|preston/,'#ffffff'],[/wolves|watford|norwich/,'#c3a13d'],[/aston villa|west ham|burnley/,'#963c60'],[/plymouth|forest green/,'#4d9667']];
+ const colour=colours.find(([pattern])=>pattern.test(name))?.[1]??'#ffffff';
  const hash=[...name].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
  const shapes=['M12 2 21 6v7c0 5-4 8-9 10-5-2-9-5-9-10V6Z','M12 2 22 12 12 22 2 12Z','M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Z'];
- return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[hash%shapes.length]}" fill="${colour}"/><path d="M8 12h8" stroke="#141414" opacity=".5" stroke-width="2"/></svg>`;
+ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[hash%shapes.length]}" fill="${colour}"/><path d="M8 12h8" stroke="#000" stroke-width="2"/></svg>`;
 }
 function leagueTableMarkup(table){
  if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
@@ -757,7 +757,7 @@ function renderClubProfile(){
 /* Opponent clubs have no badge of their own, so they get a neutral shield in
    their real kit colour rather than an invented crest. */
 function kitShield(colour){
- const paint=/^#[0-9a-f]{6}$/i.test(colour)?colour:'#8b8f96';
+ const paint=/^#[0-9a-f]{6}$/i.test(colour)?colour:'#ffffff';
  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 5.8v7.4c0 5.2-3.7 8.5-9 10.3-5.3-1.8-9-5.1-9-10.3V5.8Z" fill="${paint}" stroke="rgba(255,255,255,.3)" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 }
 function clubCrest(size){

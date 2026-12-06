@@ -1,8 +1,17 @@
+@font-face {
+ font-family: 'Barlow Condensed Black';
+ src: url('../assets/fonts/BarlowCondensed-Black.ttf?v=116') format('truetype');
+ font-weight: 900;
+ font-style: normal;
+ font-display: swap;
+}
+
 /* bitballerz design system V3.0 — tokens.
    Shared by the club app, the gallery and both preview pages.
    V3.0 replaces the conflicting older visual rules; gameplay is untouched. */
 :root {
   /* The native system sans-serif keeps metrics and weight consistent on each device. */
+  --face-display: 'Barlow Condensed Black', 'HelveticaNeue-CondensedBlack', 'Arial Narrow', system-ui, sans-serif;
   --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 
   /* Typography contract: eight approved semantic roles. All font sizes
@@ -135,3 +144,7 @@ small{line-height:1.3;}
 .text-thin{font-weight:var(--weight-thin);}
 :where(.text-subtitle,.text-tiny,small){font-weight:var(--weight-thin);}
 input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--weight-thin);}
+
+/* V116 condensed black typography: only display text uses the narrow face. */
+:is(h1,h2,h3,.wordmark,.gallery-brand,.text-display,.text-title,.text-header,.text-subheader){font-family:var(--face-display);font-weight:var(--weight-heavy);font-style:normal;letter-spacing:.005em;line-height:1.06;}
+.text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
