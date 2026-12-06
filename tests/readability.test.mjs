@@ -82,7 +82,7 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1\.5px/);
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
  assert.match(tokens,/--edge:\s*#787878/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
@@ -110,7 +110,7 @@ test('v121 Utendo Bold is the sole UI font',()=>{
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'1.5px','edge-width-strong':'1.5px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#787878','edge-strong':'#787878',hairline:'#787878',divider:'#787878','edge-width':'2px','edge-width-strong':'2px','radius-m':'13px','gold':'#00ff45','gold-fill':'#00ff45','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
@@ -123,8 +123,8 @@ test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
  assert.match(tokens,/--edge:\s*#787878;/);
  assert.match(tokens,/--edge-strong:\s*#787878;/);
- assert.match(tokens,/--edge-width:\s*1\.5px;/);
- assert.match(tokens,/--edge-width-strong:\s*1\.5px;/);
+ assert.match(tokens,/--edge-width:\s*2px;/);
+ assert.match(tokens,/--edge-width-strong:\s*2px;/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
   assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
  }
@@ -143,7 +143,7 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
 test('v122 common control rhythm and balanced icon-label groups',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--control-gap:10px;'));
- assert(tokens.includes('--edge-width: 1.5px;'));assert(tokens.includes('--divider: #787878;'));
+ assert(tokens.includes('--edge-width: 2px;'));assert(tokens.includes('--divider: #787878;'));
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
@@ -196,7 +196,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
 
 test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
- assert(tokens.includes('--edge-width: 1.5px;'));
+ assert(tokens.includes('--edge-width: 2px;'));
  assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider: #787878;'));
  assert(tokens.includes('--section-gap:24px;'));

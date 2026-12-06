@@ -1,3 +1,4 @@
+import {leagueOverviewMarkup,packRevealTiming} from './league-overview.mjs';
 import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=113';
 import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
@@ -97,7 +98,7 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  renderFriends();
 
  ownedProfile=bestFormation(state.inventory,FORMATIONS,state.formation);savedProfile=formationScore(state.inventory,state.roles,state.lineup);
- renderTactics();renderClub();renderLastResult();renderLeagueCard();renderGuide();
+ renderTactics();renderClub();renderLastResult();renderLeagueCard();renderLeagueOverview();renderGuide();
  if(page==='home'&&!state.journey.complete&&!guideSeen())openGuide(true);
  updateAwaySummary(next);
  const transition=state.lastDivisionChange||state.lastPromotion;
@@ -382,15 +383,36 @@ function twoTap(button,run){
  button.dataset.label=button.innerHTML;button.dataset.armed='1';button.innerHTML=button.dataset.confirm||'tap to confirm';
  button._disarm=setTimeout(()=>{if(button.isConnected&&button.dataset.armed){delete button.dataset.armed;button.innerHTML=button.dataset.label;}},4000);
 }
-function showPackMoment(receipt){
- const layer=$('pack-moment');
- $('pack-moment-kicker').textContent=receipt.free?'free pack':'new players';
- $('pack-moment-title').textContent=receipt.packName||'pack opened';
- $('pack-moment-cards').innerHTML=(receipt.players||[]).map(p=>playerCard(p)).join('');
- const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=!gain;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
- if(!layer.open)layer.showModal();
+let packTimers=[],packRevealing=false;
+function cancelPackTimers(){packTimers.forEach(clearTimeout);packTimers=[];}
+function packLater(fn,ms){packTimers.push(setTimeout(fn,ms));}
+function finishPackReveal(){
+ cancelPackTimers();packRevealing=false;
+ const layer=$('pack-moment'),cards=$('pack-moment-cards');
+ layer.classList.remove('pack-opening');$('pack-anticipation').hidden=true;
+ cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
+ $('pack-moment-kicker').textContent=lastPack?.free?'free pack':'new players';
+ $('pack-moment-gain').hidden=!(lastPack?.upgrade?.delta>0);
+ $('pack-moment-ok').textContent='continue';
 }
-function hidePackMoment(){$('pack-moment').close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
+function showPackMoment(receipt){
+ cancelPackTimers();const layer=$('pack-moment'),cards=$('pack-moment-cards'),players=receipt.players??[];
+ const timing=packRevealTiming(players.length,matchMedia('(prefers-reduced-motion: reduce)').matches);
+ $('pack-moment-kicker').textContent='opening pack';
+ $('pack-moment-title').textContent=receipt.packName||'pack opened';
+ cards.innerHTML=players.map(p=>playerCard(p)).join('');
+ const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=true;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
+ const nodes=[...cards.querySelectorAll('.player-card-entry')];
+ packRevealing=timing.end>0;layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
+ nodes.forEach(card=>{card.disabled=packRevealing;});
+ $('pack-moment-ok').textContent=packRevealing?'skip reveal':'continue';
+ if(!layer.open)layer.showModal();layer.scrollTop=0;
+ if(!packRevealing){finishPackReveal();return;}
+ packLater(()=>{$('pack-anticipation').hidden=true;layer.classList.remove('pack-opening');$('pack-moment-kicker').textContent='revealing players';},timing.start);
+ nodes.forEach((card,i)=>packLater(()=>{card.classList.add('revealed');},timing.start+i*timing.step));
+ packLater(finishPackReveal,timing.end);
+}
+function hidePackMoment(){cancelPackTimers();packRevealing=false;$('pack-moment').close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing':`${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
@@ -635,11 +657,18 @@ function leagueTableMarkup(table){
  const header='<span class="table-row table-head" role="row"><span>#</span><span class="table-club">club</span><span>p</span><span>w</span><span>pts</span></span>';
  return header+table.rows.map(r=>`<span class="table-row${r.you?' is-you':''}" role="row"><span>${r.rank??'–'}</span><span class="table-club"><span class="table-crest">${r.you?clubCrest(17):leagueOpponentBadge(r)}</span><span>${e(r.name)}</span></span><span>${r.played}</span><span>${r.won}</span><span>${r.points}</span></span>`).join('');
 }
-let leagueSignature='';
+let overviewSignature='';
+ function renderLeagueOverview(){
+  const dialog=$('league-overview');if(!state||!dialog.open)return;
+  const markup=leagueOverviewMarkup(state);if(markup===overviewSignature)return;
+  overviewSignature=markup;$('league-overview-body').innerHTML=markup;
+ }
+ function openLeagueOverview(){if(!state)return;const dialog=$('league-overview');if(!dialog.open)dialog.showModal();renderLeagueOverview();}
+ let leagueSignature='';
 function setLeagueOpen(open,scroll=false){
  const panel=$('league-panel');panel.hidden=!open;
  $('league-card').setAttribute('aria-expanded',String(open));
- document.querySelectorAll('[data-league-open]').forEach(b=>b.setAttribute('aria-expanded',String(open)));
+
  if(open&&state)renderLeagueCard();
  if(open&&scroll)requestAnimationFrame(()=>$('league-card').scrollIntoView({block:'start',behavior:'instant'}));
 }
@@ -975,11 +1004,13 @@ root.addEventListener('click',event=>{
 const BACK_TO={'player-card':null,'friends-search':'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home'};
 $('back').onclick=()=>changePage(page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home');
 
-$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
+$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>packRevealing?finishPackReveal():hidePackMoment();$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(packRevealing)finishPackReveal();else hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};$('match-stats-open').onclick=()=>changePage('match');$('elo').onclick=()=>changePage('stats');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
 document.addEventListener('click',event=>{if(event.target.closest('[data-friend-search]')){friendSearchBack=page;changePage('friends-search');}});
 $('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);
-document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=()=>changePage('league'));
+document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=openLeagueOverview);
+ $('league-overview-close').onclick=()=>$('league-overview').close();
+ $('league-overview').addEventListener('click',event=>{if(event.target===$('league-overview'))$('league-overview').close();});
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';if(id!=null){if(pitch.highlight?.id!==id)tagPlayer(id,false);}else if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';if(!tagHeld)pitch.highlight=null;});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id,true);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});

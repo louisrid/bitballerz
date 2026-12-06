@@ -128,8 +128,8 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
       <button type="button" id="friend-match-banner" class="friend-match-banner" hidden><span id="friend-match-banner-text"></span><strong>view <span class="ui-chevron" aria-hidden="true"></span></strong></button>
       <!-- 02 Progress strip: tier badge, progress to the next tier, Elo. -->
       <div class="progress-strip" id="progress-strip">
-        <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-panel" aria-expanded="false" aria-label="View division and promotion requirements">-</button>
-        <button type="button" class="strip-bar" data-league-open aria-controls="league-panel" aria-expanded="false" aria-label="View division promotion requirements">
+        <button type="button" class="tier-badge" id="tier-badge" data-league-open aria-controls="league-overview" aria-haspopup="dialog" aria-label="View division and promotion requirements">-</button>
+        <button type="button" class="strip-bar" data-league-open aria-controls="league-overview" aria-haspopup="dialog" aria-label="View division promotion requirements">
           <strong id="current-division" class="current-division">your division</strong><span class="strip-labels"><small id="tier-next">next division</small><small id="tier-count"></small></span>
           <progress id="elo-progress" aria-label="Progress to the next tier" value="0" max="1"></progress>
         </button>
@@ -245,9 +245,9 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
       <!-- Pack opening: the new players in the middle of the screen, then ok. -->
       <dialog id="pack-moment" class="pack-moment" aria-labelledby="pack-moment-title">
         <div class="pack-moment-inner">
-          <p class="pack-moment-kicker" id="pack-moment-kicker">new players</p>
+          <p class="pack-moment-kicker" id="pack-moment-kicker" role="status">new players</p>
           <h2 id="pack-moment-title">pack opened</h2>
-          <div class="pack-reveal" id="pack-moment-cards"></div>
+          <div class="pack-contents"><div id="pack-anticipation" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="12" y="7" width="40" height="50" rx="7" fill="#242424" stroke="currentColor" stroke-width="2"/><path d="m32 17 12 15-12 15-12-15z" fill="currentColor"/><path d="m46 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor"/></svg></div><div class="pack-reveal" id="pack-moment-cards"></div></div>
           <p class="pack-moment-gain" id="pack-moment-gain" hidden></p>
           <button type="button" class="career-action wide" id="pack-moment-ok" autofocus>continue</button>
         </div>
@@ -266,6 +266,9 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
           </div>
           <button type="button" class="career-action wide">continue</button>
         </div>
+      </dialog>
+      <dialog id="league-overview" aria-labelledby="league-overview-title">
+        <div class="league-overview-inner"><header><h2 id="league-overview-title">your league</h2><button id="league-overview-close" type="button" aria-label="Close league overview" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header><div id="league-overview-body"></div></div>
       </dialog>
       <dialog id="guide" aria-labelledby="guide-title" aria-describedby="guide-intro">
         <div class="guide-panel">
