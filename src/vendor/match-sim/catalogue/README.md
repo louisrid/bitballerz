@@ -49,3 +49,6 @@ See `CAREER-PREVIEW.md` in the host repository. Runtime version `2026-12-03-draf
 ## V49 catalogue revision
 
 Runtime version `2026-12-03-draft3` adds 1,018 reference-informed player records from a second snapshot, bringing the total to 1,515 reference-informed drafts, 11 exact benchmark records and 130 provisional players. The runtime keeps fictional names and stable IDs. Its audit metadata records the sources, revisions and matching method. The source workbook remains an editorial snapshot. See [the career preview guide](../../../../CAREER-PREVIEW.md) for pack pools and progression thresholds.
+
+## V97 continental recruitment
+The original English fixture catalogue is unchanged. The server-only world market adds 1,080 stable fictional recruitment cards from Spain, Germany, Italy, France, the Netherlands and Portugal. Ratings are generated game values in the existing 50–92 range, with role-specific attributes and original rarity thresholds. These are not current real-world squads. The market and newer squad-builder/division reward packs share the expanded recruitment pool, while original welcome and Premier League pack pools remain English.

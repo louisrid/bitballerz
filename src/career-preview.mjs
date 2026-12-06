@@ -1,13 +1,13 @@
-import {mountFriendGames} from './friend-ui.mjs?v=96';
-import {selectMatchNotice} from './match-notices.mjs?v=96';
+import {mountFriendGames} from './friend-ui.mjs?v=97';
+import {selectMatchNotice} from './match-notices.mjs?v=97';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=96';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=97';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=96';
+import {mountMatchFocus} from './match-focus.mjs?v=97';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=96';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=97';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -199,8 +199,9 @@ function playerCard(player, paint=state.active.fixture.teams[0]) {
 function playerButton(player, paint=state.active.fixture.teams[0], label='') {
  return `<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(player.name)}${label}">${playerMarkup(player,paint.colour,paint.ink)}</button>`;
 }
-function item(player, action='') {
- return `<div class="player-line">${playerButton(player)}${action}</div>`;
+function item(player, action='',source=false) {
+ const origin=source&&player.sourceLeague?`<small class="market-origin">${e(player.sourceLeague)} · ${e(player.sourceClub??'')}</small>`:'';
+ return `<div class="player-line${origin?' market-player':''}">${playerButton(player)}${action}${origin}</div>`;
 }
 function findPlayer(id){
  return state.inventory.find(p=>p.id===id) ?? state.shop.players.find(p=>p.id===id)
@@ -286,6 +287,7 @@ function renderProfile(){
  const kit=state.active.fixture.teams[index===1?1:0];
  const stats=state.performance?.players?.[p.id]||{};
  root.innerHTML=`<section class="player-hero ${colour(p)}">${portrait(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(p.name)}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
+  ${p.sourceLeague?`<p class="player-origin">${e(p.sourceLeague)} · ${e(p.sourceClub??'')}</p>`:''}
   <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
   ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap this player</button>'}`;
  if(profileSlot!==null) $('replace-player').onclick=()=>{
@@ -364,7 +366,7 @@ function showPackMoment(receipt){
 function hidePackMoment(){const layer=$('pack-moment');layer.classList.remove('is-open');layer.hidden=true;lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=`free refresh in ${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardIcon(kind){
- const paths={daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-5"/>',promotion:'<path d="M7 3h10v8a5 5 0 0 1-10 0V3ZM7 5H3v3q0 5 5 5M17 5h4v3q0 5-5 5M12 16v5M7 21h10"/>',welcome:'<path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C8 6 6 5 6 3.5 6 1 10 2 12 6Zm0 0c4 0 6-1 6-2.5C18 1 14 2 12 6Z"/>',milestone:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'};
+ const paths={supply:'<path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7M9 16h6"/>',daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-5"/>',promotion:'<path d="M7 3h10v8a5 5 0 0 1-10 0V3ZM7 5H3v3q0 5 5 5M17 5h4v3q0 5-5 5M12 16v5M7 21h10"/>',welcome:'<path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C8 6 6 5 6 3.5 6 1 10 2 12 6Zm0 0c4 0 6-1 6-2.5C18 1 14 2 12 6Z"/>',milestone:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'};
  return kind==='gold'?COIN:kind==='packs'?PACK_ICON:`<svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.milestone}</svg>`;
 }
 function rewardTile(kind,title,detail,button,extra=''){
@@ -408,14 +410,14 @@ function renderRewards(){
 }
 function renderShop(){
  const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange();
- const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.inventory.length,ready]);
+ const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.shop.poolSize,state.inventory.length,ready]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
  const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)?`3 players · ${o.baseRange.join('–')} standard ovr`:['elite','elite2'].includes(o.key)?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
  root.innerHTML=`<h2 class="page-heading">Shop</h2>
   <h3 class="page-section-heading">Player packs</h3><div class="store-packs" id="shop-packs">${packRows}</div>
-  <div class="store-heading"><h3 class="page-section-heading">Transfer market</h3>${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}</div><p class="dim" id="store-countdown"></p>
-  <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>state.shop.manualRefresh===false?a.price-b.price:0).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`)).join('')}</div>`;
+  <div class="store-heading"><h3 class="page-section-heading">Transfer market</h3>${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}</div><div class="market-meta"><p class="dim" id="store-countdown"></p>${state.shop.poolSize?`<small>${number(state.shop.poolSize)} players · England + Europe</small>`:''}</div>
+  <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>state.shop.manualRefresh===false?a.price-b.price:0).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">no unowned players in this rotation</p>'}</div>`;
  updateStoreCountdown();
  if($('refresh-store'))$('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
  root.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{
@@ -531,7 +533,7 @@ function renderStats(){
 }
 
 function renderClaimButton(){
- const available=!!state&&(Boolean(state.claimableGold)||Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
+ const available=!!state&&(Boolean(state.claimableGold&&(!state.supply||!state.pendingMatches))||Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
  const shortcut=$('rewards-action'),tab=document.querySelector('.dock-tab[data-tab=rewards]');
  shortcut.classList.toggle('reward-ready',available);
  tab?.classList.toggle('reward-ready',available);

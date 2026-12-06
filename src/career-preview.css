@@ -1175,3 +1175,13 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 .career-app button.strip-bar { width:100%; text-align:left; padding:0; border:0; background:transparent; box-shadow:none; min-width:0; }
 .career-app button.strip-bar:focus-visible { outline:2px solid #ff83c2; outline-offset:3px; }
+
+/* Compact source labels without adding another card. */
+.market-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; margin:0 0 8px; color:#bdbdbd; }
+.market-meta p,.market-meta small { margin:0; font-size:var(--type-tiny); }
+.market-player { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; min-width:0; }
+.market-player .player-entry { min-width:0; }
+.market-player .career-action { grid-column:2; grid-row:1 / span 2; align-self:center; min-height:44px; }
+.market-origin { grid-column:1; min-width:0; padding:0 0 5px 8px; color:#bdbdbd; font-size:var(--type-tiny); overflow-wrap:anywhere; }
+.player-origin { margin:8px 0; color:#bdbdbd; font-size:var(--type-small); overflow-wrap:anywhere; }
+@media(max-width:359px) { .market-player { gap:0 5px; } .market-origin { padding-left:5px; } }

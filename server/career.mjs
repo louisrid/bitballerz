@@ -13,6 +13,7 @@ import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards
 import { ensureSeason } from './seasons.mjs';
 import {unlockObjectives,objectivesView} from './objectives.mjs';
 import {buildClubHistory} from './club-history.mjs';
+import {recruitmentPlayers,worldShopPreview,packPlayerPool} from './world-market.mjs';
 import {PROGRESSION_START_MS,DIVISION_STRENGTH,CAREER_STORAGE,CAREER_EARNINGS,CAREER_GOAL_GOLD,CAREER_GOAL_CAP,opponentTarget,divisionOpponentIndex,upgradeOpponent} from './progression-balance.mjs';
 import {ECONOMY_V10_START_MS,V10_MATCH_EARNINGS,V10_GOAL_GOLD,V10_GOAL_CAP,V10_STORAGE,V10_NPC_EASE,V10_OPPONENT_BOOST,V10_SHOP_PRICES} from './economy-balance.mjs';
 import {newDivisionTable,recordDivisionRound,divisionTableView} from './division-table.mjs';
@@ -87,7 +88,7 @@ export function fictionalRoster(key,ovr){
  });
 }
 const catalogueIndexes=new WeakMap();
-function catalogueIndex(catalogue){let index=catalogueIndexes.get(catalogue);if(!index){index=new Map(catalogue.clubs.flatMap(c=>c.players.map(p=>[p.id,p])));catalogueIndexes.set(catalogue,index);}return index;}
+function catalogueIndex(catalogue){let index=catalogueIndexes.get(catalogue);if(!index){index=new Map(recruitmentPlayers(catalogue).map(p=>[p.id,p]));catalogueIndexes.set(catalogue,index);}return index;}
 function inventory(state,index){return [...state.starters,...state.ownedIds.map(id=>index.get(id)).filter(Boolean)]}
 function group(p){return ['RB','CB','LB','DEF'].includes(p)?'DEF':['CM','CDM','CAM','MID'].includes(p)?'MID':['RW','ST','LW','FWD'].includes(p)?'FWD':p}
 export const compatible=fitsRole;
@@ -282,9 +283,10 @@ export const SHOP_PRICES=Object.freeze({base:[100,10,50],uncommon:[400,50,70],ra
 export const BALANCED_SHOP_PRICES=Object.freeze({base:[120,10,50],uncommon:[400,75,70],rare:[1250,250,77],super:[3800,700,83],diamond:[10000,1500,88]});
 export const SHOP_ROTATION_MS=2*60*60*1000;
 export function priceFor(player,balanced=false,modern=false){const tier=(modern?V10_SHOP_PRICES:balanced?BALANCED_SHOP_PRICES:SHOP_PRICES)[player.rarity.toLowerCase()];if(!tier)throw err(400,'Not offered in the shop.');const [from,step,floor]=tier;return from+Math.max(0,player.ovr-floor)*step;}
-function playerSummary(p){return {id:p.id,name:p.name,number:p.number,nationalityCode:p.nationalityCode,position:cardPosition(p),primaryPosition:cardPosition(p),secondaryPositions:[],gamePositions:[cardPosition(p)],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:calibratedStrikerAttributes(p),attributeStatus:p.attributeStatus};}
+function playerSummary(p){return {id:p.id,name:p.name,number:p.number,nationalityCode:p.nationalityCode,position:cardPosition(p),primaryPosition:cardPosition(p),secondaryPositions:[],gamePositions:[cardPosition(p)],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:calibratedStrikerAttributes(p),attributeStatus:p.attributeStatus,...(p.sourceLeague?{sourceLeague:p.sourceLeague,sourceClub:p.sourceClub,sourceCountry:p.sourceCountry}:{})};}
 function offerSummary(p,balanced=false,modern=false){return {...playerSummary(p),price:priceFor(p,balanced,modern)};}
 export function shopFor(catalogue,now,state=null){
+ if(now>=PROGRESSION_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`world:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,poolSize:recruitmentPlayers(catalogue).length,players:worldShopPreview(catalogue,slot,new Set(state?.ownedIds??[])).map(p=>offerSummary(p,true,true))};}
  if(now>=ECONOMY_V10_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v10:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v10:${slot}`,new Set(state?.ownedIds??[]),true,true).map(p=>offerSummary(p,true,true))};}
  if(now>=ECONOMY_V9_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v9:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v9:${slot}`,new Set(state?.ownedIds??[]),true).map(p=>offerSummary(p,true))};}
  const day=Math.floor(now/UTC_DAY_MS),count=state?.shopRotation?.day===day?state.shopRotation.count:0;
@@ -354,7 +356,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   if(state.gold<offer.price)throw err(409,'Not enough gold.');
   const owned=inventory(state,index);
   const roles=offer.key==='welcome'?ROLES:rolesFor(state.formation??DEFAULT_FORMATION);
-  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},[...index.values()],owned,roles,rng);
+  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-state.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},packPlayerPool(catalogue,offer,now>=PROGRESSION_START_MS),owned,roles,rng);
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gold spent.');
   if(offer.free){
    state.freePacks--;const earnedIndex=state.freePackTypes.indexOf(offer.key);state.freePackTypes.splice(Math.max(0,earnedIndex),1);
@@ -396,11 +398,12 @@ export function publicCareer(state,account,catalogue,now){
  const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,balanced=now>=ECONOMY_V9_START_MS,modern=now>=ECONOMY_V10_START_MS;
  if(modern)unlockObjectives(state,DIVISIONS.indexOf(division),true);
  const offer=packOffer(state,DIVISIONS.indexOf(division),null,false,premierOnly,premierPrice,balanced,modern);
- offer.odds=packOdds(offer,[...index.values()],players);
+ const pool=o=>packPlayerPool(catalogue,o,now>=PROGRESSION_START_MS);
+ offer.odds=packOdds(offer,pool(offer),players);
  const counts=new Map();
  for(let i=0;i<state.freePacks;i++){const key=state.freePackTypes[i]??offer.key;counts.set(key,(counts.get(key)||0)+1);}
- const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced,modern);return {key:o.key,name:o.name,count,available:(o.odds??packOdds(o,[...index.values()],players)).available};});
+ const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced,modern);return {key:o.key,name:o.name,count,available:(o.odds??packOdds(o,pool(o),players)).available};});
  // Both packs on sale, each with its own odds, for the store.
- const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly,balanced,modern).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice,balanced,modern);o.odds=packOdds(o,[...index.values()],players);return o;});
+ const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly,balanced,modern).map(key=>{const o=packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice,balanced,modern);o.odds=packOdds(o,pool(o),players);return o;});
  return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives:balanced?objectivesView(state,modern):[],goldStorage:matchGoldStorage(state.active),goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),supply:now>=PROGRESSION_START_MS?supplyOffer(state,now,DIVISIONS.indexOf(division)):null,manager:managerProgress(state.eloMilli),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map((d,i)=>({name:d.name,min:d.min/1000,strength:state.active.difficultyRevision===1?[...DIVISION_STRENGTH[i]]:null})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:offer,packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,history:buildClubHistory(state,players),lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
 }
