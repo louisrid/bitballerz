@@ -8,15 +8,17 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="111" />
-    <link rel="manifest" href="./manifest.webmanifest?v=111" />
+    <meta name="bitballerz-version" content="112" />
+    <link rel="manifest" href="./manifest.webmanifest?v=112" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=111" />
-    <link rel="stylesheet" href="./src/typography.css?v=111" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=111" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=111" />
+    <link rel="stylesheet" href="./src/viewport.css?v=112" />
+    <link rel="stylesheet" href="./src/typography.css?v=112" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=112" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=112" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -27,6 +29,9 @@
           const v = window.visualViewport;
           if (v && Math.abs(v.scale - 1) > .01) return;
           const h = v?.height || window.innerHeight;
+          const field = document.activeElement;
+          const editing = !!field && field.matches('input, textarea, [contenteditable="true"]');
+          document.body?.classList.toggle('career-keyboard-open', editing && window.innerHeight - h > 100);
           if (h > 0) {
             root.style.setProperty('--career-viewport-height', Math.round(h) + 'px');
             root.style.setProperty('--career-viewport-top', Math.round(Math.max(0, v?.offsetTop || 0)) + 'px');
@@ -37,7 +42,7 @@
           frame = requestAnimationFrame(fit);
         }
         fit();
-        for (const event of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(event, schedule, {passive: true});
+        for (const event of ['resize', 'orientationchange', 'pageshow', 'focusin', 'focusout']) window.addEventListener(event, schedule, {passive: true});
         window.visualViewport?.addEventListener('resize', schedule, {passive: true});
         window.visualViewport?.addEventListener('scroll', schedule, {passive: true});
         document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
@@ -48,7 +53,7 @@
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=111" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=112" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -260,6 +265,6 @@
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=111"></script>
+    <script type="module" src="./src/career-preview.mjs?v=112"></script>
   </body>
 </html>

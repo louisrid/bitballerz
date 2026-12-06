@@ -1616,7 +1616,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
    dock clearance or oversized iOS bottom safe-area can lift the navigation. */
 html:has(body.career-app){height:100%;overflow:hidden;overscroll-behavior:none;}
 body.career-app{
- --career-bottom-inset:max(8px,min(24px,env(safe-area-inset-bottom,0px)));
+ --career-bottom-inset:env(safe-area-inset-bottom,0px);
  --dock:72px;
  position:absolute;
  inset:var(--career-viewport-top,0px) 0 auto;
@@ -1657,9 +1657,56 @@ body.career-app{
 @media(max-height:760px){.career-app .app-header{margin-bottom:var(--space-6);}}
 @media(max-width:359px){.career-app .dock-tab span{font-size:var(--text-subtitle);}}
 @media(max-height:500px) and (orientation:landscape){
- body.career-app{--dock:60px;--career-bottom-inset:4px;}
+ body.career-app{--dock:60px;}
  .career-app .app-header{margin-bottom:var(--space-2);}
  .career-app .dock-pill{min-height:var(--control-primary);padding-bottom:var(--space-1);}
  .career-app .dock-tab svg{width:24px;height:24px;}
+ .career-app .dock-tab span{font-size:var(--text-small);}
+}
+
+/* V112 final mobile layout: one footer row, no reserved blank footer.
+   Shared gutters, header clearance and action heights across every page. */
+body.career-app{--dock:var(--control-nav);}
+.career-app .phone{
+ padding-inline:max(var(--page-gutter),env(safe-area-inset-left)) max(var(--page-gutter),env(safe-area-inset-right));
+ padding-bottom:0;scroll-padding-bottom:0;gap:var(--space-3);
+}
+.career-app .app-header{margin-bottom:var(--header-clearance);background:#000;}
+.career-app #detail{padding-top:0;}
+.career-app #content{padding-bottom:var(--space-2);}
+.career-app #home{gap:var(--space-3);}
+.career-app .dock{padding:0 0 var(--career-bottom-inset);background:#000;}
+.career-app .dock-inner{padding:var(--space-1) max(var(--page-gutter),env(safe-area-inset-right)) 0 max(var(--page-gutter),env(safe-area-inset-left));gap:var(--space-2);}
+.career-app .dock-tab,.career-app .dock-pill{height:var(--control-nav);min-height:var(--control-nav);width:100%;min-width:0;}
+.career-app .dock-pill{justify-content:flex-end;padding:var(--space-2) 0 var(--space-1);gap:var(--space-1);}
+.career-app .dock-tab svg{width:var(--nav-icon);height:var(--nav-icon);flex:none;}
+.career-app .dock-tab span{font-size:var(--text-body);line-height:1.2;}
+.career-app .primary-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);align-items:stretch;margin:var(--space-2) 0;}
+.career-app .primary-actions .action{width:100%;min-height:80px;justify-content:center;align-items:center;}
+.career-app :is(.career-action,.shop-navigation button,.ranking-filters button,.manage-controls button,.formation-options button,.segmented button,.wide){min-height:var(--control-standard);box-sizing:border-box;}
+.career-app :is(.career-action,.shop-navigation button,.ranking-filters button,.manage-controls button,.formation-options button,.segmented button){display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);text-align:center;}
+.career-app :is(.shop-navigation,.ranking-filters,.manage-controls,.formation-options,.segmented){gap:var(--space-2);}
+.career-app :is(#shop-packs button[data-pack],#shop-store button[data-buy],#reward-inbox button.reward-claim,.free-pack button.reward-claim){min-width:var(--action-width);min-height:var(--control-standard);justify-content:center;align-self:center;}
+.career-app :is(.store-pack,.reward-tile,#shop-store .player-line,.career-friend-result){align-items:center;gap:var(--space-3);}
+.career-app .settings-collapse summary{min-height:var(--control-standard);}
+.career-app .back{margin-bottom:var(--space-2);}
+.career-app[data-page="squad"] #detail{padding-top:var(--header-clearance);}
+.career-app[data-page="squad"] .back{top:var(--header-clearance);}
+.career-app .shop-navigation button[aria-pressed="true"],
+.career-app #shop-packs button[data-pack]:not(:disabled),
+.career-app #shop-store button[data-buy]:not(:disabled),
+.career-app #reward-inbox button.reward-claim:not(:disabled),
+.career-app .free-pack button.reward-claim:not(:disabled){background:#a6e7b9;border-color:#a6e7b9;color:#07140b;}
+@media(display-mode:standalone){
+ body.career-app:not(.career-keyboard-open){height:100dvh;top:0;}
+}
+@media(max-width:359px){
+ body.career-app{--page-gutter:var(--space-3);--action-width:68px;--nav-icon:29px;}
+ .career-app .dock-tab span{font-size:var(--text-subtitle);}
+}
+@media(max-height:760px){.career-app .phone,.career-app #home{gap:var(--space-2);}.career-app .primary-actions .action{min-height:72px;}}
+@media(max-height:500px) and (orientation:landscape){
+ body.career-app{--control-nav:52px;--nav-icon:24px;--header-clearance:var(--space-2);}
+ .career-app .dock-pill{padding-top:0;}
  .career-app .dock-tab span{font-size:var(--text-small);}
 }
