@@ -62,9 +62,9 @@ test('pack feedback measures best legal XI without changing the saved lineup',()
 });
 test('invalid focus and stale quotes cannot spend gold or free packs',()=>{
  const s=newCareer(account,catalogue,now);s.gold=6000;
- for(const body of [{focus:'invalid'},{packKey:'welcome',expectedPrice:0},{packKey:'recruit0',expectedPrice:0}]){
+ for(const body of [{focus:'invalid'},{packKey:'welcome',expectedPrice:1},{packKey:'welcome',expectedPrice:0,focus:'GK'},{packKey:'recruit0',expectedPrice:0}]){
   assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',...body},now),e=>[400,409].includes(e.status));
-  assert.equal(s.gold,6000);assert.equal(s.ownedIds.length,0);
+  assert.equal(s.gold,6000);assert.equal(s.ownedIds.length,0);assert.equal(s.freePacks,0);assert.equal(s.rewards.find(r=>r.id==='welcome').claimed,false);
  }
  applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},now);
  assert.throws(()=>applyCommand(s,account,catalogue,{action:'open-pack',packKey:'welcome',expectedPrice:0,focus:'GK'},now),e=>e.status===409);
@@ -102,7 +102,7 @@ test('effective slot and pack odds match reserved rarity and depleted fallback',
 });
 
 test('two packs are on sale and buying one never spends a free pack',()=>{
- const s=newCareer(account,catalogue,now);s.gold=2000;s.freePacks=1;s.freePackTypes=['welcome'];s.welcomePacksRemaining=1;
+ const s=newCareer(account,catalogue,now);s.gold=2000;applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},now);s.freePacks=1;s.freePackTypes=['welcome'];s.welcomePacksRemaining=1;
  const v=publicCareer(s,account,catalogue,now);
  assert.deepEqual(v.packs.map(p=>p.key),['recruit0','standard']);
  assert.deepEqual(v.packs.map(p=>p.price),[300,1000]);
