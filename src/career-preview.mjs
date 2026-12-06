@@ -134,7 +134,7 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  const reset=!!previous&&next.careerResetAt!==previous.careerResetAt;
  if(reset){clearCommand();queuedCommand=null;lineupWanted=false;draftLineup=null;draftFormation=null;sheetPick=null;manageMessage='';queuedAway=null;clearTimeout(awayRetry);checkedAwaySession=0;setError(null);}
  state=next;clockAnchor=next.serverNow;performanceAnchor=performance.now();if(!previous)restoreCommand();
- if(reset){changePage('home');document.querySelector('.phone').scrollTop=0;}
+ if(reset){pageScrollPositions.clear();changePage('home');document.querySelector('.phone').scrollTo(0,0);pageScrollPositions.clear();}
  renderBalances(previous,next,claimOrigin);
  if(next.receipt?.type==='pack'){lastPack=next.receipt;showPackMoment(next.receipt);}
  const key=JSON.stringify(next.active?.fixture??null);if(key!==recipeKey){recipeKey=key;clearTag();match=next.active?.fixture?createCareerMatch(next.active.fixture):null;if(match)match.uniformColours=true;if(previous?.active?.slot!==next.active?.slot||!match)lastState=null;detailSecond=-1;eventCursor=0;suppressEvents=true;clearTimeout(goalTimer);$('goal-flash').hidden=true;}

@@ -12,7 +12,7 @@ const a={id:'00000000-0000-4000-8000-000000000000',username:'louis',club:'Louis 
 const now=Date.parse('2026-12-06T23:10:00Z');
 const restoredTemplate=()=>{
  const s=JSON.parse(migration.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);
- s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.floor(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
+ s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
  return s;
 };
 test('one-time reset state exactly matches a fresh empty career plus 40000 gems',()=>{

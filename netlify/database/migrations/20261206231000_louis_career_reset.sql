@@ -27,7 +27,7 @@ BEGIN
   IF prior->>'accountId' IS DISTINCT FROM target_id THEN RAISE EXCEPTION 'Career identity mismatch'; END IF;
   IF EXISTS (SELECT 1 FROM bb_career_command WHERE account_id=target_id AND command_id=reset_id) THEN RETURN; END IF;
   fresh := fresh || jsonb_build_object('accountId',target_id,'createdAt',reset_ms,
-       'careerResetAt',reset_ms,'lastSettledSlot',floor(reset_ms::numeric/180000)::bigint-1);
+       'careerResetAt',reset_ms,'lastSettledSlot',ceil(reset_ms::numeric/180000)::bigint-1);
   fresh := jsonb_set(fresh,'{rewards,0,claimedAt}',to_jsonb(reset_ms));
   -- Remove only this career's old fixture and command ledgers; shared friend matches are not deleted.
   DELETE FROM bb_career_fixture WHERE account_id=target_id;
