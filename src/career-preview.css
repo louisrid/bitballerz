@@ -3190,3 +3190,13 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player :is(.player-name,.player-rating,.tile-role,.kit-number),
 .career-app[data-page="squad"] #content .club-roster .club-player :is(.player-name,.player-rating,.tile-role,.kit-number),
 .career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}
+
+/* V173: filled navigation and action icons; no surrounding decorative frames. */
+.career-app .dock .dock-tab .dock-pill{border:0;box-shadow:none;}
+.career-app .dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}
+.career-app .dock .dock-tab[aria-current="true"] .dock-pill{background:#202020;}
+.career-app .dock .dock-tab[aria-current="false"] .dock-pill{background:transparent;}
+.career-app #pack-anticipation svg{fill:currentColor;stroke:none;}
+.career-app[data-page="account"] #content .appearance-art svg{display:block;max-width:100%;}
+.career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{background:transparent;box-shadow:none;border:0;content:"✓";font-size:var(--text-body);font-weight:var(--weight-bold);width:auto;height:auto;line-height:1;color:#fff;text-shadow:0 1px 2px #000;transform:none;}
+.career-app[data-page="account"] #content .appearance-field select{appearance:auto;}

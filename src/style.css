@@ -816,3 +816,12 @@ html[data-screen="loading"] .loading-group{display:none;}
 
 /* V129: solid blue onboarding actions are borderless. */
 #game :is(.primary,.play-career):not(:disabled){border:0;box-shadow:none;}
+
+/* V173: onboarding uses the same black surface and unframed appearance choices. */
+#game .badge-preview-row{background:transparent;border:0;box-shadow:none;}
+#game .badge-category,#game .category-options,#game .category-options .option{border:0;box-shadow:none;}
+#game .badge-category{background:#242424;}
+#game .category-options{background:#000;padding:6px 0;}
+#game .category-options .option{background:#171717;}
+#game .category-options .option.selected{background:#383838;}
+#game .category-options .option:focus-visible{outline:var(--edge-width) solid #fff;outline-offset:2px;}

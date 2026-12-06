@@ -338,13 +338,8 @@ function renderHome() {
   const params=new URLSearchParams(location.search);
   const view=params.get('view');
   if((preview||params.get('club')==='1')&&['friends','settings','badge','account'].includes(view)){
-    params.delete('view');
-    history.replaceState(null,'',location.pathname+'?'+params);
-    returnToGame=true;
-    if(view==='friends')openFriends();
-    else if(view==='settings')openSettings();
-    else if(view==='account')render('account');
-    else {draft=cleanDraft(account);dirty=false;category=-1;optionPage=0;render('badge-edit');}
+    launchRedirecting=true;
+    location.replace('./career-preview.html?page='+(view==='friends'?'friends-search':'account'));
     return;
   }
   // Straight into the game after setup or log in, with no club home in between.

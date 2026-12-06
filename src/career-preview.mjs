@@ -1229,17 +1229,17 @@ $('career-refresh').onclick=()=>{
 };
 let checkingVersion=false;
 async function checkVersion(){
- if(checkingVersion||busy||pendingCommand||lineupWanted||awayDialog.open)return;
+ if(checkingVersion||busy||pendingCommand||lineupWanted||awayDialog.open||page==='account'||$('pack-moment').open)return;
  checkingVersion=true;
  try{
   const r=await fetch('./career-preview.html?refresh='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;
   const version=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('meta[name="bitballerz-version"]')?.content;
-  if(version&&version!==document.querySelector('meta[name="bitballerz-version"]')?.content&&!busy&&!pendingCommand&&!lineupWanted&&!awayDialog.open)location.replace('./career-preview.html?refresh='+Date.now());
+  if(version&&version!==document.querySelector('meta[name="bitballerz-version"]')?.content&&!busy&&!pendingCommand&&!lineupWanted&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open)location.replace('./career-preview.html?refresh='+Date.now());
  }catch{}finally{checkingVersion=false;}
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 window.addEventListener('focus',checkVersion);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden){sync();if(!frameId)tick();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-renderTactics();sync().then(()=>{const target=new URLSearchParams(location.search).get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');});tick();
+renderTactics();sync().then(()=>{const params=new URLSearchParams(location.search),target=params.get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');else if(state&&params.get('page')==='account')changePage('account');else if(state&&params.get('page')==='friends-search')changePage('friends-search');});tick();
