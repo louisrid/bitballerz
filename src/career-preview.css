@@ -58,7 +58,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* ---------- 02 progress strip ---------- */
 .progress-strip {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center; gap: 11px; flex-shrink: 0; padding: 0 2px;
 }
 .tier-badge {
@@ -73,7 +73,6 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 /* The league name may shorten; the match and win counts always show in full. */
 .strip-labels #tier-next { flex: 1 1 auto; min-width: 0; }
 .strip-labels #tier-count { flex: none; overflow: visible; font-weight: var(--weight-text); }
-.strip-rule { width: 1px; height: 26px; background: var(--divider); }
 .career-app .strip-elo {
   display: flex; align-items: baseline; gap: 5px; min-height: 44px; padding: 0 2px 0 4px;
   border: 0; border-radius: 0; background: none; box-shadow: none; white-space: nowrap;
@@ -1752,8 +1751,8 @@ body.career-app{--dock:var(--control-nav);}
 .career-app :is(.career-action,.reward-claim,.tactic-menu button):disabled{background:#000;border:var(--edge-width-strong) solid var(--edge-strong);color:#fff;opacity:1;}
 .career-app .formation-player.sheet-dim{opacity:1;outline:var(--edge-width) solid var(--hairline);outline-offset:-1px;}
 .career-app .team-sheet .formation-player.sheet-dim :is(.player-kit,.player-rating,.tile-role){opacity:1;}
-.career-app #elo-progress{background:#000;outline:var(--edge-width) solid var(--hairline);}
-.career-app #elo-progress::-webkit-progress-bar{background:#000;}
+.career-app #elo-progress{background:var(--divider);outline:0;}
+.career-app #elo-progress::-webkit-progress-bar{background:var(--divider);}
 .career-app #elo-progress::-webkit-progress-value{background:var(--accent);}
 .career-app #elo-progress::-moz-progress-bar{background:var(--accent);}
 .career-app .dock-tab[aria-current="true"] .dock-pill{background:#000;border-color:var(--accent);}
