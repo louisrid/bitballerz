@@ -1,14 +1,20 @@
 :root {
   --phone-width: 430px;
   background: #000;
+  scrollbar-width: none;
 }
 
+/* One unscaled mobile canvas at every viewport width. No desktop frame,
+   scrollbar gutter or decorative outline may change its geometry. */
 .phone-frame {
   width: 100%;
   max-width: var(--phone-width);
   margin-inline: auto;
+  outline: none;
+  scrollbar-width: none;
 }
 
-@media (min-width: 480px) {
-  .phone-frame { outline: var(--edge-width) solid var(--divider); }
+html::-webkit-scrollbar,
+.phone-frame::-webkit-scrollbar {
+  display: none;
 }

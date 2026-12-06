@@ -105,7 +105,7 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=131'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=132'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -248,4 +248,16 @@ test('v131 level strip has no decorative divider or progress outline',()=>{
  assert(css.includes('grid-template-columns: auto minmax(0, 1fr) auto;'));
  assert(css.includes('#elo-progress{background:var(--divider);outline:0;}'));
  assert(html.includes('aria-label="Progress to the next tier"'));
+});
+
+test('v132 mobile shell and dock share one centred width without a desktop frame',()=>{
+ const viewport=read('src/viewport.css'),career=read('src/career-preview.css'),preview=read('src/match-preview.css');
+ assert(viewport.includes('--phone-width: 430px;'));
+ assert(viewport.includes('max-width: var(--phone-width);'));
+ assert(viewport.includes('outline: none;'));
+ assert(!viewport.includes('@media (min-width:'));
+ assert(career.includes('grid-template-columns:minmax(0,var(--phone-width));\n justify-content:center;'));
+ assert(career.includes('max-width:var(--phone-width);\n margin-inline:auto;\n padding:0 0 var(--career-bottom-inset);'));
+ assert(!preview.includes('scrollbar-width:thin;'));
+ assert(!career.includes('(max-height:500px) and (orientation:landscape)'));
 });

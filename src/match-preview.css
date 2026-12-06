@@ -125,7 +125,7 @@ small, .dim, .preview-sub { letter-spacing: 0; }
 }
 
 /* v101: standalone preview uses the same sparse black layout. */
-.phone{gap:14px;min-width:0;width:100%;max-width:var(--phone-width);scrollbar-width:thin;scrollbar-color:#fff #000;}
+.phone{gap:14px;min-width:0;width:100%;max-width:var(--phone-width);scrollbar-width:none;}
 .phone:not(.career-app .phone) #detail{min-width:0;}
 .metric{padding:7px 10px;gap:3px;box-shadow:none;}
 .fixture{background:#000;border:0;box-shadow:none;padding:0;}

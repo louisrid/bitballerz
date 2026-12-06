@@ -1559,7 +1559,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
  .career-app #content>h2:first-child,.career-app .page-heading,.career-app .friends-heading h2,.career-app .account-identity h2,.career-app .club-profile-title h2{font-size:var(--text-title);}
 }
 @media(max-height:760px){.career-app .app-header{margin-bottom:6px;}.career-app #detail{padding-top:4px;}}
-@media(max-height:500px) and (orientation:landscape){.career-app{--dock:64px;}.career-app .dock-tab,.career-app .dock-pill{min-height:53px;}.career-app .dock-tab svg{width:24px;height:24px;}.career-app .dock-tab span{font-size:var(--text-small);}}
+@media(max-height:500px){.career-app{--dock:64px;}.career-app .dock-tab,.career-app .dock-pill{min-height:53px;}.career-app .dock-tab svg{width:24px;height:24px;}.career-app .dock-tab span{font-size:var(--text-small);}}
 
 /* Typography roles: row names are body, descriptive lines subtitle,
    dense league names tiny, top-level pages title and sections subheader. */
@@ -1573,7 +1573,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .strip-elo strong{font-size:var(--text-display);}
 .career-app .strip-elo small{font-size:var(--text-subtitle);}
 @media(max-width:359px){.career-app .strip-elo strong{font-size:var(--text-title);}.career-app .strip-elo small{font-size:var(--text-small);}.career-app :is(.page-heading,#content>h2:first-child,.friends-heading h2,.account-identity h2,.club-profile-title h2,.manage-top strong){font-size:var(--text-header);}}
-@media(max-height:500px) and (orientation:landscape){.career-app .dock-tab span{font-size:var(--text-small);}}
+@media(max-height:500px){.career-app .dock-tab span{font-size:var(--text-small);}}
 
 /* Shared spacing and button hierarchy. */
 .career-app .phone{gap:var(--space-3);}
@@ -1606,7 +1606,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .back{min-height:var(--control-standard);}
 @media(max-width:359px){.career-app :is(#shop-packs button[data-pack],#shop-store button[data-buy],#reward-inbox button.reward-claim,.free-pack button.reward-claim){min-width:60px;padding-inline:var(--space-1);}.career-app .dock-tab span{font-size:var(--text-subtitle);}}
 @media(max-height:760px){.career-app .phone{gap:var(--space-2);}.career-app .app-header{margin-bottom:var(--space-2);}.career-app .primary-actions .action{min-height:64px;}}
-@media(max-height:500px) and (orientation:landscape){.career-app .dock-tab,.career-app .dock-pill{min-height:var(--control-primary);}.career-app .dock-tab svg{width:24px;height:24px;}.career-app .dock-tab span{font-size:var(--text-small);}}
+@media(max-height:500px){.career-app .dock-tab,.career-app .dock-pill{min-height:var(--control-primary);}.career-app .dock-tab svg{width:24px;height:24px;}.career-app .dock-tab span{font-size:var(--text-small);}}
 
 /* V111: one visible-viewport shell. The dock is its final grid row rather
    than a floating overlay. Only the main screen scrolls, so no duplicate
@@ -1621,8 +1621,8 @@ body.career-app{
  min-height:0;
  display:grid;
  grid-template-rows:minmax(0,1fr) auto;
- grid-template-columns:minmax(0,1fr);
- justify-content:stretch;
+ grid-template-columns:minmax(0,var(--phone-width));
+ justify-content:center;
  overflow:hidden;
  overscroll-behavior:none;
 }
@@ -1644,6 +1644,8 @@ body.career-app{
  inset:auto;
  align-self:end;
  width:100%;
+ max-width:var(--phone-width);
+ margin-inline:auto;
  padding:0 0 var(--career-bottom-inset);
 }
 .career-app .dock-inner{padding-top:var(--space-2);padding-bottom:0;}
@@ -1653,7 +1655,7 @@ body.career-app{
 .career-app .dock-tab[aria-current="true"] .dock-pill{background:#000;}
 @media(max-height:760px){.career-app .app-header{margin-bottom:var(--space-6);}}
 @media(max-width:359px){.career-app .dock-tab span{font-size:var(--text-subtitle);}}
-@media(max-height:500px) and (orientation:landscape){
+@media(max-height:500px){
  body.career-app{--dock:60px;}
  .career-app .app-header{margin-bottom:var(--space-2);}
  .career-app .dock-pill{min-height:var(--control-primary);padding-bottom:var(--space-1);}
@@ -1702,7 +1704,7 @@ body.career-app{--dock:var(--control-nav);}
  .career-app .dock-tab span{font-size:var(--text-subtitle);}
 }
 @media(max-height:760px){.career-app .phone,.career-app #home{gap:var(--space-2);}.career-app .primary-actions .action{min-height:72px;}}
-@media(max-height:500px) and (orientation:landscape){
+@media(max-height:500px){
  body.career-app{--control-nav:52px;--nav-icon:24px;--header-clearance:var(--space-2);}
  .career-app .dock-pill{padding-top:0;}
  .career-app .dock-tab span{font-size:var(--text-small);}
@@ -1820,7 +1822,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .primary-actions .action.claim .gem-face{stroke:none;}.career-app #goal-flash.defence-event{background:#fff45c;color:#000;}
 .career-app #defence-notice[data-tone="flag"] strong{color:#fff45c;}
 @media(max-width:359px){.career-app{--action-width:64px;--nav-icon:24px;}.career-app .reward-tile,.career-app .store-pack{grid-template-columns:32px minmax(0,1fr) auto;padding:6px;gap:6px;}.career-app .reward-art{width:30px;height:30px;}.career-app .career-brand .wordmark{font-size:var(--text-subheader);}.career-app .primary-actions .action{padding-inline:2px;}}
-@media(max-height:500px) and (orientation:landscape){.career-app .dock-tab span{font-size:var(--text-small);}}
+@media(max-height:500px){.career-app .dock-tab span{font-size:var(--text-small);}}
 
 .career-app .currency-diamond .diamond-face{fill:var(--diamond);stroke:none;}
 .career-app .tactic-pill{width:max-content;min-width:116px;max-width:100%;padding-inline:12px;justify-content:center;overflow:visible;}
@@ -2030,7 +2032,7 @@ body.career-app{--dock:var(--control-nav);}
  .career-app .primary-actions .action{padding-inline:3px;}
 }
 @media(max-height:760px){.career-app .primary-actions .action{min-height:70px;}}
-@media(max-height:500px) and (orientation:landscape){
+@media(max-height:500px){
  .career-app .dock-pill{gap:3px;padding:3px 4px;}
  .career-app .primary-actions .action{min-height:66px;padding-block:5px;}
 }
@@ -2161,7 +2163,7 @@ body.career-app{--dock:var(--control-nav);}
  .career-app .formation-options{gap:4px;}
  .career-app .dock-inner{gap:8px;}
 }
-@media(max-height:500px) and (orientation:landscape){
+@media(max-height:500px){
  .career-app .dock-inner{padding-block:var(--divider-clearance) var(--space-1);}
 }
 /* Preserve the divider clearance on higher-specificity home controls. */
@@ -2286,7 +2288,7 @@ body.career-app{--dock:var(--control-nav);}
  .career-app .club-colours{gap:7px;}
  .career-app .dock-inner{gap:8px;}
 }
-@media(max-height:500px) and (orientation:landscape){
+@media(max-height:500px){
  .career-app .dock-inner{padding-block:var(--divider-clearance) var(--space-2);}
 }
 
