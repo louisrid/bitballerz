@@ -614,7 +614,7 @@ function renderFriends(){
 }
 /* Fictional division emblem. No licensed crest is copied. */
 function leagueBadge(index){
- const tone=['#4a4d54','#6b7280','#9ca3af','#c8cdd2','#e5e7eb','#f5b928','#67e8f9'][Math.min(Math.max(index,0),6)];
+ const tone=['#fff','#fff','#fff','#24c8ff','#65ddff','#f2ff00','#67e8f9'][Math.min(Math.max(index,0),6)];
  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 28 6.5v10c0 7-5 11.5-12 14-7-2.5-12-7-12-14v-10Z" fill="none" stroke="${tone}" stroke-width="2" stroke-linejoin="round"/><path d="M16 11.5 17.9 16h4.7l-3.8 2.8 1.4 4.5L16 20.5l-4.2 2.8 1.4-4.5L9.4 16h4.7Z" fill="${tone}"/></svg>`;
 }
 /* Per-career simulated standings. Actual user results come from the match ledger. */

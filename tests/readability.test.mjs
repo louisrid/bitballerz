@@ -76,13 +76,13 @@ test('store and claim use concise labels, preserve all offers behind disclosures
  assert(js.includes("shopClaimGroups(state)"));assert(js.includes("shopFreePacks(state)"));
  const nav=html.slice(html.indexOf('<nav class="dock"'));
  assert(nav.indexOf('data-tab="home"')<nav.indexOf('data-tab="shop"'));assert(nav.indexOf('data-tab="shop"')<nav.indexOf('data-tab="account"'));
- assert(css.includes('background:#080808'));assert(!js.includes('premium signings'));
+ assert(css.includes('background:#000'));assert(!js.includes('premium signings'));
 });
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1px/);
- assert.match(tokens,/--edge:\s*#242424/);assert.match(tokens,/--text-small:\s*13px/);
+ assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
@@ -93,14 +93,17 @@ test('career navigation occupies the final visible viewport row without duplicat
 
 test('launch gate hides incomplete UI and never replays cached HTML',()=>{for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(path);assert(html.includes('data-launch="pending"'));assert(html.includes('window.bbLaunch'));assert(html.includes('bb-reveal'));}const sw=read('sw.js');assert(!sw.includes("cache.match('./index.html')"));assert(sw.includes("request.mode === 'navigate'"));assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));});
 
-test('blue brand tokens keep white action labels accessible and preserve semantic sizing',()=>{
+test('electric blue and neon gold retain readable action labels and semantic sizing',()=>{
  const css=read('src/typography.css');
  const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
  const token=name=>css.match(new RegExp('--'+name+':\\s*(#[0-9a-f]{6});','i'))[1];
- assert((1.05)/(luminance(token('accent-button'))+.05)>=4.5);
- assert((1.05)/(luminance(token('accent-button-hover'))+.05)>=4.5);
+ assert((luminance(token('accent-button'))+.05)/.05>=4.5);
+ assert((luminance(token('accent-button-hover'))+.05)/.05>=4.5);
+ assert((luminance(token('gold'))+.05)/.05>=4.5);
  assert((luminance(token('accent'))+.05)/.05>=4.5);
  for(const path of ['src/typography.css','src/style.css','src/career-preview.css'])assert(!/#(?:fb0095|ff4fb8|c400b4|80004d|45002a|e94c9d|ff83c2)\b/i.test(read(path)),path);
  assert(read('src/career-preview.css').includes('--career-bottom-inset:env(safe-area-inset-bottom,0px)'));
  assert(read('src/game.js').includes('if(!launchRedirecting)window.bbLaunch?.reveal()'));
 });
+
+test('v115 uses pure monochrome neutrals, distinct text weights and bright brand colours',()=>{const css=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');for(const key of ['surface','canvas'])assert.match(css,new RegExp('--'+key+':\\s*#000;'));for(const key of ['edge','edge-strong','hairline','divider','muted','tier-base'])assert.match(css,new RegExp('--'+key+':\\s*#fff;'));assert.match(css,/--weight-thin:\s*400;/);assert.match(css,/--weight-bold:\s*800;/);assert.match(css,/--weight-heavy:\s*900;/);assert.match(css,/--accent:\s*#24c8ff;/);assert.match(css,/--gold:\s*#f2ff00;/);assert(career.includes('background:var(--gold);border-color:var(--gold);color:#000;'));assert(club.includes('background:var(--accent-button);border-color:var(--accent-button);color:#000;'));});

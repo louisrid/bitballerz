@@ -20,44 +20,45 @@
   --text-small: 13px;
   --text-tiny: 12px;
 
-  --weight-numeral: 700;
-  --weight-tiny: 500;
-  --weight-small: 550;
-  --weight-text: 600;
-  --weight-bold: 700;
-  --weight-heavy: 800;
+  --weight-thin: 400;
+  --weight-numeral: 800;
+  --weight-tiny: 600;
+  --weight-small: 650;
+  --weight-text: 700;
+  --weight-bold: 800;
+  --weight-heavy: 900;
   --weight-wordmark: 900;
 
   /* Colour. The screen itself is pure black; depth is local to a control. */
   --canvas: #000;
-  --surface: #080808;
-  --edge: #242424;
-  --edge-strong: #353535;
-  --hairline: #191919;
+  --surface: #000;
+  --edge: #fff;
+  --edge-strong: #fff;
+  --hairline: #fff;
   --motion-feedback: 160ms;
-  --divider: #1d1d1d;
-  --accent: #60bfff;
+  --divider: #fff;
+  --accent: #24c8ff;
   /* the logo swoosh: light blue into saturated blue */
-  --accent-light: #9bdbff;
-  --accent-blue: #1264c8;
-  --accent-mid: #124785;
-  --accent-deep: #102842;
-  --accent-soft: rgb(96 191 255 / .14);
-  --accent-button: #0960c2;
-  --accent-button-hover: #0753ad;
-  --gold: #f5b928;
-  --gold-mid: #d9a21c;
-  --gold-deep: #a9770d;
-  --gold-fill: #7a5a0d;
+  --accent-light: #65ddff;
+  --accent-blue: #0067dc;
+  --accent-mid: #0075ce;
+  --accent-deep: #001e30;
+  --accent-soft: #000;
+  --accent-button: #24c8ff;
+  --accent-button-hover: #65ddff;
+  --gold: #f2ff00;
+  --gold-mid: #f2ff00;
+  --gold-deep: #f2ff00;
+  --gold-fill: #f2ff00;
   --diamond: #67e8f9;
-  --muted: #b5b5b5;
+  --muted: #fff;
 
   /* Rarity carries on the OVR only, never on names, kits or general text.
      Five target tiers; the live economy still runs on four, so uncommon is
      defined and reserved until the fifth tier is calibrated. */
-  --tier-base: #c8cdd2;
+  --tier-base: #fff;
   --tier-uncommon: #22c55e;
-  --tier-rare: #efff00;
+  --tier-rare: #f2ff00;
   --tier-super: #ef4444;
   --tier-diamond: #67e8f9;
 
@@ -94,7 +95,7 @@ body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
 :where(.paper, .primary, .secondary, .small-btn, .home-tile, .badge-category, input, .input-prefix) { --ink: #fff; --outline: #000; }
 .wordmark, .gallery-brand { font-weight: var(--weight-wordmark); letter-spacing: -.045em; }
 input, textarea, code, kbd, .code-box { text-transform: none; }
-input::placeholder { color: #8b8f97; opacity: 1; text-transform: lowercase; }
+input::placeholder { color: #fff; opacity: 1; text-transform: lowercase; }
 input::selection { color: #000; background: #fff; }
 
 /* Compact type and a visible keyboard focus across screens. */
@@ -129,3 +130,8 @@ small{line-height:1.3;}
 }
 
 :root{--header-clearance:var(--space-4);--page-gutter:var(--space-4);--action-width:88px;--nav-icon:32px;}
+
+/* V115: pure monochrome structure with weight, not grey, as hierarchy. */
+.text-thin{font-weight:var(--weight-thin);}
+:where(.text-subtitle,.text-tiny,small){font-weight:var(--weight-thin);}
+input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--weight-thin);}
