@@ -113,6 +113,10 @@ def career_flow(page, url, suffix):
     expect(page.locator('#club-sub')).to_have_text(f'Career Test {suffix}')
     expect(page.locator('#match-locked')).to_be_visible()
     expect(page.locator('#match-locked-title')).to_have_text('you need players!')
+    expect(page.locator('#match-locked')).to_have_css('background-color', 'rgb(142, 22, 36)')
+    expect(page.locator('#tier-badge')).to_have_css('background-color', 'rgb(142, 22, 36)')
+    expect(page.locator('#tier-badge')).to_have_text('1')
+    expect(page.locator('#manager-level-number')).to_have_css('color', 'rgb(255, 255, 255)')
     initial = career_api(page, url)
     assert initial['active'] is None and initial['stats']['played'] == 0 and initial['inventory'] == []
     page.locator('#manage-action').click()

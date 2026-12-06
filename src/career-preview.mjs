@@ -760,6 +760,7 @@ function renderBalances(previous,next,claimOrigin){
  const badge=$('tier-badge');
  $('manager-level-number').textContent=number(level);
  badge.dataset.divisionTier=String(tier);
+ badge.dataset.lowLevel=String(level<10);
  badge.setAttribute('aria-label',`Manager level ${level}, ${next.division}. View league details`);
  updatePromotionStrip(next);
  renderClaimButton();

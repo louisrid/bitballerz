@@ -2870,9 +2870,9 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet{border:0;}
 .career-app #fixture-view[data-waiting="true"] :is(.score,.defence-strip,.ball-carrier,.live-row,.tactic-control,#match-fullscreen){display:none!important;}
 .career-app #fixture-view[data-waiting="true"] #pitch{visibility:hidden;}
-.career-app .match-locked{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252525;color:#fff;text-align:center;padding:12px;border-radius:var(--radius-m);}
+.career-app .match-locked{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#8e1624;color:#fff;text-align:center;padding:12px;border-radius:var(--radius-m);}
 .career-app .match-locked[hidden]{display:none!important;}
-.career-app .match-locked svg{width:32px;height:32px;color:#ff4d4d;}
+.career-app .match-locked svg{width:32px;height:32px;color:#fff;}
 .career-app .match-locked strong{font-size:var(--text-subheader);color:#fff;}
 .career-app .match-locked small{font-size:var(--text-small);color:#fff;max-width:230px;}
 .career-app .match-locked button,.career-app .setup-actions button{border:0;box-shadow:none;background:#fff;color:#000;min-height:44px;padding:0 18px;border-radius:var(--radius-m);font-size:var(--text-body);}
@@ -2945,8 +2945,7 @@ html[data-career-standalone="true"] body.career-app.career-keyboard-open{--caree
  background:#383838;color:#fff;border:0;box-shadow:none;border-radius:var(--radius-s);
  font-variant-numeric:tabular-nums;
 }
-.career-app #tier-badge small{display:block;font-size:var(--text-tiny);line-height:1;color:#fff;}
-.career-app #tier-badge strong{display:block;font-size:var(--text-subheader);line-height:1.1;color:#fff;letter-spacing:0;}
+.career-app #tier-badge strong{display:block;font-size:var(--text-header);line-height:1;color:#fff;letter-spacing:0;text-align:center;margin:0;}
 .career-app #tier-badge[data-division-tier="0"]{background:#383838;}
 .career-app #tier-badge[data-division-tier="1"]{background:#55418c;}
 .career-app #tier-badge[data-division-tier="2"]{background:#234a8b;}
@@ -2954,6 +2953,8 @@ html[data-career-standalone="true"] body.career-app.career-keyboard-open{--caree
 .career-app #tier-badge[data-division-tier="4"]{background:#8a4817;}
 .career-app #tier-badge[data-division-tier="5"]{background:#7b337f;}
 .career-app #tier-badge[data-division-tier="6"]{background:var(--gem-button);}
+/* Low manager levels override the division colour; white number stays centred. */
+.career-app #tier-badge[data-low-level="true"]{background:#8e1624;}
 .career-app #tier-badge:focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:2px;}
 .career-app #progress-strip .strip-bar{min-width:0;}
 /* Compact tactical overlay: 40% of the old pill's painted area, with a larger invisible touch target. */

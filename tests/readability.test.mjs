@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=163'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=164'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -454,3 +454,5 @@ test('tactics cards are 90 percent dark with name, rating and position in order 
 
 test('navigation handlers only attach to navigation links and buttons, not the body',()=>{const js=read('src/career-preview.mjs');assert(js.includes("querySelectorAll('button[data-page],a[data-page]')"));assert(!js.includes("querySelectorAll('[data-page]').forEach(b=>b.onclick"));assert(js.includes('pageScrollPositions.get(next)??0'));});
 test('tactics positions override the shared bold font; optional long sections remain accessible',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),league=read('src/league-overview.mjs');assert(css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important'));assert(js.includes('records.slice(0,statLimit)'));assert(js.includes('statLimit+=20'));assert(league.includes('<details class="league-pyramid" id="league-pyramid-details">'));assert(!league.includes('class="league-current-name"'));assert(js.includes('pyramid.open=pyramidOpen'));});
+
+test('manager badge has one centred number, red low levels and a matching red empty-squad panel',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(html.includes('data-low-level="true"'));assert(!html.includes('<small>level</small><strong id="manager-level-number">'));assert(js.includes('badge.dataset.lowLevel=String(level<10)'));assert(css.includes('#tier-badge[data-low-level="true"]{background:#8e1624;}'));assert(css.includes('#tier-badge strong{display:block;font-size:var(--text-header);line-height:1;color:#fff;letter-spacing:0;text-align:center;margin:0;}'));assert(css.includes('gap:10px;background:#8e1624;color:#fff;text-align:center;padding:12px'));assert(css.includes('.match-locked svg{width:32px;height:32px;color:#fff;}'));});
