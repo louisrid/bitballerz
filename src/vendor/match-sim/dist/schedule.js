@@ -55,6 +55,7 @@ export const GAMEPLAY_BALANCE = Object.freeze({
 
 // Existing recipes explicitly pin their revision.
 export const LIVE_GAMEPLAY_START_MS=Date.UTC(2026,11,4,21,30);
+export const POSSESSION_GAMEPLAY_START_MS=Date.UTC(2026,11,6,0,18);
 // Revision 3: ratings matter more, defenders read passes and win the ball more
 // often, quick counters and cleaner finishing of easy chances. Calibrated over
 // simulated career fixtures: about 2.8 goals a match within a division, about
@@ -79,7 +80,7 @@ export const fixtureSeed = slot => slot >>> 0;
 
 export function makeScheduledMatch(slot, { clubs, seed = fixtureSeed(slot), gameplayRevision } = {}) {
   const revised = slot * SCHEDULE.slotMs >= SCHEDULED_BALANCE_START_MS;
-  const revision=gameplayRevision??(slot*SCHEDULE.slotMs>=LIVE_GAMEPLAY_START_MS?3:slot*SCHEDULE.slotMs>=GAMEPLAY_BALANCE_START_MS?2:1);
+  const revision=gameplayRevision??(slot*SCHEDULE.slotMs>=POSSESSION_GAMEPLAY_START_MS?4:slot*SCHEDULE.slotMs>=LIVE_GAMEPLAY_START_MS?3:slot*SCHEDULE.slotMs>=GAMEPLAY_BALANCE_START_MS?2:1);
   const profile = revised ? { ...BROWSER_DEFAULTS, ...SCHEDULED_BALANCE, ...(revision>=3?LIVE_GAMEPLAY_BALANCE:revision===2?GAMEPLAY_BALANCE:{}) } : BROWSER_DEFAULTS;
   const setup = makeSetup(seed, { ...profile, 'clock.halfSeconds': SCHEDULE.matchMinutes * 30 }, clubs);
   if (revision>=2) { setup.gameplayRevision = revision; setup.scheduledGameplay = true; }

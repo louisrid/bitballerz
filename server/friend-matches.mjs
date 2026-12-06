@@ -34,7 +34,7 @@ export function acceptedFixture(squads,now,seed){
  // Fixed shared view: use a contrasting away kit if club colours collide.
  if(teams[0].colour===teams[1].colour)teams[1]={...teams[1],colour:'#ffffff',ink:'#20252B'};
  if(teams[0].code===teams[1].code)teams[1]={...teams[1],code:teams[1].code.slice(0,2)+(teams[1].code.endsWith('A')?'B':'A')};
- return {kickoffAt,endAt,fixture:{slot:Math.floor(kickoffAt/FRIEND_DURATION),seed,teams,modes:squads.map(s=>s.mode),tacticCommands:[[],[]],sideChanges:[[],[]]},rosters:squads.map(s=>s.roster)};
+ return {kickoffAt,endAt,fixture:{slot:Math.floor(kickoffAt/FRIEND_DURATION),gameplayRevision:4,seed,teams,modes:squads.map(s=>s.mode),tacticCommands:[[],[]],sideChanges:[[],[]]},rosters:squads.map(s=>s.roster)};
 }
 export async function handleFriendMatch({store,identity,account,catalogue,body,clock}){
  if(!store.friendPair||!store.friendMatches)fail(503,'Friend matches unavailable.');

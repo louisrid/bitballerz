@@ -19,21 +19,22 @@ export function classifyNotice(events,index){
   if(!pass||pass.restart||pass.target!==event.receiver)return null;
   const metres=pass.distanceMetres??0,advance=pass.advanceMetres??0,probability=pass.completionProbability??1;
   if((pass.action==='through'||pass.action==='long')&&advance>=18&&metres>=25&&probability<=.65)return notice('insane pass',4,'positive');
-  if((pass.action==='through'&&advance>=9)||(pass.forward&&metres>=25)||(pass.crossField&&metres>=30)||(pass.action==='cross'&&metres>=18))return notice('great pass',2,'positive');
+  if((pass.action==='through'&&advance>=7)||(advance>=8&&metres>=12)||(pass.crossField&&metres>=24)||(pass.action==='cross'&&metres>=14)||(advance>=4&&metres>=12&&probability<=.68))return notice('great pass',2,'positive');
+  if(advance>=5&&metres>=8)return notice('good pass',1,'positive');
   return null;
  }
  if(event.kind==='offTarget'||event.kind==='onTarget'){
   const shot=previousAction(events,index,'shot',event.team,event.player);
   if(!shot)return null;
   if(event.kind==='offTarget'&&(shot.clearChance||shot.action==='penalty'||shot.xg>=.30))return notice('awful miss',5,'negative');
-  if(event.kind==='onTarget'&&(shot.clearChance||shot.xg>=.14))return notice('good shot',2,'positive');
+  if(event.kind==='onTarget')return shot.clearChance||shot.xg>=.07?notice('good shot',2,'positive'):notice('shot on target',1);
   return null;
  }
  if(event.kind==='save'){
   const shot=previousAction(events,index,'shot',1-event.team,event.shooter);
   if(!shot)return null;
-  if(shot.clearChance||shot.action==='penalty'||shot.xg>=.24)return notice('great save',5,'positive');
-  if(shot.xg>=.12)return notice('good save',3,'positive');
+  if(shot.clearChance||shot.action==='penalty'||shot.xg>=.20)return notice('great save',5,'positive');
+  return shot.xg>=.06?notice('good save',3,'positive'):notice('save',1);
  }
  return null;
 }
