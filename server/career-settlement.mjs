@@ -1,6 +1,7 @@
 import { settleDue, RULES, restoreDivisionTable } from './career.mjs';
 import { restorePlayerHistory } from './journey.mjs';
 import { initialiseWaveRewards } from './wave-rewards.mjs';
+import {applyRequestedRebalance} from './account-rebalance.mjs';
 
 export async function restoreCareerHistory(state,tx,account,catalogue){
   await restoreDivisionTable(state,account,catalogue,tx);
@@ -18,7 +19,7 @@ export async function settleCareer(state,tx,account,catalogue,now,options){
   return records.length;
 }
 
-export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.now,budgetMs=18000,accountLimit=48,simulate}){
+export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.now,budgetMs=18000,accountLimit=48,simulate,accountRebalance=false}){
   const now=clock(), cutoff=Math.floor(now/RULES.slotMs)-1;
   const start=performance.now();
   const due=await store.dueAccounts(cutoff,accountLimit,[...accounts.keys()]);
@@ -28,12 +29,16 @@ export async function settleOfflineCareers({store,accounts,catalogue,clock=Date.
     const account=accounts.get(id);
     if(!account)continue;
     try{
+      let adjustment=null;
       fixtures+=await store.transact(id,()=>{throw Error('Scheduled career disappeared.');},async(state,tx)=>{
         await restoreCareerHistory(state,tx,account,catalogue);
-        return settleCareer(state,tx,account,catalogue,now,{
+        const settled=await settleCareer(state,tx,account,catalogue,now,{
           limit:8,budgetMs:Math.max(1,Math.min(3500,budgetMs-(performance.now()-start))),simulate
         });
+        if(accountRebalance)adjustment=await applyRequestedRebalance(state,tx,account,catalogue,now);
+        return settled;
       });
+      if(adjustment)console.info('bitballerz account rebalance committed',JSON.stringify(adjustment));
       careers++;
     }catch(error){
       failures++;

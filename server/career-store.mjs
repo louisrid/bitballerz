@@ -100,6 +100,11 @@ export function postgresCareerStore(pool){
         FROM bb_career_fixture WHERE account_id=$1 ORDER BY slot DESC LIMIT 80`,[accountId]);
      return result.rows;
     },
+    async authorisedRebalanceTarget(target){
+     if(!['louis','mxi'].includes(target))return false;
+     const r=await client.query("SELECT a.account_id FROM bb_offline_account a JOIN bb_career c ON c.account_id=a.account_id WHERE a.account_store='bitballerz-accounts-v2' AND (lower(a.account->>'username')=$1 OR ($1='mxi' AND lower(a.account->>'club')=$1))",[target]);
+     return r.rows.length===1&&r.rows[0].account_id===accountId;
+    },
     async receipt(id){const r=await client.query('SELECT action,receipt FROM bb_career_command WHERE account_id=$1 AND command_id=$2',[accountId,id]);return r.rows[0]||null;},
     async addReceipt(id,action,receipt){await client.query('INSERT INTO bb_career_command(account_id,command_id,action,receipt) VALUES ($1,$2,$3,$4::jsonb)',[accountId,id,action,JSON.stringify(receipt)]);},
     async addFixture(record){await client.query('INSERT INTO bb_career_fixture(account_id,slot,record) VALUES ($1,$2,$3::jsonb)',[accountId,record.slot,JSON.stringify(record)]);}

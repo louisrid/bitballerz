@@ -56,3 +56,7 @@ export function upgradeOpponent(entry,target){
   return {...p,ovr:clamp(card.ovr+boost),attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,clamp(v+boost)]))};
  })};
 }
+
+// Normal reserve: two full banks plus one squad-builder pack.
+export const normalGoldReserve=d=>2*DIVISION_RULES[d].bank+DIVISION_RULES[d].squadPack.price;
+export const rebuildSquadRating=d=>[53,61,66,72,77,81,85][d];

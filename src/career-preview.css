@@ -1185,3 +1185,8 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .market-origin { grid-column:1; min-width:0; padding:0 0 5px 8px; color:#bdbdbd; font-size:var(--type-tiny); overflow-wrap:anywhere; }
 .player-origin { margin:8px 0; color:#bdbdbd; font-size:var(--type-small); overflow-wrap:anywhere; }
 @media(max-width:359px) { .market-player { gap:0 5px; } .market-origin { padding-left:5px; } }
+
+/* Keep long names, prices and progress labels inside narrow mobile pages. */
+.career-app .player-info,.career-app .promotion-target>div>span,.career-app .reward-copy,.career-app .store-pack-copy{min-width:0;overflow-wrap:anywhere;}
+.career-app .market-meta{align-items:baseline;}.career-app .market-origin{line-height:1.3;}.career-app .record-value{min-width:0;}
+@media(max-width:359px){.career-app .promotion-current,.career-app .promotion-next{padding:8px;}.career-app .promotion-target>div{gap:6px;}.career-app .market-meta{gap:3px 6px;}}

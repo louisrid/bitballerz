@@ -2,11 +2,12 @@ import { newCareer, applyCommand, publicCareer, pendingMatches, acknowledgeDivis
 import { restoreCareerHistory, settleCareer } from './career-settlement.mjs';
 import { leaderboard } from './leaderboards.mjs';
 import { FRIEND_ACTIONS, handleFriendMatch } from './friend-matches.mjs';
+import {applyRequestedRebalance} from './account-rebalance.mjs';
 const ACTIONS=new Set(['sync','set-lineup','buy-player','open-pack','claim-reward','set-tactics','claim-gold','claim-daily','claim-supply','refresh-shop','leaderboard','club-profile','ack-promotion',...FRIEND_ACTIONS]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store, max-age=0','Netlify-CDN-Cache-Control':'no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
-export function createCareerHandler({authenticate,store,catalogue,clock=Date.now,settlementOptions,commandOptions}){
+export function createCareerHandler({authenticate,store,catalogue,clock=Date.now,settlementOptions,commandOptions,accountRebalance=false}){
  return async(req,context={})=>{
   try{
    const url=new URL(req.url);if(req.method!=='POST')return reply({error:'Method not allowed.'},405);
@@ -37,6 +38,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
     return reply(await leaderboard(store,people,account.id,{includeUnstarted:friends,presence:friends,now:clock()}));
    }
    // Do not trust account IDs, balances, scores, elapsed time or player attributes supplied by clients.
+   let adjustment=null;
    const result=await store.transact(account.id,()=>newCareer(account,catalogue,clock()),async(state,tx)=>{
     if(state.accountId!==account.id)throw Error('Career/account mismatch');
     if(body.action==='ack-promotion')return {acknowledged:acknowledgeDivisionChange(state,body.promotionId)};
@@ -47,6 +49,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
     let settled=0,receipt=null;
     if(body.action==='sync'){
      settled=await settleCareer(state,tx,account,catalogue,clock(),settlementOptions);
+     if(accountRebalance)adjustment=await applyRequestedRebalance(state,tx,account,catalogue,clock());
     }else{
      const previous=await tx.receipt(body.commandId);
      if(previous){if(previous.action!==body.action)throw Object.assign(new Error('Command ID already used.'),{status:409});receipt=previous.receipt;}
@@ -59,6 +62,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
     }
     return {...publicCareer(state,account,catalogue,clock()),settled,receipt};
    });
+   if(adjustment)console.info('bitballerz account rebalance committed',JSON.stringify(adjustment));
    if(body.action==='ack-promotion')return reply(result);
    if(store.ratings && identity.friends){
     try{result.friends=(await leaderboard(store,identity.friends,account.id,{includeUnstarted:true,limit:3,presence:true,now:clock()})).rows;}

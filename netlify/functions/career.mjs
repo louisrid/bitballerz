@@ -1,6 +1,6 @@
 import {readCareerIdentity} from '../../server/account.mjs';
 import {createCareerHandler} from '../../server/career-handler.mjs';
-import {accountStoreFor,isCareerHost} from '../lib/career-host.mjs';
+import {accountStoreFor,isCareerHost,LIVE_HOST} from '../lib/career-host.mjs';
 import {careerResources,markOfflineTarget,mirrorOfflineAccount} from '../lib/career-preview.mjs';
 
 export default async (req,context)=>{
@@ -16,7 +16,7 @@ export default async (req,context)=>{
    }
    return identity;
   };
-  return createCareerHandler({authenticate,catalogue,store})(req,context);
+  return createCareerHandler({authenticate,catalogue,store,accountRebalance:host===LIVE_HOST})(req,context);
  }catch(err){
   console.error('bitballerz career configuration:',err.name,err.message);
   return Response.json({error:'Career database is not ready.'},{status:503,headers:{'Cache-Control':'no-store'}});

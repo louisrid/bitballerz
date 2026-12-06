@@ -37,7 +37,7 @@ export default async (_request,context)=>{
   stage='preview-account-read';
   const activeAccounts=resources.clubs??await readActiveClubs(resources.accounts);
   stage='settlement';
-  const result=await settleOfflineCareers({store,catalogue,accounts:activeAccounts});
+  const result=await settleOfflineCareers({store,catalogue,accounts:activeAccounts,accountRebalance:live});
   console.info('Offline career settlement',result);
   return Response.json(result,{status:result.failures?503:200});
  }catch(error){

@@ -9,7 +9,7 @@ export function buildClubHistory(state,players){
  const byId=new Map(players.map(p=>[p.id,p]));
  const rows=Object.entries(state.performance?.players??{}).map(([id,row])=>{
   const player=byId.get(id);
-  return {id,row,name:player?.name??row.name,position:cardPosition(player)??row.position,ovr:player?.ovr??null};
+  return {id,row,name:player?.name??row.name,position:cardPosition(player)??row.position,ovr:player?.ovr??row.ovr??null};
  }).filter(p=>p.name&&p.position);
  const leaders=[];
  for(const [key,label,role] of CLUB_RECORDS){

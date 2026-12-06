@@ -43,6 +43,8 @@ test('cross-league purchase is server-priced, persistent, legal in a lineup and 
  assert(p);assert.equal(p.price,priceFor(p,true,true));
  const receipt=applyCommand(s,account,cat,{action:'buy-player',playerId:p.id,shopSlot:shop.slot,expectedPrice:p.price},now);
  assert.equal(s.gold,30000-p.price);assert.equal(receipt.players[0].id,p.id);assert(!shopFor(cat,now,s).players.some(x=>x.id===p.id));
+ assert.deepEqual(shopFor(cat,now,s).players.map(x=>x.id),shop.players.filter(x=>x.id!==p.id).map(x=>x.id));
+ assert.equal(shopFor(cat,shop.nextRefresh,s).players.length,15);
  assert.throws(()=>applyCommand(s,account,cat,{action:'buy-player',playerId:p.id,shopSlot:shop.slot,expectedPrice:p.price},now));
  applyCommand(s,account,cat,{action:'set-lineup',auto:true},now);
  const v=publicCareer(s,account,cat,now);assert(v.inventory.some(x=>x.id===p.id&&x.sourceLeague===p.sourceLeague));assert(v.lineup.includes(p.id));

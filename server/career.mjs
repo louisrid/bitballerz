@@ -286,7 +286,15 @@ export function priceFor(player,balanced=false,modern=false){const tier=(modern?
 function playerSummary(p){return {id:p.id,name:p.name,number:p.number,nationalityCode:p.nationalityCode,position:cardPosition(p),primaryPosition:cardPosition(p),secondaryPositions:[],gamePositions:[cardPosition(p)],positionStatus:p.positionStatus||'provisional-role',ovr:p.ovr,rarity:p.rarity,attributes:calibratedStrikerAttributes(p),attributeStatus:p.attributeStatus,...(p.sourceLeague?{sourceLeague:p.sourceLeague,sourceClub:p.sourceClub,sourceCountry:p.sourceCountry}:{})};}
 function offerSummary(p,balanced=false,modern=false){return {...playerSummary(p),price:priceFor(p,balanced,modern)};}
 export function shopFor(catalogue,now,state=null){
- if(now>=PROGRESSION_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`world:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,poolSize:recruitmentPlayers(catalogue).length,players:worldShopPreview(catalogue,slot,new Set(state?.ownedIds??[])).map(p=>offerSummary(p,true,true))};}
+ if(now>=PROGRESSION_START_MS){
+  const slot=Math.floor(now/SHOP_ROTATION_MS),owned=new Set(state?.ownedIds??[]);
+  let offers;
+  if(state){
+   if(state.worldMarket?.slot!==slot||!Array.isArray(state.worldMarket.ids))state.worldMarket={slot,ids:worldShopPreview(catalogue,slot,owned).map(p=>p.id)};
+   const index=catalogueIndex(catalogue);offers=state.worldMarket.ids.map(id=>index.get(id)).filter(p=>p&&!owned.has(p.id));
+  }else offers=worldShopPreview(catalogue,slot,owned);
+  return {slot:`world:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,poolSize:recruitmentPlayers(catalogue).length,capacity:15,players:offers.map(p=>offerSummary(p,true,true))};
+ }
  if(now>=ECONOMY_V10_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v10:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v10:${slot}`,new Set(state?.ownedIds??[]),true,true).map(p=>offerSummary(p,true,true))};}
  if(now>=ECONOMY_V9_START_MS){const slot=Math.floor(now/SHOP_ROTATION_MS);return {slot:`v9:${slot}`,nextRefresh:(slot+1)*SHOP_ROTATION_MS,refreshPrice:0,manualRefresh:false,players:shopPreview(catalogue,now,SHOP_ROTATION_MS,`v9:${slot}`,new Set(state?.ownedIds??[]),true).map(p=>offerSummary(p,true))};}
  const day=Math.floor(now/UTC_DAY_MS),count=state?.shopRotation?.day===day?state.shopRotation.count:0;
@@ -342,7 +350,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.gold-=SHOP_REFRESH_PRICE;state.shopRotation={day,count};
   return {type:'shop-refresh',spent:SHOP_REFRESH_PRICE,slot:shopFor(catalogue,now,state).slot};
  }
- const grant=players=>{for(const p of players)state.ownedIds.push(p.id);return players.map(playerSummary)};
+ const grant=players=>{state.signingsTotal=Math.max(state.signingsTotal??0,new Set(state.ownedIds).size);for(const p of players)state.ownedIds.push(p.id);state.signingsTotal+=players.length;return players.map(p=>playerSummary(index.get(p.id)??p));};
  if(body.action==='buy-player'){
   const shop=shopFor(catalogue,now,state);if(body.shopSlot!==shop.slot)throw err(409,'The shop refreshed. Check the new selection.');
   const offer=shop.players.find(p=>p.id===body.playerId);if(!offer)throw err(400,'Player is not in the current shop.');
