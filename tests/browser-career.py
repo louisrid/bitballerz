@@ -59,6 +59,8 @@ def assert_home_fits(page):
     # The only space under the tabs is the actual home-indicator inset plus the small inner padding.
     dock_gap = page.evaluate("""() => {const dock=document.querySelector('.dock'), tab=dock.querySelector('.dock-tab');return {gap:dock.getBoundingClientRect().bottom-tab.getBoundingClientRect().bottom,inset:parseFloat(getComputedStyle(dock).paddingBottom)};}""")
     assert dock_gap['gap'] <= dock_gap['inset'] + 5, dock_gap
+    expect(page.locator('#friends-card')).to_have_css('border-top-width', '0px')
+    expect(page.locator('#friends-card')).to_have_css('border-radius', '0px')
     frame = phone.bounding_box()
     for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#tier-badge',
                      '#league-card', '#friends-card', '.dock-tab'):
