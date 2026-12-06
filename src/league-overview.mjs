@@ -41,6 +41,6 @@ export function leagueOverviewMarkup(s,options={}){
 export function packRevealTiming(count,reduced=false){
  const size=Number.isFinite(Number(count))?Math.max(0,Math.floor(Number(count))):0;
  if(reduced||!size)return {start:0,step:0,end:0};
- const start=900+Math.min(700,size*75),step=Math.min(550,Math.max(140,Math.round(3500/Math.max(1,size-1))));
+ const start=size>=20?1800:900+Math.min(700,size*75),step=size>=20?360:Math.min(550,Math.max(140,Math.round(3500/Math.max(1,size-1))));
  return {start,step,end:start+(size-1)*step+650};
 }

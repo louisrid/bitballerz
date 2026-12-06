@@ -1,6 +1,6 @@
 import {roleGroup,effectiveOvr} from '../src/squad-tools.mjs';
 import {playingQuality, settleSeason, seasonView} from './seasons.mjs';
-import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS} from './pack-balance.mjs';
+import {packKeyForStage,rewardPackKey,ECONOMY_V9_START_MS,MEGA_WELCOME_START_MS} from './pack-balance.mjs';
 import {V10_PROMOTION_GOLD,V10_PROMOTION_PACKS} from './economy-balance.mjs';
 import {DIVISION_RULES,STARTER_QUALITY,DIVISION_POINTS} from './progression-balance.mjs';
 // One-time starter progression, rewards and performance tracking. No engine changes.
@@ -34,7 +34,8 @@ export function ensureExtras(state,divisions){
  state.journey.qualified??=0;state.journey.wins??=0;state.rewards??=[];state.freePacks??=0;state.welcomePacksRemaining??=0;state.packsOpened??=0;
  state.performance??={matches:0,sincePlayed:state.stats.played,team:blankStats(),players:{},historyVersion:1};
  state.freePackTypes??=[...Array(Math.min(state.freePacks,state.welcomePacksRemaining)).fill('welcome'),...Array(Math.max(0,state.freePacks-state.welcomePacksRemaining)).fill((state.journey.stage>=3?'standard':packKeyForStage(state.journey.stage)))];
- unlock(state,'welcome','welcome pack',0,10,'welcome');
+ const megaWelcome=state.createdAt>=MEGA_WELCOME_START_MS;
+ unlock(state,'welcome','welcome pack',0,megaWelcome?1:10,megaWelcome?'welcome40':'welcome');
  // Older saves only counted matches with a qualifying XI, which looked stuck.
  // Count every match played in the current starter league instead.
  if(!state.journey.everyMatch){
@@ -54,7 +55,7 @@ export function claimReward(state,id,now,division){
  const reward=state.rewards.find(r=>r.id===id);
  if(!reward)throw failure(404,'Reward is not available.');
  if(reward.claimed)throw failure(409,'Reward already claimed.');
- reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=10;
+ reward.claimed=true;reward.claimedAt=now;state.gold+=reward.gold;state.freePacks+=reward.packs;const key=reward.packType||(id==='welcome'?'welcome':id.startsWith('promotion:')?packKeyForStage(Number(id.split(':')[1])):packKeyForStage(division));state.freePackTypes.push(...Array(reward.packs).fill(key));if(id==='welcome')state.welcomePacksRemaining+=reward.packs;
  return {type:'reward',rewardId:id,gold:reward.gold,packs:reward.packs};
 }
 export function reviewLineup(state,lineup,roles){

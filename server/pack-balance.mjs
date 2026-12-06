@@ -6,7 +6,10 @@ import {V10_SQUAD_RECIPES,V10_REWARD_RECIPES,V10_PREMIUM} from './economy-balanc
 // drawn from the pack's OVR range. All cards keep their catalogue stats.
 // Prices are about two to three wins at that level, so packs stay reachable.
 export const ECONOMY_V9_START_MS = Date.UTC(2026,11,6,0,0);
+export const MEGA_WELCOME_START_MS = Date.UTC(2026,11,6,23,14);
+export const MEGA_WELCOME_COUNT = 40;
 export const PACKS = Object.freeze({
+  welcome40: {name:'Welcome Pack',price:0,min:50,max:59,high:55,odds:[20,120,800],playerCount:MEGA_WELCOME_COUNT},
   welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
   recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
   recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
@@ -61,7 +64,7 @@ export function packOffer(state, division = state.journey?.stage, requested = nu
   const pack = packRecipe(safeKey,division);
   const [diamond, superTier, rare] = pack.odds;
   return {
-    key: safeKey, name: pack.name, free, price: free ? 0 : pack.price,
+    key: safeKey, name: pack.name, free, price: free ? 0 : pack.price, playerCount:pack.playerCount??3,
     ...(pack.strictRange?{strictRange:true,division:tierIndex(division),...(pack.exchangeGold?{exchangeGold:pack.exchangeGold}:{})}:{}),
     baseRange: [pack.min, pack.max], guaranteedBaseMin: topFlight(safeKey) ? null : pack.high,
     secondaryRarePct: topFlight(safeKey) ? (pack.secondaryRare ?? SECONDARY_RARE) / 100 : 0, rareMax: pack.rareMax ?? 82, focusAllowed: /^(recruit[0-5]|division[0-6]|progress[0-6]|squad2?)$/.test(safeKey),
@@ -78,6 +81,7 @@ const emptyOdds = () => Object.fromEntries(TIERS.map(tier => [tier, 0]));
 
 export function packOdds(offer, all, owned) {
   const seen = new Set(owned.map(p => p.id));
+  if(offer.key==='welcome40')return {available:all.filter(p=>!seen.has(p.id)&&rarity(p)==='base'&&p.ovr>=50&&p.ovr<=59).length>=MEGA_WELCOME_COUNT};
   const standard = topFlight(offer.key);
   const counts = emptyOdds();
   for (const player of all) {
@@ -134,7 +138,27 @@ export function validatePackSelection(offer,body){
   return focus;
 }
 
+function drawMegaWelcome(all,owned,roles,rng){
+  const seen=new Set(owned.map(p=>p.id)),selected=[];
+  const eligible=()=>all.filter(p=>!seen.has(p.id));
+  const base=()=>eligible().filter(p=>rarity(p)==='base'&&p.ovr>=50&&p.ovr<=59);
+  if(base().length<MEGA_WELCOME_COUNT)return [];
+  const pick=pool=>{if(!pool.length)return false;const p=pool[rng(pool.length)];if(!p)throw Error('Invalid pack random index');selected.push(p);seen.add(p.id);return true;};
+  for(const role of [...roles,...roles])if(!pick(base().filter(p=>fitsRole(p,role)))&&!pick(base()))return [];
+  while(selected.length<30)if(!pick(base()))return [];
+  for(let i=0;i<10;i++){
+    const roll=rng(10000),hit=roll<20?'diamond':roll<120?'super':roll<800?'rare':'base';
+    let chosen=false;
+    for(const tier of lowerTiers(hit)){
+      const candidates=tier==='base'?base().filter(p=>p.ovr>=55):eligible().filter(p=>rarity(p)===tier&&(tier!=='rare'||p.ovr<=82));
+      if(pick(candidates)){chosen=true;break;}
+    }
+    if(!chosen&&!pick(base()))return [];
+  }
+  return selected;
+}
 export function drawPack(offer, all, owned, roles, rng) {
+  if(offer.key==='welcome40')return drawMegaWelcome(all,owned,roles,rng);
   const pack = packRecipe(offer.key,offer.division);
   const seen = new Set(owned.map(player => player.id));
   const selected = [];

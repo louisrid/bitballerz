@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {newCareer,publicCareer,applyCommand,ROLES,RULES,pendingMatches} from '../server/career.mjs';
+import {MEGA_WELCOME_START_MS} from '../server/pack-balance.mjs';
+import {bestLineup} from '../src/squad-tools.mjs';
+import {shopFreePacks} from '../src/shop-ui.mjs';
+import {packRevealTiming} from '../src/league-overview.mjs';
+const catalogue=JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url))));
+const a={id:'00000000-0000-4000-8000-000000000000',username:'louis',club:'Louis FC',abbreviation:'LFC',complete:true};
+const now=MEGA_WELCOME_START_MS+1;
+const migration=readFileSync(new URL('../netlify/database/migrations/20261206231500_louis_mega_welcome_reset.sql',import.meta.url),'utf8');
+test('new welcome and reset grant exactly one forty-player pack',()=>{
+ const s=newCareer(a,catalogue,now),v=publicCareer(s,a,catalogue,now);
+ assert.equal(s.freePacks,1);assert.deepEqual(s.freePackTypes,['welcome40']);assert.equal(v.freePackStacks[0].playerCount,40);assert.equal(v.freePackStacks[0].available,true);assert.equal(v.level.level,1);assert.equal(v.inventory.length,0);
+ const reset=JSON.parse(migration.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);reset.accountId=a.id;reset.createdAt=now;reset.careerResetAt=now;reset.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;reset.rewards[0].claimedAt=now;
+ const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(reset,expected);
+ assert.equal(pendingMatches(reset,now+999*RULES.slotMs),0);
+});
+test('forty distinct players are credited once, with a legal XI and no gems spent',()=>{
+ const s=newCareer(a,catalogue,now);s.gold=40000;
+ let seed=117;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ const r=applyCommand(s,a,catalogue,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng});
+ assert.equal(r.players.length,40);assert.equal(new Set(r.players.map(p=>p.id)).size,40);assert.equal(s.ownedIds.length,40);assert.equal(s.gold,40000);assert.equal(s.freePacks,0);assert.equal(s.welcomePacksRemaining,0);assert(bestLineup(r.players,ROLES));
+ assert.throws(()=>applyCommand(s,a,catalogue,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng}));
+ applyCommand(s,a,catalogue,{action:'set-lineup',auto:true},now);assert.equal(s.lineup.filter(Boolean).length,11);
+});
+test('legacy welcome grants retain their original recipe',()=>{const s=newCareer(a,catalogue,MEGA_WELCOME_START_MS-1);assert.equal(s.freePacks,10);assert(s.freePackTypes.every(k=>k==='welcome'));});
+test('mega welcome appears once with the correct count and long accessible reveal',()=>{assert.deepEqual(shopFreePacks({rewards:[{id:'welcome',packType:'welcome40',packs:1,claimed:false}]}),[{key:'welcome40',name:'Welcome Pack',count:1,available:true,playerCount:40}]);assert(packRevealTiming(40).end>=16000);assert(packRevealTiming(40).end<=18000);assert.equal(packRevealTiming(40,true).end,0);});

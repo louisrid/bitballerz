@@ -12,11 +12,12 @@ export function shopFreePacks(state){
  const available=stacks.filter(s=>s.count>0).map(s=>({...s}));
  const welcome=(state.rewards??[]).find(r=>r.id==='welcome'&&!r.claimed&&r.packs>0);
  if(welcome){
-  const existing=available.find(s=>s.key==='welcome');
+  const key=welcome.packType??'welcome';
+  const existing=available.find(s=>s.key===key);
   if(existing)existing.count+=welcome.packs;
-  else available.push({key:'welcome',name:'Welcome Pack',count:welcome.packs,available:true});
+  else available.push({key,name:'Welcome Pack',count:welcome.packs,available:true,...(key==='welcome40'?{playerCount:40}:{})});
  }
- return available.sort((a,b)=>Number(b.key==='welcome')-Number(a.key==='welcome'));
+ return available.sort((a,b)=>Number(/^welcome(?:40)?$/.test(b.key))-Number(/^welcome(?:40)?$/.test(a.key)));
 }
 
 export function shopClaimPackRows(state){
