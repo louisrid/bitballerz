@@ -140,14 +140,14 @@ def career_flow(page, url, suffix):
     # Presentation-only test; real away statistics continue to come from the server.
     page.evaluate("document.getElementById('away-summary').showModal()")
     expect(page.locator('#away-summary')).to_be_visible()
-    expect(page.locator('.currency-gold')).to_have_css('background-color', 'rgb(0, 132, 56)')
+    expect(page.locator('.currency-gold')).to_have_css('background-color', 'rgb(0, 138, 16)')
     expect(page.locator('#gold-amount')).to_have_css('color', 'rgb(255, 255, 255)')
     expect(page.locator('.currency-gold .gem-face')).to_have_css('fill', 'rgb(255, 255, 255)')
     expect(page.locator('#away-summary')).to_have_css('border-top-width', '0px')
     tiles = page.locator('.away-grid > div')
     expect(tiles).to_have_count(6)
     for tile in tiles.all():
-        expected_fill = 'rgb(0, 132, 56)' if tile.locator('#away-gold').count() else 'rgb(27, 27, 27)'
+        expected_fill = 'rgb(0, 138, 16)' if tile.locator('#away-gold').count() else 'rgb(27, 27, 27)'
         expect(tile).to_have_css('background-color', expected_fill)
         if tile.locator('#away-gold').count():
             expect(tile.locator('strong')).to_have_css('color', 'rgb(255, 255, 255)')
