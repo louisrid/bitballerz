@@ -65,16 +65,16 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="147" />
-    <link rel="manifest" href="./manifest.webmanifest?v=147" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=147" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=147" />
-    <link rel="stylesheet" href="./src/viewport.css?v=147" />
+    <meta name="bitballerz-version" content="148" />
+    <link rel="manifest" href="./manifest.webmanifest?v=148" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=148" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=148" />
+    <link rel="stylesheet" href="./src/viewport.css?v=148" />
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=147" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=147" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=147" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=147" />
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=148" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=148" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=148" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=148" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -162,6 +162,12 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
                 height="405"
                 aria-label="Live football pitch"
               ></canvas>
+              <div id="match-locked" class="match-locked" role="status" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                <strong id="match-locked-title">you need players!</strong>
+                <small id="match-locked-copy">Open your free packs to build your club.</small>
+                <button type="button" id="match-locked-go">open packs</button>
+              </div>
               <div class="tactic-control" id="tactic-control">
                 <button type="button" class="tactic-pill" id="tactic-pill" aria-haspopup="true" aria-expanded="false" aria-controls="tactic-menu" aria-label="Team style: Balanced. Change">Balanced</button>
                 <div class="tactic-menu" id="tactic-menu" role="group" aria-label="Team style" hidden>
@@ -322,6 +328,6 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=147"></script>
+    <script type="module" src="./src/career-preview.mjs?v=148"></script>
   </body>
 </html>

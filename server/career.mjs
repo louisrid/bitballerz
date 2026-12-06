@@ -1,5 +1,5 @@
 import {careerPaint,validBadge} from '../src/badges.mjs';
-import {createCareerMatch,managerRecipe,saveTactics,DEFAULT_TACTICS} from '../src/manager-tactics.mjs';
+import {createCareerMatch,managerRecipe,saveTactics,validatedTactics,DEFAULT_TACTICS} from '../src/manager-tactics.mjs';
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
@@ -7,7 +7,7 @@ import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, gameplayRevisionAt }
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
 import { drawPack, packOdds, packOffer, PACKS, PREMIER_PACK_PRICE, shopPackKeys, validatePackSelection, ECONOMY_V9_START_MS } from './pack-balance.mjs';
-import { fitsRole, canField, cardPosition, bestFormation, effectiveOvr, roleAttributes, packImprovement, calibratedStrikerAttributes } from '../src/squad-tools.mjs';
+import { fitsRole, canField, cardPosition, bestFormation, bestPartialLineup, effectiveOvr, roleAttributes, packImprovement, calibratedStrikerAttributes } from '../src/squad-tools.mjs';
 import { managerProgress, managerLevel } from '../src/manager-elo.mjs';
 import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards, unlockEloMilestones, UTC_DAY_MS, supplyOffer, claimSupply } from './wave-rewards.mjs';
 import { ensureSeason } from './seasons.mjs';
@@ -44,6 +44,9 @@ export const DIVISIONS = Object.freeze([
   {name:'Premier League',min:1600000,ovr:81,kind:'catalogue'}
 ]);
 const DEFAULT_FORMATION='4-3-3';
+// Existing careers and historical fixture tests retain their original rules.
+// New clubs from this release must build and explicitly start a real XI.
+export const EMPTY_CLUB_START_MS=Date.UTC(2026,11,6,21,57);
 export const rolesFor=formation=>FORMATIONS[formation].map(([role])=>role);
 export const ROLES=rolesFor(DEFAULT_FORMATION);
 const EARNINGS=[
@@ -95,6 +98,7 @@ function group(p){return ['RB','CB','LB','DEF'].includes(p)?'DEF':['CM','CDM','C
 export const compatible=fitsRole;
 // Repair future squad only; immutable in-flight recipes retain their kickoff XI.
 export function repairLineup(state,catalogue){
+ if(state.awaitingXI)return false;
  const players=inventory(state,catalogueIndex(catalogue)),byId=new Map(players.map(p=>[p.id,p]));
  const formation=state.formation??DEFAULT_FORMATION,roles=FORMATIONS[formation]?.map(([role])=>role);
  if(roles&&state.lineup?.length===11&&new Set(state.lineup).size===11&&state.lineup.every((id,i)=>fitsRole(byId.get(id),roles[i])))return false;
@@ -116,7 +120,9 @@ export function validateLineup(state,ids,index,formation=state.formation??DEFAUL
 function teamFromRoster(id,name,code,roster,formation=DEFAULT_FORMATION,calibrate=false){return {id,name,code,formation,mentality:'Balanced',players:rolesFor(formation).map((role,i)=>({id:roster[i].id,name:roster[i].name,number:i+1,role,ovr:effectiveOvr(roster[i],role),attributes:calibrate&&role==='ST'?calibratedStrikerAttributes(roster[i],roleAttributes(roster[i],role)):roleAttributes(roster[i],role)}))};}
 // Frozen, server-validated squads for shared friend matches.
 export function friendlySquad(saved,account,catalogue){
- const state=structuredClone(saved);repairLineup(state,catalogue);
+ const state=structuredClone(saved);
+ if(state.awaitingXI)throw err(409,'Build your starting XI and start your career first.');
+ repairLineup(state,catalogue);
  const formation=state.formation??DEFAULT_FORMATION;
  const roster=inventory(state,catalogueIndex(catalogue));
  const starters=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
@@ -240,6 +246,13 @@ export function createFixture(account,state,catalogue,slot){
  return {slot,...(ladder?{difficultyRevision:1}:{}),earnings:ladder?[...CAREER_EARNINGS[divisionIndex]]:modern?[...V10_MATCH_EARNINGS[divisionIndex]]:reducedEarnings(slot)?[...REDUCED_EARNINGS]:finalRules(slot)?[...FIXED_EARNINGS]:EARNINGS[DIVISIONS.indexOf(tier)],...(modern?{economyRevision:9,goalGold:ladder?CAREER_GOAL_GOLD:V10_GOAL_GOLD,goalGoldCap:ladder?CAREER_GOAL_CAP:V10_GOAL_CAP,goldStorage:ladder?CAREER_STORAGE[divisionIndex]:V10_STORAGE}:storedEarnings(slot)?{economyRevision:8}:reducedEarnings(slot)?{economyRevision:7}:finalRules(slot)?{economyRevision:6}:{}),eloK:tier.kind==='catalogue'?(finalRules(slot)?[0,0,0,1100,850,650,500][DIVISIONS.indexOf(tier)]:1500):RULES.eloK,journeyStage:state.journey?.stage??null,lineupStrength:strength,kickoffMs:slot*RULES.slotMs,fixture:{slot,seed:hash32(`${key}:${away.id}`),teams,...(strikerCalibration?{strikerCalibration:true}:{}),...(gameplayRevision>=2?{gameplayRevision}:{}),...(management?{management}:{})},division:tier.name,opponentEloMilli,opponentOvr:awayOvr,engineVersion:RULES.engineVersion,rulesVersion:RULES.version};
 }
 export function newCareer(account,catalogue,now){
+ if(now>=EMPTY_CLUB_START_MS){
+  const startSlot=currentSlot(now);
+  const state={version:RULES.version,accountId:account.id,createdAt:now,awaitingXI:true,formation:DEFAULT_FORMATION,eloMilli:RULES.startElo,gold:RULES.startGold,starters:[],ownedIds:[],lineup:Array(11).fill(null),lastSettledSlot:startSlot-1,stats:{played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0},recent:[],active:null};
+  prepareCareer(state,startSlot);ensureDivisionTable(state,account,catalogue,startSlot);
+  claimReward(state,'welcome',now,0);
+  return state;
+ }
  const starters=fictionalRoster(`starter:${account.id}`,15).map(p=>({...p,attributeStatus:'starter-provisional',attributes:Object.fromEntries(Object.entries(p.attributes).map(([k,v])=>[k,Math.max(1,Math.round(v*.25))]))})),startSlot=currentSlot(now);
  const state={version:RULES.version,accountId:account.id,createdAt:now,eloMilli:RULES.startElo,gold:RULES.startGold,starters,ownedIds:[],lineup:starters.slice(0,11).map(p=>p.id),lastSettledSlot:startSlot-1,stats:{played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0},recent:[],active:null};
  prepareCareer(state);ensureDivisionTable(state,account,catalogue,startSlot);state.active=createFixture(account,state,catalogue,startSlot);return state;
@@ -249,8 +262,9 @@ export const matchGoldStorage=active=>active?.economyRevision===9?(active.goldSt
 export function matchReward(score,active){if(active.economyRevision===9)return rewardFor(score,active.earnings)+Math.min(active.goalGoldCap??V10_GOAL_CAP,(active.goalGold??V10_GOAL_GOLD)*score[0]);if(active.economyRevision===7||active.economyRevision===8)return rewardFor(score,REDUCED_EARNINGS)+Math.min(48,12*score[0]);return active.economyRevision===6?FIXED_EARNINGS[score[0]>score[1]?0:score[0]===score[1]?1:2]+Math.min(60,15*score[0]):rewardFor(score,active.earnings);}
 export function eloAfter(before,opponent,score,k=RULES.eloK){const expected=1/(1+10**((opponent-before)/400000)),actual=score[0]>score[1]?1:score[0]===score[1]?.5:0;return Math.max(RULES.startElo,before+Math.round(k*(actual-expected)));}
 export function simulateFixture(active){return simulateToResult(createCareerMatch(active.fixture));}
-export function pendingMatches(state,now){return Math.max(0,slotAt(now)-1-state.lastSettledSlot)}
+export function pendingMatches(state,now){return state.awaitingXI?0:Math.max(0,slotAt(now)-1-state.lastSettledSlot)}
 export function settleDue(state,account,catalogue,now,{limit=RULES.batchLimit,simulate=simulateFixture,budgetMs=RULES.batchBudgetMs}={}){
+ if(state.awaitingXI)return [];
  prepareCareer(state);ensureDivisionTable(state,account,catalogue);const start=performance.now(),ledger=[];
  while(pendingMatches(state,now)>0&&ledger.length<limit&&(ledger.length===0||performance.now()-start<budgetMs)){
   const active=state.active;if(!active||active.slot!==state.lastSettledSlot+1)throw Error('Fixture ledger discontinuity');
@@ -320,7 +334,23 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  const index=catalogueIndex(catalogue);
  const division=DIVISIONS.indexOf(careerDivision(state));
  if(body.action==='claim-daily')return claimDailyLogin(state,now,body.day,division);
- if(body.action==='set-tactics')return saveTactics(state,body,now);
+ if(body.action==='set-tactics'){
+  if(state.awaitingXI){state.tactics=validatedTactics(body);return {type:'tactics',tactics:state.tactics,effectiveSlot:null,tick:0};}
+  return saveTactics(state,body,now);
+ }
+ if(body.action==='start-career'){
+  if(!state.awaitingXI)throw err(409,'Career already started.');
+  const formation=state.formation??DEFAULT_FORMATION;
+  const xi=validateLineup(state,state.lineup,index,formation);
+  const slot=currentSlot(now);
+  state.awaitingXI=false;state.lastSettledSlot=slot-1;
+  // No matches or league rounds exist before this kickoff.
+  state.divisionTable=null;
+  prepareCareer(state,slot);ensureDivisionTable(state,account,catalogue,slot);
+  reviewLineup(state,xi,rolesFor(formation));
+  state.active=createFixture(account,state,catalogue,slot);
+  return {type:'career-start',effectiveSlot:slot};
+ }
  if(body.action==='claim-reward')return claimReward(state,body.rewardId,now,division);
  if(body.action==='set-lineup'){
   const revision=state.lineupRevision??0;
@@ -328,10 +358,17 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
 
   const automatic=body.auto===true;
   const best=automatic?bestFormation(inventory(state,index),FORMATIONS,state.formation):null;
-  if(automatic&&!best)throw err(409,'No complete natural-position XI.');
+  if(automatic&&!best&&!state.awaitingXI)throw err(409,'No complete natural-position XI.');
   const formation=best?.formation??body.formation??state.formation??DEFAULT_FORMATION;
-  const ids=best?.lineup??body.lineup;
   if(!Object.hasOwn(FORMATIONS,formation))throw err(400,'Choose a formation.');
+  const ids=best?.lineup??(automatic&&state.awaitingXI?bestPartialLineup(inventory(state,index),rolesFor(formation)):body.lineup);
+  if(state.awaitingXI){
+   const roles=rolesFor(formation),owned=new Map(inventory(state,index).map(p=>[p.id,p]));
+   if(!Array.isArray(ids)||ids.length!==11||ids.some((id,i)=>id!==null&&(typeof id!=='string'||!canField(owned.get(id),roles[i]))))throw err(400,'Select owned players in their natural positions.');
+   const filled=ids.filter(id=>id!==null);if(new Set(filled).size!==filled.length)throw err(400,'Select different players.');
+   state.formation=formation;state.lineup=[...ids];state.lineupRevision=revision+1;
+   return {type:'lineup',effectiveSlot:null,tick:0};
+  }
   const lineup=validateLineup(state,ids,index,formation);
   state.formation=formation;state.lineup=[...ids];state.lineupRevision=revision+1;reviewLineup(state,lineup,rolesFor(formation));
   if(state.active.kickoffMs>now){
@@ -396,7 +433,7 @@ export function acknowledgeDivisionChange(state,id){
 }
 export function publicClubProfile(saved,account,catalogue){
  const identity={id:account.id,club:account.club,username:account.username,badge:validBadge(account.badge)?account.badge:null};
- if(!saved)return {account:identity,started:false,level:1,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},history:{matchesTracked:0,leaders:[]},recent:[],lineup:[]};
+ if(!saved||saved.awaitingXI)return {account:identity,started:false,level:1,elo:managerProgress(RULES.startElo).points,division:DIVISIONS[0].name,formation:null,ovr:null,stats:{},history:{matchesTracked:0,leaders:[]},recent:[],lineup:[]};
  const state=structuredClone(saved);repairLineup(state,catalogue);
  const formation=state.formation??DEFAULT_FORMATION,roles=rolesFor(formation),players=validateLineup(state,state.lineup,catalogueIndex(catalogue),formation);
  const statKeys=['played','won','drawn','lost','goalsFor','goalsAgainst'];
@@ -407,11 +444,11 @@ export function publicCareer(state,account,catalogue,now){
  prepareCareer(state);repairLineup(state,catalogue);ensureDivisionTable(state,account,catalogue);
  const index=catalogueIndex(catalogue),players=inventory(state,index).map(playerSummary),division=careerDivision(state);
  const formation=state.formation??DEFAULT_FORMATION,roles=rolesFor(formation);
- const current=state.active.fixture.lineupChanges?.at(-1);
- const matchPlayers=state.active.fixture.teams.map((team,i)=>(i===0&&current?current.players:team.players).map(p=>{
+ const current=state.active?.fixture?.lineupChanges?.at(-1);
+ const matchPlayers=state.active?state.active.fixture.teams.map((team,i)=>(i===0&&current?current.players:team.players).map(p=>{
   const player=index.get(p.id)??state.starters.find(starter=>starter.id===p.id);
   return {...playerSummary({...p,...player,position:player?.position??p.role,rarity:player?.rarity??'Base',attributes:p.attributes,...(i===1&&state.active.difficultyRevision===1&&Number.isFinite(p.ovr)?{ovr:p.ovr}:{})}),attributes:{...p.attributes}};
- }));
+ })):[[],[]];
  const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,balanced=now>=ECONOMY_V9_START_MS,modern=now>=ECONOMY_V10_START_MS;
  if(modern)unlockObjectives(state,DIVISIONS.indexOf(division),true,now>=COMPACT_OBJECTIVES_START_MS);
  const offer=packOffer(state,DIVISIONS.indexOf(division),null,false,premierOnly,premierPrice,balanced,modern);
@@ -430,5 +467,5 @@ export function publicCareer(state,account,catalogue,now){
  const freePackStacks=[...counts].map(([key,count])=>{const o=key===offer.key?offer:packOffer(state,DIVISIONS.indexOf(division),key,false,premierOnly,premierPrice,balanced,modern);return {key:o.key,name:o.name,count,available:packAvailable(o)};});
  const packs=shopPackKeys(DIVISIONS.indexOf(division),premierOnly,balanced,modern)
   .map(key=>describePack(packOffer(state,DIVISIONS.indexOf(division),key,true,premierOnly,premierPrice,balanced,modern)));
- return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives:balanced?objectivesView(state,modern):[],premierMastery:now>=PROGRESSION_START_MS?premierMasteryView(state,DIVISIONS.indexOf(division)):null,goldStorage:matchGoldStorage(state.active),goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),supply:now>=PROGRESSION_START_MS?supplyOffer(state,now,DIVISIONS.indexOf(division)):null,manager:managerProgress(state.eloMilli),level:managerLevel(state.stats),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map((d,i)=>({name:d.name,min:d.min/1000,strength:state.active.difficultyRevision===1?[...DIVISION_STRENGTH[i]]:null})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:describePack(offer),packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,validateLineup(state,state.lineup,index),roles),performance:state.performance,history:buildClubHistory(state,players),lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
+ return {account:{id:account.id,club:account.club,abbreviation:account.abbreviation,badge:validBadge(account.badge)?account.badge:null},awaitingXI:state.awaitingXI===true,gold:state.gold,claimableGold:state.claimableGold,matchGoldEarned:state.matchGoldEarned??0,objectives:balanced?objectivesView(state,modern):[],premierMastery:now>=PROGRESSION_START_MS?premierMasteryView(state,DIVISIONS.indexOf(division)):null,goldStorage:matchGoldStorage(state.active),goldClaimRevision:state.goldClaimRevision,dailyLogin:dailyLoginOffer(state,now),supply:now>=PROGRESSION_START_MS?supplyOffer(state,now,DIVISIONS.indexOf(division)):null,manager:managerProgress(state.eloMilli),level:managerLevel(state.stats),elo:state.eloMilli/1000,eloMilli:state.eloMilli,division:division.name,divisions:DIVISIONS.map((d,i)=>({name:d.name,min:d.min/1000,strength:state.active.difficultyRevision===1?[...DIVISION_STRENGTH[i]]:null})),stats:{...state.stats},leagueTable:divisionTableView(state.divisionTable),lineup:[...state.lineup],lineupRevision:state.lineupRevision??0,formation,roles,inventory:players,recent:state.recent,tactics:state.tactics||DEFAULT_TACTICS,active:state.active,matchPlayers,pendingMatches:pendingMatches(state,now),shop:shopFor(catalogue,now,state),packPrice:offer.price,pack:describePack(offer),packs,freePacks:state.freePacks,freePackStacks,rewards:state.rewards,journey:journeyView(state,DIVISIONS,state.awaitingXI?state.lineup.map(id=>players.find(p=>p.id===id)??null):validateLineup(state,state.lineup,index),roles),performance:state.performance,history:buildClubHistory(state,players),lastPromotion:state.lastPromotion||null,lastDivisionChange:state.lastDivisionChange||null,seenDivisionChange:state.seenDivisionChange??null,serverNow:now};
 }

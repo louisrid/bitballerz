@@ -42,7 +42,7 @@ export class MemoryCareerStore{
  async ratings(ids){return new Map(ids.filter(id=>this.data.has(id)).map(id=>[id,this.data.get(id).state.eloMilli]));}
  async dueAccounts(cutoff,limit,accountIds){
   const eligible=new Set(accountIds);
-  return [...this.data].filter(([id,value])=>eligible.has(id)&&value.state.lastSettledSlot<cutoff).slice(0,limit).map(([id])=>id);
+  return [...this.data].filter(([id,value])=>eligible.has(id)&&!value.state.awaitingXI&&value.state.lastSettledSlot<cutoff).slice(0,limit).map(([id])=>id);
  }
  async transact(id,init,op){return this.serialized(async()=>{
   const value=structuredClone(this.data.get(id)||{state:init(),fixtures:[],receipts:{}});const tx={divisionFixtures:async(division,seasonStart)=>{const last=value.fixtures.filter(r=>r.divisionBefore!==r.divisionAfter).at(-1)?.slot??-1;return value.fixtures.filter(r=>r.divisionBefore===division&&r.slot>=Math.max(last+1,seasonStart??0)).map(r=>({slot:r.slot,opponent:r.opponent,opponentId:r.recipe.fixture.teams[1].id,score:r.score}));},receipt:async n=>value.receipts[n]||null,addReceipt:async(n,action,receipt)=>{assert(!value.receipts[n]);value.receipts[n]={action,receipt};},addFixture:async record=>{assert(!value.fixtures.some(x=>x.slot===record.slot));value.fixtures.push(record);}};

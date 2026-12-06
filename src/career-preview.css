@@ -2860,3 +2860,23 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app[data-page="squad"] #content .club-roster .club-player .tile-role{font-size:var(--text-small);color:#fff;}
 .career-app[data-page="squad"] #content .club-roster .club-player .player-rating{font-size:var(--text-body);color:#fff;margin:0;}
 @media(max-width:359px){.career-app[data-page="squad"] #content .formation-pitch.team-sheet .player-kit-tile{width:29px;max-width:29px;}}
+
+/* V148: an empty club has no fake fixture; the tactics board has no heavy pitch markings. */
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet::before,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet::after{content:none;display:none;}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet{border:0;}
+.career-app #fixture-view[data-waiting="true"] :is(.score,.defence-strip,.ball-carrier,.live-row,.tactic-control,#match-fullscreen){display:none!important;}
+.career-app #fixture-view[data-waiting="true"] #pitch{visibility:hidden;}
+.career-app .match-locked{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#252525;color:#fff;text-align:center;padding:12px;border-radius:var(--radius-m);}
+.career-app .match-locked[hidden]{display:none!important;}
+.career-app .match-locked svg{width:32px;height:32px;color:#ff4d4d;}
+.career-app .match-locked strong{font-size:var(--text-subheader);color:#fff;}
+.career-app .match-locked small{font-size:var(--text-small);color:#fff;max-width:230px;}
+.career-app .match-locked button,.career-app .setup-actions button{border:0;box-shadow:none;background:#fff;color:#000;min-height:44px;padding:0 18px;border-radius:var(--radius-m);font-size:var(--text-body);}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet.setup-pitch:has(.empty-slot){background:#242424;}
+.career-app[data-page="squad"] #content .formation-pitch .empty-slot .empty-player-box,.career-app .empty-bench .empty-player-box{display:grid;place-items:center;width:34px;height:34px;background:#484848;border:0;border-radius:var(--radius-s);color:#fff;font-size:var(--text-body);}
+.career-app[data-page="squad"] #content .formation-pitch .empty-slot[aria-pressed="true"] .empty-player-box{background:#fff;color:#000;}
+.career-app[data-page="squad"] #content .formation-pitch .empty-slot .player-name{color:#fff!important;}
+.career-app .setup-actions button{width:100%;}
+.career-app[data-page="squad"] #content .club-roster .empty-bench{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:60px;padding:9px 8px;border-bottom:var(--separator-width) solid var(--section-rule);background:#171717;color:#fff;}
+.career-app[data-page="squad"] #content .club-roster .empty-bench span,.career-app[data-page="squad"] #content .club-roster .empty-bench strong{font-size:var(--text-body);color:#fff;}

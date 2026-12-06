@@ -49,7 +49,7 @@ export function postgresCareerStore(pool){
  async dueAccounts(beforeSlot,limit,accountIds){
   if(!accountIds.length)return [];
   const result=await pool.query(`SELECT account_id FROM bb_career
-    WHERE (state->>'lastSettledSlot')::bigint < $1 AND account_id=ANY($3::text[])
+    WHERE (state->>'lastSettledSlot')::bigint < $1 AND COALESCE(state->>'awaitingXI','false') <> 'true' AND account_id=ANY($3::text[])
     ORDER BY updated_at,account_id LIMIT $2`,[beforeSlot,limit,accountIds]);
   return result.rows.map(row=>row.account_id);
  },

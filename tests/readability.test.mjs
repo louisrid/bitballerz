@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=147'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=148'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -420,4 +420,12 @@ test('v147 claim is only current quest cards; welcome player packs open in store
  assert(claim.includes('id="active-objectives"'));
  assert(!/groups\.ready|groups\.more|claim-daily|claim-supply|rewardTile\(/.test(claim));
  assert(js.includes('shopFreePacks(state)'));
+});
+
+test('v148 waiting screen has no simulation and a clean unmarked tactics board',()=>{
+ const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
+ assert(html.includes('id="match-locked"'));
+ assert(js.includes('match=next.active?.fixture?createCareerMatch(next.active.fixture):null'));
+ assert(js.includes('id="start-career"'));assert(js.includes('class="formation-player empty-slot'));
+ assert(css.includes('.formation-pitch.team-sheet::after{content:none;display:none;}'));
 });

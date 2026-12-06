@@ -32,6 +32,12 @@ export function calibratedStrikerAttributes(p,attributes=p.attributes){
  result.positioning=clamp(p.ovr+2);
  return result;
 }
+export function bestPartialLineup(players,roles){
+ const buckets=new Map(),seen=new Set();
+ for(const p of players){const role=cardPosition(p);if(!role||!Number.isFinite(p.ovr)||seen.has(p.id))continue;seen.add(p.id);if(!buckets.has(role))buckets.set(role,[]);buckets.get(role).push(p);}
+ for(const pool of buckets.values())pool.sort((a,b)=>b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
+ return roles.map(role=>buckets.get(role)?.shift()?.id??null);
+}
 export function bestLineup(players,roles){
  const buckets=new Map(),seen=new Set();
  for(const p of players){const role=cardPosition(p);if(!role||!Number.isFinite(p.ovr)||seen.has(p.id))continue;seen.add(p.id);if(!buckets.has(role))buckets.set(role,[]);buckets.get(role).push(p);}

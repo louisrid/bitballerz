@@ -9,7 +9,7 @@ import {UTC_DAY_MS} from '../server/wave-rewards.mjs';
 import {restorePlayerHistory} from '../server/journey.mjs';
 import {PROMOTION_TARGETS,seasonView,settleSeason} from '../server/seasons.mjs';
 import {MemoryCareerStore} from './store.mjs';
-import {RULES,DIVISIONS,ROLES,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
+import {RULES,DIVISIONS,ROLES,EMPTY_CLUB_START_MS,divisionFor,newCareer,createFixture,settleDue,pendingMatches,rewardFor,eloAfter,applyCommand,publicCareer,shopFor,priceFor,simulateFixture,validateLineup} from '../server/career.mjs';
 import {createCareerHandler} from '../server/career-handler.mjs';
 import {createScheduledMatch,advanceScheduledPlayback,readState} from '../src/vendor/match-sim/integration/index.mjs';
 import {isGamePreview,isOfflinePreviewBuild,isPublishedWorker,offlineWorkerConfigurationIssue,PREVIEW_SITE} from '../netlify/lib/career-host.mjs';
@@ -626,4 +626,29 @@ test('opening the first free welcome pack directly redeems the starter grant exa
  const second=applyCommand(s,account,catalogue,open,now,{rng:n=>Math.floor(n*.5)});
  assert.equal(second.packType,'welcome');assert.equal(s.freePacks,8);
  assert.throws(()=>applyCommand(s,account,catalogue,{action:'claim-reward',rewardId:'welcome'},now));
+});
+
+test('empty clubs do not simulate or accrue match debt before starting a legal XI',()=>{
+ const now=EMPTY_CLUB_START_MS+1,s=newCareer(account,catalogue,now);
+ assert.equal(s.awaitingXI,true);assert.equal(s.active,null);assert.equal(s.starters.length,0);assert.equal(s.lineup.filter(Boolean).length,0);assert.equal(s.freePacks,10);
+ const later=now+480*ms;
+ assert.equal(pendingMatches(s,later),0);
+ assert.deepEqual(settleDue(s,account,catalogue,later,{simulate:()=>{throw Error('must not simulate');}}),[]);
+ const initial=publicCareer(s,account,catalogue,later);
+ assert.equal(initial.inventory.length,0);assert.equal(initial.awaitingXI,true);assert.equal(initial.active,null);assert.equal(initial.objectives.length,3);assert.equal(initial.stats.played,0);
+ assert.throws(()=>applyCommand(s,account,catalogue,{action:'start-career'},later),/Select 11 different players/);
+ applyCommand(s,account,catalogue,{action:'set-tactics',mode:'Attacking',press:false},later);
+ assert.equal(s.tactics.mode,'Attacking');
+ applyCommand(s,account,catalogue,{action:'set-lineup',formation:'4-4-2',lineup:Array(11).fill(null)},later);
+ assert.equal(s.formation,'4-4-2');
+ let seed=2177;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n)};
+ for(let i=0;i<10;i++)applyCommand(s,account,catalogue,{action:'open-pack',packKey:'welcome',expectedPrice:0,focus:'auto'},later,{rng});
+ applyCommand(s,account,catalogue,{action:'set-lineup',auto:true},later);
+ assert.equal(s.lineup.filter(Boolean).length,11);
+ assert.equal(s.active,null);assert.equal(s.stats.played,0);
+ const receipt=applyCommand(s,account,catalogue,{action:'start-career'},later);
+ assert.equal(receipt.type,'career-start');assert.equal(s.awaitingXI,false);
+ assert.equal(s.lastSettledSlot,s.active.slot-1);
+ assert.equal(pendingMatches(s,later),0);assert.equal(s.claimableGold,0);assert(s.active.kickoffMs>=later);
+ assert.equal(settleDue(s,account,catalogue,s.active.kickoffMs+ms,{simulate:win}).length,1);
 });

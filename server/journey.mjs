@@ -11,9 +11,9 @@ export const STAGES=Object.freeze([
  {rating:58,signings:5,wins:3},
  {rating:62,signings:7,wins:4}
 ]);
-export function lineupStrength(state,lineup,roles=lineup.map(p=>p.position)){
+export function lineupStrength(state,lineup,roles=lineup.map(p=>p?.position)){
  const starterIds=new Set(state.starters.map(p=>p.id));
- return {ovr:Math.floor(lineup.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),signings:lineup.filter(p=>!starterIds.has(p.id)).length,quality:playingQuality(lineup,roles,roleGroup)};
+ return {ovr:Math.floor(lineup.reduce((n,p,i)=>n+effectiveOvr(p,roles[i]),0)/11),signings:lineup.filter(p=>p&&!starterIds.has(p.id)).length,quality:lineup.length===11&&lineup.every(Boolean)?playingQuality(lineup,roles,roleGroup):0};
 }
 function eligible(strength,stage){const req=STAGES[stage];return !!req&&!!strength&&strength.ovr>=req.rating&&strength.signings>=req.signings;}
 
