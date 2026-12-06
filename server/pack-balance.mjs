@@ -9,7 +9,7 @@ export const ECONOMY_V9_START_MS = Date.UTC(2026,11,6,0,0);
 export const MEGA_WELCOME_START_MS = Date.UTC(2026,11,6,23,14);
 export const MEGA_WELCOME_COUNT = 40;
 export const PACKS = Object.freeze({
-  welcome40: {name:'Welcome Pack',price:0,min:54,max:63,high:59,odds:[20,120,800],playerCount:MEGA_WELCOME_COUNT},
+  welcome40: {name:'Welcome Pack',price:0,min:54,max:63,high:59,odds:[0,0,500],playerCount:MEGA_WELCOME_COUNT},
   welcome: { name: 'Welcome Pack', price: 0, min: 50, max: 57, high: 54, odds: [20, 120, 800] },
   recruit0: { name: 'National League 3 Pack', price: 300, min: 50, max: 57, high: 54, odds: [60, 400, 2600] },
   recruit1: { name: 'National League 2 Pack', price: 325, min: 61, max: 66, high: 64, odds: [60, 450, 2600] },
@@ -78,10 +78,24 @@ const SECONDARY_RARE = 2500;
 const rarity = player => { const tier = player.rarity.toLowerCase(); return tier === 'uncommon' ? 'base' : tier === 'legendary' ? 'super' : tier; };
 const lowerTiers = tier => TIERS.slice(0, TIERS.indexOf(tier) + 1).reverse();
 const emptyOdds = () => Object.fromEntries(TIERS.map(tier => [tier, 0]));
+// The starter grant has a fixed 28/10/2 mix. Paid and earned packs retain their own odds.
+export const WELCOME_COMPOSITION=Object.freeze({Base:28,Uncommon:10,Rare:2});
+function megaWelcomePools(all,seen){
+  const pools={Base:[],Uncommon:[],Rare:[]},unique=new Set(seen);
+  for(const p of all){
+    if(unique.has(p.id))continue;unique.add(p.id);
+    const tier=String(p.rarity).toLowerCase();
+    if(tier==='base'&&p.ovr>=PACKS.welcome40.min&&p.ovr<=PACKS.welcome40.max)pools.Base.push(p);
+    else if(tier==='uncommon'&&p.ovr>=70&&p.ovr<=74)pools.Uncommon.push(p);
+    else if(tier==='rare'&&p.ovr>=77&&p.ovr<=80)pools.Rare.push(p);
+  }
+  return pools;
+}
+const megaWelcomeAvailable=pools=>Object.entries(WELCOME_COMPOSITION).every(([tier,count])=>pools[tier].length>=count);
 
 export function packOdds(offer, all, owned) {
   const seen = new Set(owned.map(p => p.id));
-  if(offer.key==='welcome40')return {available:all.filter(p=>!seen.has(p.id)&&rarity(p)==='base'&&p.ovr>=PACKS.welcome40.min&&p.ovr<=PACKS.welcome40.max).length>=MEGA_WELCOME_COUNT};
+  if(offer.key==='welcome40')return {available:megaWelcomeAvailable(megaWelcomePools(all,seen))};
   const standard = topFlight(offer.key);
   const counts = emptyOdds();
   for (const player of all) {
@@ -140,25 +154,20 @@ export function validatePackSelection(offer,body){
 
 function drawMegaWelcome(all,owned,roles,rng){
   const seen=new Set(owned.map(p=>p.id)),selected=[];
-  const eligible=()=>all.filter(p=>!seen.has(p.id));
-  const recipe=PACKS.welcome40;
-  const base=()=>eligible().filter(p=>rarity(p)==='base'&&p.ovr>=recipe.min&&p.ovr<=recipe.max);
-  if(base().length<MEGA_WELCOME_COUNT)return [];
-  const pick=pool=>{if(!pool.length)return false;const p=pool[rng(pool.length)];if(!p)throw Error('Invalid pack random index');selected.push(p);seen.add(p.id);return true;};
-  for(const role of [...roles,...roles])if(!pick(base().filter(p=>fitsRole(p,role)))&&!pick(base()))return [];
-  // Modest starter boost: one 70–73 OVR uncommon, in addition to the original ten featured draws.
-  while(selected.length<29)if(!pick(base()))return [];
-  if(!pick(eligible().filter(p=>p.rarity.toLowerCase()==='uncommon'&&p.ovr>=70&&p.ovr<=73))&&!pick(base()))return [];
-  for(let i=0;i<10;i++){
-    const roll=rng(10000),hit=roll<20?'diamond':roll<120?'super':roll<800?'rare':'base';
-    let chosen=false;
-    for(const tier of lowerTiers(hit)){
-      const candidates=tier==='base'?base().filter(p=>p.ovr>=recipe.high):eligible().filter(p=>rarity(p)===tier&&(tier!=='rare'||p.ovr<=82));
-      if(pick(candidates)){chosen=true;break;}
-    }
-    if(!chosen&&!pick(base()))return [];
-  }
-  return selected;
+  const pools=megaWelcomePools(all,seen);
+  if(!megaWelcomeAvailable(pools))return [];
+  const pick=pool=>{
+    const available=pool.filter(p=>!seen.has(p.id));
+    if(!available.length)return false;
+    const p=available[rng(available.length)];if(!p)throw Error('Invalid pack random index');
+    selected.push(p);seen.add(p.id);return true;
+  };
+  // Prioritise two valid default XIs before filling the remaining base slots.
+  for(const role of [...roles,...roles])if(!pick(pools.Base.filter(p=>fitsRole(p,role)))&&!pick(pools.Base))return [];
+  while(selected.length<WELCOME_COMPOSITION.Base)if(!pick(pools.Base))return [];
+  // Guaranteed ten Uncommon and two Rare cards, no Super or Diamond in this free starter grant.
+  for(const tier of ['Uncommon','Rare'])for(let i=0;i<WELCOME_COMPOSITION[tier];i++)if(!pick(pools[tier]))return [];
+  return selected.length===MEGA_WELCOME_COUNT?selected:[];
 }
 export function drawPack(offer, all, owned, roles, rng) {
   if(offer.key==='welcome40')return drawMegaWelcome(all,owned,roles,rng);

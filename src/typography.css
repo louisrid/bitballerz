@@ -69,10 +69,11 @@
      Five target tiers; the live economy still runs on four, so uncommon is
      defined and reserved until the fifth tier is calibrated. */
   --tier-base: #fff;
-  --tier-uncommon: #008a10;
-  --tier-rare: #fff45c;
-  --tier-super: #ef4444;
-  --tier-diamond: #00cef8;
+  /* Neon player rarity palette is separate from the deep green wallet/action colour. */
+  --tier-uncommon: #39ff14;
+  --tier-rare: #ffe600;
+  --tier-super: #d15cff;
+  --tier-diamond: #00efff;
 
   /* Finish. */
   --radius-s: 8px;

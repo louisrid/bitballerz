@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {newCareer,publicCareer,applyCommand,ROLES,RULES,pendingMatches} from '../server/career.mjs';
-import {MEGA_WELCOME_START_MS} from '../server/pack-balance.mjs';
+import {MEGA_WELCOME_START_MS, WELCOME_COMPOSITION, packOffer, packOdds, drawPack} from '../server/pack-balance.mjs';
+import {recruitmentPlayers} from '../server/world-market.mjs';
 import {sortPackPlayers} from '../src/player-design.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 import {shopFreePacks} from '../src/shop-ui.mjs';
@@ -30,13 +31,17 @@ test('forty distinct players are credited once, with a legal XI and no gems spen
 test('legacy welcome grants retain their original recipe',()=>{const s=newCareer(a,catalogue,MEGA_WELCOME_START_MS-1);assert.equal(s.freePacks,10);assert(s.freePackTypes.every(k=>k==='welcome'));});
 test('mega welcome appears once with the correct count and long accessible reveal',()=>{assert.deepEqual(shopFreePacks({rewards:[{id:'welcome',packType:'welcome40',packs:1,claimed:false}]}),[{key:'welcome40',name:'Welcome Pack',count:1,available:true,playerCount:40}]);assert(packRevealTiming(40).end>=16000);assert(packRevealTiming(40).end<=18000);assert.equal(packRevealTiming(40,true).end,0);});
 
-test('improved welcome pack keeps forty real players, raises the base range by four OVR and includes an uncommon',()=>{
+test('improved welcome pack always contains 28 Base, ten Uncommon and two Rare unique players, no Super or Diamond',()=>{
  for(const seedValue of [1,17,73,117,623,2026]){
   const s=newCareer(a,catalogue,now);s.gold=40000;
   let seed=seedValue;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
   const r=applyCommand(s,a,catalogue,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng});
   assert.equal(r.players.length,40);assert.equal(new Set(r.players.map(p=>p.id)).size,40);
-  assert(r.players.every(p=>p.ovr>=54));assert(r.players.some(p=>p.rarity==='Uncommon'&&p.ovr>=70&&p.ovr<=73));
+  const counts=Object.fromEntries(Object.keys(WELCOME_COMPOSITION).map(t=>[t,r.players.filter(p=>p.rarity===t).length]));
+  assert.deepEqual(counts,WELCOME_COMPOSITION);assert.equal(counts.Base+counts.Uncommon+counts.Rare,40);
+  const ranges={Base:[54,63],Uncommon:[70,74],Rare:[77,80]};
+  for(const p of r.players){const range=ranges[p.rarity];assert(range&&p.ovr>=range[0]&&p.ovr<=range[1]);}
+  const starters=bestLineup(r.players,ROLES);assert(starters);assert(bestLineup(r.players.filter(p=>!starters.includes(p.id)),ROLES));
   assert(bestLineup(r.players,ROLES));assert.equal(s.gold,40000);assert.equal(s.freePacks,0);
   const sorted=sortPackPlayers(r.players);for(let i=1;i<sorted.length;i++)assert(sorted[i-1].ovr>=sorted[i].ovr);
  }
@@ -51,4 +56,18 @@ test('third Louis reset template is exactly the fresh upgraded career with 40000
  const s=JSON.parse(sql.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);s.accountId=a.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
  const expected=newCareer(a,catalogue,now);delete expected.divisionTable;expected.gold=40000;expected.careerResetAt=now;assert.deepEqual(s,expected);
  assert(sql.includes("action<>'owner-career-reset'"));assert(sql.includes('7b38b8f3-2d27-4898-8a67-f2a194ea523b'));
+});
+
+test('availability uses all three fixed pools, rejects duplicate IDs and never consumes an impossible welcome pack',()=>{
+ const s=newCareer(a,catalogue,now),offer=packOffer(s,0,'welcome40'),all=recruitmentPlayers(catalogue);
+ assert.equal(packOdds(offer,all,[]).available,true);
+ const noRare=all.filter(p=>p.rarity!=='Rare');
+ assert.equal(packOdds(offer,noRare,[]).available,false);
+ assert.deepEqual(drawPack(offer,noRare,[],ROLES,()=>0),[]);
+ const duplicate=Array(100).fill(all.find(p=>p.rarity==='Base'&&p.ovr>=54&&p.ovr<=63));
+ assert.equal(packOdds(offer,duplicate,[]).available,false);
+ const maxDraw=drawPack(offer,all,[],ROLES,n=>n-1);
+ assert.equal(maxDraw.length,40);
+ assert.equal(maxDraw.filter(p=>p.rarity==='Rare').length,2);
+ assert.equal(maxDraw.filter(p=>['Super','Diamond'].includes(p.rarity)).length,0);
 });

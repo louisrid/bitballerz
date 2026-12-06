@@ -559,7 +559,6 @@ function showPackMoment(receipt){
  $('pack-moment-title').textContent=receipt.packName||'pack opened';
  layer.classList.toggle('pack-large',players.length>=20);
  cards.innerHTML=players.map(p=>playerCard(p)).join('');
- [...cards.children].forEach((card,i)=>{const p=players[i];card.insertAdjacentHTML('beforeend',`<small class="pack-rarity">${e(p.rarity)}</small>`);});
  cards.scrollTop=0;
  const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=true;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
  const nodes=[...cards.querySelectorAll('.player-card-entry')];
