@@ -2961,11 +2961,11 @@ html[data-career-standalone="true"] body.career-app.career-keyboard-open{--caree
 .career-app #tactic-pill{
  width:84px;min-width:84px;max-width:84px;height:26px;min-height:26px;
  padding:0 4px;gap:3px;box-sizing:border-box;overflow:visible;
- border:1px solid var(--divider);border-radius:var(--radius-s);font-size:var(--text-tiny);line-height:1.2;
+ border:var(--edge-width) solid var(--divider);border-radius:var(--radius-s);font-size:var(--text-tiny);line-height:1.2;
 }
 .career-app #tactic-pill::after{width:10px;height:10px;flex:0 0 10px;margin:0;}
 .career-app #tactic-pill::before{display:block;content:"";position:absolute;inset:-9px -4px;}
-.career-app #tactic-menu{box-sizing:border-box;display:flex;gap:2px;padding:2px;border:1px solid var(--divider);border-radius:var(--radius-s);}
+.career-app #tactic-menu{box-sizing:border-box;display:flex;gap:2px;padding:2px;border:var(--edge-width) solid var(--divider);border-radius:var(--radius-s);}
 .career-app #tactic-menu[hidden]{display:none;}
 .career-app #tactic-menu button{
  box-sizing:border-box;min-height:30px;height:30px;min-width:0;padding:0 6px;
