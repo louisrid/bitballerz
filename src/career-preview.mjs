@@ -29,22 +29,26 @@ let lineupWanted=false,squadSignature='',manageMessage='',tagTimer=0,tagHeld=fal
 let eventCursor=0,suppressEvents=true,goalTimer=0,lastPack=null,crestKey='',matchRecipe='',packSignature='';
 const root=$('content');const notice=$('career-notice'),retry=$('retry');
 
-let awayChecked=false,awayTimer=0,awayCloseTimer=0;
+const AWAY_MIN_MS=15*60*1000;
+let checkedAwaySession=0,awayTimer=0,awayCloseTimer=0;
 const awayKey=id=>'bb.away.v1.'+id;
 function awayCheckpoint(s){return {at:s.serverNow,played:s.stats.played,won:s.stats.won,drawn:s.stats.drawn,lost:s.stats.lost,goals:s.stats.goalsFor,gold:s.matchGoldEarned??0,division:s.division};}
 function closeAwaySummary(immediate=false){
  const dialog=$('away-summary');clearTimeout(awayTimer);clearTimeout(awayCloseTimer);
  if(!dialog.open)return;
  if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){dialog.close();dialog.classList.remove('closing');return;}
- dialog.classList.add('closing');awayCloseTimer=setTimeout(()=>{dialog.close();dialog.classList.remove('closing');},180);
+ dialog.classList.add('closing');awayCloseTimer=setTimeout(()=>{dialog.close();dialog.classList.remove('closing');},80);
 }
 function updateAwaySummary(next){
- if(document.hidden||next.pendingMatches)return;
+ const visit=window.bbAwayActivity;
+ if(document.hidden||!visit?.active)return;
+ visit.touch();
+ if(next.pendingMatches)return;
  const checkpoint=awayCheckpoint(next),key=awayKey(next.account.id);
- if(!awayChecked){
-  awayChecked=true;
+ if(checkedAwaySession!==visit.id){
+  checkedAwaySession=visit.id;
   let before=null;try{before=JSON.parse(localStorage.getItem(key)||'null');}catch{}
-  if(before&&checkpoint.at-before.at>=60000&&checkpoint.played>before.played&&!$('guide').open&&!pendingCommand&&!$('pack-moment').open){
+  if(before&&visit.inactiveFor(before.at)>=AWAY_MIN_MS&&checkpoint.played>before.played&&!$('guide').open&&!pendingCommand&&!$('pack-moment').open){
    const delta=name=>Math.max(0,Number(checkpoint[name])-Number(before[name]||0));
    for(const name of ['played','won','drawn','lost','goals','gold'])$('away-'+name).textContent=number(delta(name));
    $('away-division').textContent=before.division!==checkpoint.division?checkpoint.division:'';
@@ -60,7 +64,7 @@ awayDialog.addEventListener('click',()=>closeAwaySummary());
 awayDialog.addEventListener('touchmove',()=>closeAwaySummary(),{passive:true});
 awayDialog.addEventListener('wheel',()=>closeAwaySummary(),{passive:true});
 awayDialog.addEventListener('cancel',event=>{event.preventDefault();closeAwaySummary();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){awayChecked=false;closeAwaySummary(true);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeAwaySummary(true);});
 
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,draftLineup=null,pendingCommand=null;
 const friendGames=mountFriendGames({root,getPage:()=>page,getState:()=>state,openPage:next=>changePage(next),notify:inform});

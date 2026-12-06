@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the approved semantic typography scale',()=>{
@@ -104,7 +105,7 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=122'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=123'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -146,4 +147,39 @@ test('v122 common control rhythm and balanced icon-label groups',()=>{
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
+});
+
+test('v123 short fade and only one render-frame delay after font readiness',()=>{
+ for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
+  const html=read(path);assert(html.includes('bb-reveal .08s ease-out'));
+  assert(!html.includes('requestAnimationFrame(()=>requestAnimationFrame'));
+  assert(html.includes("document.fonts.load('700 16px Utendo')"));
+ }
+ assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));
+});
+test('v123 away summary uses a separate foreground-activity clock with a 15-minute threshold',()=>{
+ const html=read('career-preview.html'),js=read('src/career-preview.mjs');
+ const source=html.match(/<script id="away-activity">([\s\S]*?)<\/script>/)[1];
+ const key='bb.away.lastActive.v2',storage=new Map();
+ let now=100000000,heartbeat;
+ const create=()=>{
+  const listeners={},events={},window={addEventListener:(n,fn)=>events[n]=fn};
+  const document={hidden:false,addEventListener:(n,fn)=>listeners[n]=fn};
+  runInNewContext(source,{window,document,Date:{now:()=>now},Number,Math,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},setInterval:fn=>heartbeat=fn});
+  return {visit:window.bbAwayActivity,document,events,listeners};
+ };
+ storage.set(key,String(now-20*60000));
+ const a=create();assert.equal(a.visit.inactiveFor(now-30*60000),20*60000);
+ assert.equal(storage.get(key),String(now)); // writes before any server sync
+ now+=2000;a.events.pagehide();assert.equal(a.visit.active,false);
+ now+=14*60000;const b=create();assert.equal(b.visit.inactiveFor(now-30*60000),14*60000);
+ b.document.hidden=true;b.listeners.visibilitychange();
+ now+=15*60000;b.document.hidden=false;b.listeners.visibilitychange();
+ assert.equal(b.visit.inactiveFor(now-30*60000),15*60000);
+ const id=b.visit.id;b.events.pageshow();assert.equal(b.visit.id,id);
+ now+=30000;heartbeat();assert.equal(storage.get(key),String(now));
+ assert(js.includes('const AWAY_MIN_MS=15*60*1000;'));
+ assert(js.includes('visit.inactiveFor(before.at)>=AWAY_MIN_MS'));
+ assert(js.includes('checkedAwaySession!==visit.id'));
+ assert(!js.includes('checkpoint.at-before.at>=60000'));
 });
