@@ -1,6 +1,6 @@
 @font-face {
  font-family: 'Utendo';
- src: url('../assets/fonts/Utendo-Bold.ttf?v=128') format('truetype');
+ src: url('../assets/fonts/Utendo-Bold.ttf?v=129') format('truetype');
  font-weight: 700;
  font-style: normal;
  font-display: block;
@@ -150,7 +150,7 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 .text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
 
 /* V118: subtle dark-grey separators, stronger interactive edges. */
-:root{--line:var(--hairline);--separator-width:2px;--gem:var(--gold);--gem-button:var(--gold-fill);}
+:root{--line:var(--hairline);--separator-width:3px;--gem:var(--gold);--gem-button:var(--gold-fill);}
 
 /* V119: bold-first typography and independent card/divider styles. */
 :root{font-synthesis:none;}

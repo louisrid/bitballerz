@@ -2365,3 +2365,28 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #reward-inbox button.reward-claim:not(:disabled),
 .career-app .free-pack button.reward-claim:not(:disabled){color:#000;}
 .career-app .reward-art[data-art="squad"] svg{stroke:#000;}
+
+
+/* V129: filled controls need no additional perimeter stroke.
+   Neutral black controls retain their existing outline and white rules
+   retain the independent shared section thickness. */
+.career-app button.action.claim:not(:disabled),
+.career-app :is(#shop-packs,#shop-store) button[data-armed]:not(:disabled),
+.career-app #refresh-store[data-armed]:not(:disabled),
+.career-app #reward-inbox button.reward-claim:not(:disabled),
+.career-app .free-pack button.reward-claim:not(:disabled),
+.career-app .career-friend-result button:not(:disabled),
+.career-app :is(.career-action,button)[data-armed]:not(:disabled),
+.career-app .currency-cluster .currency-gold{
+ border:0;box-shadow:none;
+}
+.career-app .reward-art[data-art="squad"]{border:0;box-shadow:none;}
+.career-app .club-swatch,.career-app .club-swatch[aria-pressed="true"]{
+ border:0;box-shadow:none;
+}
+.career-app .club-swatch[aria-pressed="true"]::after{
+ content:"";width:15px;height:15px;border-radius:50%;
+ background:#000;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:center;
+}

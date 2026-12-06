@@ -812,3 +812,7 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game .player,#game .account-details{padding-block:var(--divider-clearance);border-bottom:var(--separator-width) solid var(--section-rule);align-items:center;}
 #game .menu-pop button{min-height:var(--row-min-height);padding-block:var(--divider-clearance);align-items:center;}
 #game .menu-pop button + button{border-top:var(--separator-width) solid var(--section-rule);}
+
+
+/* V129: solid blue onboarding actions are borderless. */
+#game :is(.primary,.play-career):not(:disabled){border:0;box-shadow:none;}
