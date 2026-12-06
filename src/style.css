@@ -762,3 +762,32 @@ html[data-screen="loading"] .loading-group{display:none;}
 #game .primary img{width:var(--row-arrow-size);height:var(--row-arrow-size);}
 #game :is(button,a,input,summary):focus-visible{box-shadow:none;}
 @media(max-width:359px){#game .badge-category{padding-inline:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) var(--row-arrow-size);column-gap:6px;}}
+
+/* V122: centre the icon/label group, rather than centring each item separately. */
+#game :is(.primary,.secondary,.small-btn,.link-btn,.surface-icon,.icon-btn){
+ align-items:center;justify-content:center;text-align:center;
+ line-height:1.2;
+}
+#game :is(.primary,.secondary,.small-btn){gap:var(--control-gap);padding:var(--control-pad-y) var(--control-pad-x);}
+#game .primary{min-height:var(--control-primary);}
+#game .secondary{min-height:var(--control-standard);}
+#game .small-btn{padding:6px 10px;}
+#game .icon-btn{padding:0;place-items:center;}
+#game .primary img{display:block;margin:0;flex:0 0 var(--control-icon-size);width:var(--control-icon-size);height:var(--control-icon-size);}
+#game .home-tile{
+ grid-template-columns:auto minmax(0,max-content);
+ justify-content:center;align-content:center;align-items:center;
+ column-gap:var(--card-gap);row-gap:3px;
+ padding:var(--card-pad);text-align:left;
+}
+#game .home-tile img{justify-self:center;align-self:center;margin:0;}
+#game :is(.tile-label,.tile-description){min-width:0;line-height:1.2;overflow-wrap:anywhere;}
+#game .home-controls{align-items:stretch;gap:var(--card-gap);}
+#game .badge-category{align-items:center;}
+#game .badge-category>img{justify-self:end;align-self:center;margin:0;}
+#game .category-strip{align-items:center;}
+#game .category-options .option,#game .kit{place-items:center;align-content:center;justify-content:center;gap:4px;}
+#game .menu-pop button{align-items:center;gap:var(--control-gap);}
+#game .action-row{align-items:stretch;gap:var(--card-gap);}
+#game :is(.info-panel,.notice){gap:var(--card-gap);}
+@media(max-width:359px){#game .home-tile{padding:8px;column-gap:6px;}#game :is(.primary,.secondary){padding-inline:10px;}}

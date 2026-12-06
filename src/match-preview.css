@@ -76,7 +76,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .match-stats strong { display: block; font-size: var(--text-header); }
 .badge { font-size: var(--text-small); }
 .division-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; }
-.selected { border-color: var(--ink) !important; color: var(--ink); }
+.selected { border-color: var(--accent) !important; color: var(--ink); }
 .rarity { --r: var(--tier-base); border-color: var(--r); }
 .rarity-rare { --r: var(--tier-rare); }
 .rarity-legendary, .rarity-super { --r: var(--tier-super); }
@@ -162,3 +162,12 @@ button:disabled{border-color:var(--divider);}
 /* V121: exhibition rows share the same inset and bold labels. */
 body:not(.career-app) .item{padding:12px var(--row-inset);min-height:var(--row-min-height);}
 body:not(.career-app) .select{padding-inline:var(--row-inset);}
+
+/* V122: standalone match preview actions use the same centred content group. */
+body:not(.career-app) :is(.shortcuts button,.wide,.club-link,.back){
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ gap:var(--control-gap);padding:var(--control-pad-y) var(--control-pad-x);line-height:1.2;
+}
+body:not(.career-app) .shortcuts button>svg{display:block;flex:none;margin:0;}
+body:not(.career-app) .item{align-items:center;}
+body:not(.career-app) :is(.cards div,.match-stats div){align-content:center;justify-content:center;text-align:center;gap:var(--card-gap);}

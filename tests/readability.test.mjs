@@ -81,8 +81,8 @@ test('store and claim use concise labels, preserve all offers behind disclosures
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1px/);
- assert.match(tokens,/--edge:\s*#383838/);assert.match(tokens,/--text-small:\s*13px/);
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1\.25px/);
+ assert.match(tokens,/--edge:\s*#525252/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
@@ -104,13 +104,13 @@ test('v121 Utendo Bold is the sole UI font',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700,path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=121'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=122'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#383838','edge-strong':'#383838',hairline:'#383838',divider:'#383838','edge-width':'1px','edge-width-strong':'1px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
- assert(css.includes('--separator-width:1px'));
+ for(const [key,value] of Object.entries({edge:'#525252','edge-strong':'#525252',hairline:'#525252',divider:'#525252','edge-width':'1.25px','edge-width-strong':'1.25px','radius-m':'13px','gold':'#39ff68','gold-fill':'#008530','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ assert(css.includes('--separator-width:1.25px'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
@@ -120,10 +120,10 @@ test('v120 dark rounded cards, straight dividers, green gems and white accessibl
 
 test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
- assert.match(tokens,/--edge:\s*#383838;/);
- assert.match(tokens,/--edge-strong:\s*#383838;/);
- assert.match(tokens,/--edge-width:\s*1px;/);
- assert.match(tokens,/--edge-width-strong:\s*1px;/);
+ assert.match(tokens,/--edge:\s*#525252;/);
+ assert.match(tokens,/--edge-strong:\s*#525252;/);
+ assert.match(tokens,/--edge-width:\s*1\.25px;/);
+ assert.match(tokens,/--edge-width-strong:\s*1\.25px;/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
   assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
  }
@@ -137,4 +137,13 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
  assert(career.includes('padding:0 var(--row-inset)'));
  assert(career.includes('mask:var(--chevron-right) center/contain no-repeat'));
  assert(js.includes('class="ui-chevron"'));assert(!js.includes('&rsaquo;'));
+});
+
+test('v122 common control rhythm and balanced icon-label groups',()=>{
+ const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
+ assert(tokens.includes('--control-gap:6px;'));
+ assert(tokens.includes('--edge-width: 1.25px;'));assert(tokens.includes('--divider: #525252;'));
+ assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
+ assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
+ assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
 });
