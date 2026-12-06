@@ -1,6 +1,34 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-launch="pending">
   <head>
+<style>
+html{background:#000}
+html[data-launch="pending"] body,html[data-launch="pending"] dialog[open],html[data-launch="error"] body,html[data-launch="error"] dialog[open]{visibility:hidden!important}
+html[data-launch="error"] #launch-error{visibility:visible!important}
+html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:bb-reveal .22s ease-out}
+@keyframes bb-reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:none}}
+#launch-error{position:fixed;inset:0;z-index:2147483647;display:grid;align-content:center;justify-items:center;gap:16px;padding:24px;background:#000;color:#fff;text-align:center}
+#launch-error button{min-height:48px;padding:8px 24px;background:#fff;color:#000;border:0;border-radius:7px;font:inherit}
+#launch-error[hidden]{display:none}
+</style>
+<script>
+(() => {
+ const root=document.documentElement;let timer=0,epoch=0;
+ function fail(message='Unable to connect. Try again.'){
+  clearTimeout(timer);epoch++;root.dataset.launch='error';
+  let box=document.getElementById('launch-error');
+  if(!box){box=document.createElement('div');box.id='launch-error';box.setAttribute('role','alert');const p=document.createElement('p');const b=document.createElement('button');b.type='button';b.textContent='Retry';b.onclick=()=>{location.reload();};box.append(p,b);document.body.append(box);}
+  box.querySelector('p').textContent=message;box.hidden=false;
+ }
+ function hide(){epoch++;clearTimeout(timer);root.dataset.launch='pending';const box=document.getElementById('launch-error');if(box)box.hidden=true;timer=setTimeout(()=>fail(),45000);}
+ function reveal(){if(root.dataset.launch==='ready')return;clearTimeout(timer);const token=++epoch;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==epoch)return;const box=document.getElementById('launch-error');if(box)box.hidden=true;root.dataset.launch='ready';}));}
+ window.bbLaunch={hide,reveal,fail};hide();
+ window.addEventListener('pagehide',()=>{root.dataset.launch='pending';epoch++;clearTimeout(timer);});
+ window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
+})();
+</script>
+
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -8,10 +36,10 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Exhibition</title>
-    <link rel="stylesheet" href="./src/viewport.css?v=112" />
-    <link rel="stylesheet" href="./src/typography.css?v=112" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=112" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=112" />
+    <link rel="stylesheet" href="./src/viewport.css?v=113" />
+    <link rel="stylesheet" href="./src/typography.css?v=113" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=113" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=113" />
   </head>
   <body class="career-app exhibition-app">
     <main class="phone phone-frame">
@@ -80,6 +108,6 @@
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/match-preview.mjs?v=112"></script>
+    <script type="module" src="./src/match-preview.mjs?v=113"></script>
   </body>
 </html>

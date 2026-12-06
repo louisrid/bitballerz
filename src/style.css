@@ -701,3 +701,7 @@ html:not([data-screen="loading"]) .page{padding-top:var(--header-clearance);}
 .action-row{align-items:stretch;gap:var(--space-2);}
 .footer{padding-top:var(--space-2);padding-bottom:env(safe-area-inset-bottom,0px);}
 @media(max-height:680px){html:not([data-screen="loading"]) .page{padding-top:var(--space-2);}}
+
+html #header-back{border:0;background:transparent;box-shadow:none;}
+html #header-back img{width:24px;height:24px;}
+html[data-screen="loading"] .loading-group{display:none;}

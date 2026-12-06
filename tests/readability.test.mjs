@@ -90,3 +90,5 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
 });
 
 test('career navigation occupies the final visible viewport row without duplicate bottom padding',()=>{const html=read('career-preview.html'),css=read('src/career-preview.css');assert(html.includes('window.visualViewport'));assert(html.includes('--career-viewport-height'));assert(css.includes('grid-template-rows:minmax(0,1fr) auto'));assert(css.includes('grid-row:2;'));assert(css.includes('height:var(--career-viewport-height,100dvh)'));assert(css.includes('margin-bottom:var(--space-8)'));});
+
+test('launch gate hides incomplete UI and never replays cached HTML',()=>{for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(path);assert(html.includes('data-launch="pending"'));assert(html.includes('window.bbLaunch'));assert(html.includes('bb-reveal'));}const sw=read('sw.js');assert(!sw.includes("cache.match('./index.html')"));assert(sw.includes("request.mode === 'navigate'"));assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));});

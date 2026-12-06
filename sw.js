@@ -1,8 +1,7 @@
-const VERSION = '112';
+const VERSION = '113';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
-  './', './index.html', './gallery.html',
   ...versioned([
     'manifest.webmanifest', 'assets/brand/mark.png',
     ...['viewport.css', 'typography.css', 'style.css', 'game.js', 'labels.mjs', 'badges.mjs'].map(name => 'src/' + name),
@@ -33,8 +32,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/functions/')) return;
-  if (url.searchParams.has('refresh')) {
-    event.respondWith(fetch(request, {cache: 'no-store'}));
+  // Never replay a cached document or obsolete application code.
+  if (request.mode === 'navigate' || /\.(?:html|mjs|js|css)$/.test(url.pathname) || url.searchParams.has('refresh')) {
+    event.respondWith(fetch(request, {cache: 'no-store'}).catch(() => request.mode === 'navigate'
+      ? new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><style>html{background:#000;color:#fff;font-family:system-ui}body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center}button{padding:12px;border:0;border-radius:7px;font:inherit}</style><p>Unable to connect.</p><button onclick="location.reload()">Retry</button>', {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
+      : Response.error()));
     return;
   }
   event.respondWith((async () => {
@@ -49,8 +51,7 @@ self.addEventListener('fetch', event => {
       if (response.ok) await cache.put(request, response.clone());
       return response;
     } catch {
-      return await cache.match(request, {ignoreSearch: navigation}) ||
-        (navigation ? await cache.match('./index.html') : Response.error());
+      return await cache.match(request) || Response.error();
     }
   })());
 });

@@ -1,4 +1,4 @@
-import {mountMatchFocus} from './match-focus.mjs?v=103';
+import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import { createScheduledMatch, createPitchPlayback, readState, Pitch, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
 import { makePreview, divisionClubs } from './preview-fixtures.mjs';
@@ -42,5 +42,6 @@ async function main(){const response=await fetch(catalogueURL);if(!response.ok)t
   if(!button)return;
   activePlayer=catalogue.clubs.find(c=>c.id===selectedClub).players.find(p=>p.id===button.dataset.player);
   profileBack=page;view('profile');
- };matchFocus=mountMatchFocus(()=>view('match'));loop();document.addEventListener('visibilitychange',()=>{if(!document.hidden){cancelAnimationFrame(frameId);loop()}});}
-main().catch(err=>{$('error').hidden=false;$('error').textContent=err.message;});
+ };matchFocus=mountMatchFocus(()=>view('match'));loop();window.bbLaunch?.reveal();document.addEventListener('visibilitychange',()=>{if(!document.hidden){cancelAnimationFrame(frameId);loop()}});}
+main().catch(err=>{window.bbLaunch?.fail(err.message);});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

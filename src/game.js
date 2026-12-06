@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=103';
-import {LABELS} from './labels.mjs?v=103';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=113';
+import {LABELS} from './labels.mjs?v=113';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -163,6 +163,7 @@ function render(name){
   ({name:renderName,badge:()=>renderBadgeEditor(false),username:renderUsername,friends:()=>renderFriends(true),home:renderHome,profile:renderProfile,settings:renderSettings,'badge-edit':()=>renderBadgeEditor(true),account:renderAccount,'friends-page':()=>renderFriends(false),access:renderAccess,recover:renderRecover,error:renderError}[name]||renderError)();
 
   const content=screen.querySelector('.content');if(content&&retainedScroll)content.scrollTop=retainedScroll;
+  if(name!=='home'||!preview||params.has('club'))window.bbLaunch?.reveal();
 }
 function startNew(){return run('new-club',async()=>{const result=await connect({forceNew:true});if(result){activeStep=Math.min(account.step,3);render(accountReady()?'home':STEPS[activeStep])}else render('access')})}
 function renderAccess(){page(`<div class="welcome"><img class="welcome-mark" src="./assets/icons/icon-512.png" alt="" width="96" height="96"><h1 class="welcome-word">bitballerz.</h1><p class="welcome-tag">live football. every 3 minutes.</p></div>`,`<button type="button" class="secondary" id="existing">Log in</button><button type="button" class="primary" id="new-club"><span>Create your club</span></button>`,'welcome-content');$('new-club').setAttribute('aria-label','Create your club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a new club instead of logging in?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
@@ -407,6 +408,6 @@ async function synchronize(force=false){
  }catch(err){if(err.status===401&&operationEpoch===epoch&&generation===gen){account=null;friends=[];recoveryCode='';render('access');notify('Log in to continue.')}}finally{syncRunning=false}
 }
 let registration=null;if('serviceWorker'in navigator){registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null)}
-async function refreshGame(){registration?.then(reg=>reg?.update().catch(()=>{}));try{const r=await fetch(`./?refresh=${Date.now()}`,{cache:'no-store'});const text=await r.text();const version=new DOMParser().parseFromString(text,'text/html').querySelector('meta[name="bitballerz-version"]')?.content;if(version&&version!==VERSION){location.replace(`./?refresh=${Date.now()}`);return}}catch{}await synchronize(true);notify('Club refreshed')}
-window.addEventListener('focus',()=>synchronize());document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize()});window.addEventListener('pageshow',event=>{if(event.persisted)synchronize()});window.addEventListener('storage',ev=>{if(ev.key==='bb.hasAccount')synchronize()});setInterval(synchronize,12000);
+async function refreshGame(){window.bbLaunch?.hide();registration?.then(reg=>reg?.update().catch(()=>{}));try{const r=await fetch(`./?refresh=${Date.now()}`,{cache:'no-store'});const text=await r.text();const version=new DOMParser().parseFromString(text,'text/html').querySelector('meta[name="bitballerz-version"]')?.content;if(version&&version!==VERSION){location.replace(`./?refresh=${Date.now()}`);return}}catch{}await synchronize(true);window.bbLaunch?.reveal();notify('Club refreshed')}
+window.addEventListener('focus',()=>synchronize());document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize()});window.addEventListener('pageshow',event=>{if(event.persisted)Promise.resolve(synchronize()).finally(()=>window.bbLaunch?.reveal())});window.addEventListener('storage',ev=>{if(ev.key==='bb.hasAccount')synchronize()});setInterval(synchronize,12000);
 (async()=>{let result,error;try{result=await connect()}catch(err){error=err}if(error){showError(error);return}if(result===true)render(accountReady()?'home':STEPS[activeStep]);else if(result===false)render('access');else{activeStep=0;render('name')}})();
