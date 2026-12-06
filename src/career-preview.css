@@ -2511,3 +2511,13 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #pack-moment.pack-instant .player-card-entry.revealed{animation:none;}
 .career-app #match-fullscreen[hidden]{display:none!important;}
 @media(any-pointer:coarse),(max-width:600px){.career-app #match-fullscreen{display:none!important;}}
+
+/* Away summary: an electric-blue halo outside the black card, fading into black. */
+.career-app #away-summary{
+ background:#000;
+ box-shadow:0 0 22px 3px rgb(0 181 255 / .95),0 0 62px 16px rgb(0 103 255 / .72),0 0 118px 32px rgb(0 70 255 / .35);
+}
+.career-app #away-summary::backdrop,
+.career-app #away-summary.launch-away::backdrop{
+ background:#000 radial-gradient(ellipse min(88vw, 315px) min(65dvh, 390px) at 50% 50%,#0075ff 0%,#0045bd 38%,#00163f 70%,#000 100%) no-repeat;
+}
