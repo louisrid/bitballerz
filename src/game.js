@@ -1,5 +1,5 @@
-import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=113';
-import {LABELS} from './labels.mjs?v=113';
+import {SHAPES,SYMBOLS,PALETTES,PATTERNS,randomBadge,validBadge,renderBadge,kitColours,renderKit} from './badges.mjs?v=114';
+import {LABELS} from './labels.mjs?v=114';
 
 const VERSION=document.querySelector('meta[name="bitballerz-version"]').content;
 const screen=document.querySelector('#screen'), header=document.querySelector('#header-left'), progress=document.querySelector('#progress'), notice=document.querySelector('#notice');
@@ -29,7 +29,7 @@ function abbr(s){let letters=(s.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').t
 function cleanName(s){return s.normalize('NFKC').replace(/[\u2018\u2019]/g,"'").trim().replace(/\s+/g,' ')}
 const validName=n=>n.length>=2&&n.length<=28&&/^[\p{L}\p{N} .'&-]+$/u.test(n);
 const validUser=n=>/^[A-Za-z0-9_]{3,16}$/.test(n);
-let enterGame=false,returnToGame=false;
+let enterGame=false,returnToGame=false,launchRedirecting=false;
 // Opened from the game's settings: finishing or going back returns to the game.
 const backToGame=fallback=>{if(returnToGame){location.replace('./career-preview.html');return true;}fallback();return false;};
 let account=null, friends=[], draft={}, route='loading', activeStep=0, category=-1, optionPage=0, busy=false, dirty=false, generation=0, syncRunning=false, lastError='', recoveryCode='', menu=null, recoveryFrom='name', settingsFrom='profile', friendsFrom='profile', noticeTimer, suggestTimer, lookupTimer, searchSeq=0, usernameSeq=0;
@@ -163,10 +163,10 @@ function render(name){
   ({name:renderName,badge:()=>renderBadgeEditor(false),username:renderUsername,friends:()=>renderFriends(true),home:renderHome,profile:renderProfile,settings:renderSettings,'badge-edit':()=>renderBadgeEditor(true),account:renderAccount,'friends-page':()=>renderFriends(false),access:renderAccess,recover:renderRecover,error:renderError}[name]||renderError)();
 
   const content=screen.querySelector('.content');if(content&&retainedScroll)content.scrollTop=retainedScroll;
-  if(name!=='home'||!preview||params.has('club'))window.bbLaunch?.reveal();
+  if(!launchRedirecting)window.bbLaunch?.reveal();
 }
 function startNew(){return run('new-club',async()=>{const result=await connect({forceNew:true});if(result){activeStep=Math.min(account.step,3);render(accountReady()?'home':STEPS[activeStep])}else render('access')})}
-function renderAccess(){page(`<div class="welcome"><img class="welcome-mark" src="./assets/icons/icon-512.png" alt="" width="96" height="96"><h1 class="welcome-word">bitballerz.</h1><p class="welcome-tag">live football. every 3 minutes.</p></div>`,`<button type="button" class="secondary" id="existing">Log in</button><button type="button" class="primary" id="new-club"><span>Create your club</span></button>`,'welcome-content');$('new-club').setAttribute('aria-label','Create your club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a new club instead of logging in?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
+function renderAccess(){page(`<div class="welcome"><img class="welcome-mark" src="./assets/icons/icon-512.png?v=${VERSION}" alt="" width="96" height="96"><h1 class="welcome-word">bitballerz.</h1><p class="welcome-tag">live football. every 3 minutes.</p></div>`,`<button type="button" class="secondary" id="existing">Log in</button><button type="button" class="primary" id="new-club"><span>Create your club</span></button>`,'welcome-content');$('new-club').setAttribute('aria-label','Create your club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a new club instead of logging in?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
 function renderError(){page(`${title('error')}${paragraph(lastError||'Check your connection and try again.')}`,`${primary('retry','retry')}<button class="link-btn" id="access-link">Log in</button>`);bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));bind('access-link',()=>{recoveryFrom='access';render('recover')})}
 function renderName(){
   if(!account&&!Object.hasOwn(draft,'club')){let saved;try{saved=JSON.parse(storage.get('bb.guest.draft')||'null')}catch{}const club=randomName();draft=saved?.draft&&validBadge(saved.draft.badge)?saved.draft:{club,abbreviation:abbr(club),username:'',badge:randomBadge(),clubSuggested:true};storeDraft()}
@@ -348,7 +348,7 @@ function renderHome() {
     return;
   }
   // Straight into the game after setup or log in, with no club home in between.
-  if(preview&&(!params.has('club')||enterGame)){location.replace('./career-preview.html');return;}
+  if(preview&&(!params.has('club')||enterGame)){launchRedirecting=true;location.replace('./career-preview.html');return;}
   const incoming = friends.filter(friend => friend.status === 'pending' && friend.to === account.id).length;
   const careerLink = preview
     ? '<a class="primary paper play-career" href="./career-preview.html">Play career</a>' : '';

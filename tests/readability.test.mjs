@@ -92,3 +92,15 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
 test('career navigation occupies the final visible viewport row without duplicate bottom padding',()=>{const html=read('career-preview.html'),css=read('src/career-preview.css');assert(html.includes('window.visualViewport'));assert(html.includes('--career-viewport-height'));assert(css.includes('grid-template-rows:minmax(0,1fr) auto'));assert(css.includes('grid-row:2;'));assert(css.includes('height:var(--career-viewport-height,100dvh)'));assert(css.includes('margin-bottom:var(--space-8)'));});
 
 test('launch gate hides incomplete UI and never replays cached HTML',()=>{for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(path);assert(html.includes('data-launch="pending"'));assert(html.includes('window.bbLaunch'));assert(html.includes('bb-reveal'));}const sw=read('sw.js');assert(!sw.includes("cache.match('./index.html')"));assert(sw.includes("request.mode === 'navigate'"));assert(read('src/career-preview.mjs').includes('if(!next.pendingMatches)window.bbLaunch?.reveal()'));});
+
+test('blue brand tokens keep white action labels accessible and preserve semantic sizing',()=>{
+ const css=read('src/typography.css');
+ const luminance=hex=>{const rgb=hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+ const token=name=>css.match(new RegExp('--'+name+':\\s*(#[0-9a-f]{6});','i'))[1];
+ assert((1.05)/(luminance(token('accent-button'))+.05)>=4.5);
+ assert((1.05)/(luminance(token('accent-button-hover'))+.05)>=4.5);
+ assert((luminance(token('accent'))+.05)/.05>=4.5);
+ for(const path of ['src/typography.css','src/style.css','src/career-preview.css'])assert(!/#(?:fb0095|ff4fb8|c400b4|80004d|45002a|e94c9d|ff83c2)\b/i.test(read(path)),path);
+ assert(read('src/career-preview.css').includes('--career-bottom-inset:env(safe-area-inset-bottom,0px)'));
+ assert(read('src/game.js').includes('if(!launchRedirecting)window.bbLaunch?.reveal()'));
+});

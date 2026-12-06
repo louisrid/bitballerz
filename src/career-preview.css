@@ -1,6 +1,6 @@
 /* bitballerz design system V3.0 — career app.
    Built to the design document's home-screen visual reference: pure black
-   canvas, white lowercase type, filled pink and gold surfaces, section
+   canvas, white lowercase type, filled blue and gold surfaces, section
    headings outside their cards. Gameplay, timing, saved state, offline
    settlement and progression are untouched by this visual work. */
 
@@ -963,13 +963,13 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .career-action:disabled { background: #171717; border-color: #303030; color: #999; opacity: 1; }
 .career-app .career-action[data-armed] { background: var(--gold); border-color: var(--gold); color: #000; }
 .career-app .action:not(.action-club), .career-app .info-card, .career-app .fixture { background: #101010; border: 1px solid #2b2b2b; box-shadow: none; }
-.career-app .action-club { background: #21101b; border: 1px solid #82415f; }
+.career-app .action-club { background: #102135; border: 1px solid #315e8a; }
 .career-app .section-head { background: transparent; border: 0; }
 .career-app .dock { border-top: 1px solid #292929; }
 .career-app .dock-tab { position: relative; }
 .career-app .dock-pill { min-height: 52px; border: 1px solid transparent; }
-.career-app .dock-tab[aria-current="true"] .dock-pill { background: #1f1420; border: 1px solid #e94c9d; box-shadow: none; }
-.career-app .dock-tab[aria-current="true"] svg { color: #ff83c2; }
+.career-app .dock-tab[aria-current="true"] .dock-pill { background: #101f30; border: 1px solid #60bfff; box-shadow: none; }
+.career-app .dock-tab[aria-current="true"] svg { color: #9bdbff; }
 .career-app .dock-tab span { font-size: var(--text-small); }
 .career-app .reward-shortcut { position: relative; color: #c5b5ff; }
 .reward-shortcut .action-icon { color: #c5b5ff; }
@@ -985,13 +985,13 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .reward-daily { --reward-tone: #69dcea; }
 .reward-promotion { --reward-tone: #7be6a0; }
 .reward-welcome { --reward-tone: #91c4ff; }
-.reward-milestone { --reward-tone: #ff9ccf; }
+.reward-milestone { --reward-tone: #9bdbff; }
 .reward-packs.pack-welcome { --reward-tone: #91c4ff; }
 .reward-packs.pack-recruit1 { --reward-tone: #71d7d1; }
 .reward-packs.pack-recruit2 { --reward-tone: #7be6a0; }
 .reward-packs.pack-recruit3 { --reward-tone: #eddf78; }
 .reward-packs.pack-recruit4 { --reward-tone: #ffb47f; }
-.reward-packs.pack-recruit5 { --reward-tone: #ff91b6; }
+.reward-packs.pack-recruit5 { --reward-tone: #8ccfff; }
 .reward-packs.pack-standard, .reward-packs.pack-premier { --reward-tone: #c5b5ff; }
 .reward-art { display: grid; place-items: center; width: 46px; height: 46px; color: var(--reward-tone); border-radius: 12px; background: color-mix(in srgb,var(--reward-tone) 12%,#111); }
 .reward-art svg { width: 27px; height: 27px; stroke: currentColor; fill: none; stroke-width: 2.15; stroke-linecap: round; stroke-linejoin: round; }
@@ -1032,7 +1032,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .settings-collapse { margin-bottom: 8px; }
 .career-app .settings-collapse summary { min-height: 28px; }
 .career-app .ranking-list, .career-app .league-full { background: #111; border: 1px solid #2c2c2c; border-radius: var(--radius-m); padding: 5px; }
-.career-app .table-row.is-you, .career-app .ranking-row.is-you, .career-app .friend-row.is-you { background: #271a28; border-left-color: #ff83c2; }
+.career-app .table-row.is-you, .career-app .ranking-row.is-you, .career-app .friend-row.is-you { background: #13283b; border-left-color: #9bdbff; }
 .career-app .career-grid > div, .career-app .player-numbers div { box-shadow: none; }
 .career-app .club-stat, .career-app .club-record-panel { border-width: 1px; border-radius: var(--radius-m); }
 .career-app .club-stat { background: #111; }
@@ -1116,7 +1116,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 @media(max-width:359px) { .record-leader { padding:8px; gap:2px 6px; } .record-value { font-size:var(--text-subheader); } }
 
 /* V96: current and next division always legible; no extra home panels. */
-.career-app .tier-badge { min-height:44px; width:40px; background:#141414; border:1px solid #e94c9d; padding:0; color:#fff; }
+.career-app .tier-badge { min-height:44px; width:40px; background:#141414; border:1px solid #60bfff; padding:0; color:#fff; }
 .current-division { font-size:var(--text-body); line-height:1.2; overflow-wrap:anywhere; color:#fff; }
 .strip-bar { gap:3px; }
 .strip-labels { flex-wrap:wrap; gap:2px 7px; }
@@ -1138,7 +1138,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 @media(max-width:359px) { .progress-strip { gap:6px; } .current-division { font-size:var(--text-small); } .strip-labels #tier-next,.strip-labels #tier-count { font-size:var(--text-tiny); } }
 
 .career-app button.strip-bar { width:100%; text-align:left; padding:0; border:0; background:transparent; box-shadow:none; min-width:0; }
-.career-app button.strip-bar:focus-visible { outline:2px solid #ff83c2; outline-offset:3px; }
+.career-app button.strip-bar:focus-visible { outline:2px solid #9bdbff; outline-offset:3px; }
 
 /* Compact source labels without adding another card. */
 .market-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; margin:0 0 8px; color:#bdbdbd; }
@@ -1304,7 +1304,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .reward-art[data-art="supply"]{--art-colour:#087b74;}
 .reward-art[data-art="promotion"]{--art-colour:#91552e;}
 .reward-art[data-art="squad"]{--art-colour:#237a4d;}
-.reward-art[data-art="premier"]{--art-colour:#a43d69;}
+.reward-art[data-art="premier"]{--art-colour:#276eb2;}
 .reward-art[data-art="packs"]{--art-colour:#3e5487;}
 .career-app .reward-copy>strong,.career-app .store-pack-copy strong{font-size:var(--text-body);font-weight:var(--weight-bold);}
 .career-app .reward-copy>small,.career-app .store-pack-copy small{color:#b5b5b5;}
@@ -1715,3 +1715,13 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .back{border:0;background:transparent;box-shadow:none;padding:0 var(--space-2) 0 0;gap:var(--space-2);color:#fff;}
 .career-app .back::before{width:20px;height:20px;border:0;transform:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12H4m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12H4m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
 .career-app #away-summary.launch-away::backdrop{background:#000;backdrop-filter:none;}
+
+/* V114 brand system: bright blue on black, white text on deep blue.
+   Preserve reward, rarity, gold, club kit and purchase semantics. */
+.career-app .dock-tab[aria-current="true"] .dock-pill{background:#101f30;color:#fff;}
+.career-app .dock-tab[aria-current="true"] svg{color:var(--accent);}
+.career-app .dock-tab[aria-current="true"] span{color:#fff;}
+.career-app :is(.formation-options,.segmented,.manage-controls) button[aria-pressed="true"]{background:var(--accent-button);border-color:var(--accent-button);color:#fff;}
+.career-app .ranking-row.is-you,.career-app .friend-row.is-you{background:var(--accent-soft);border-left-color:var(--accent);}
+.career-app .career-result-lost,.career-app .form-l{color:#ef4444;}
+.career-app .form-l{border-color:#ef4444;}

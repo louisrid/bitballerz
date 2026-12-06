@@ -1,4 +1,4 @@
-const VERSION = '113';
+const VERSION = '114';
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [
@@ -8,7 +8,7 @@ const shell = [
     ...['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'search', 'dice', 'check', 'settings',
       'users', 'menu', 'close', 'refresh'].map(name => 'assets/ui/' + name + '-icon.svg'),
   ]),
-  ...[180, 192, 512].map(size => './assets/icons/icon-' + size + '.png'),
+  ...versioned(['assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/icon-maskable-512.png','assets/brand/cover.png']),
 ];
 
 self.addEventListener('install', event => {

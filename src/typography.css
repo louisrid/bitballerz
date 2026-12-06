@@ -36,13 +36,15 @@
   --hairline: #191919;
   --motion-feedback: 160ms;
   --divider: #1d1d1d;
-  --accent: #fb0095;
-  /* the logo swoosh: pink into violet */
-  --accent-light: #ff4fb8;
-  --accent-violet: #c400b4;
-  --accent-mid: #80004d;
-  --accent-deep: #45002a;
-  --accent-soft: rgb(251 0 149 / .14);
+  --accent: #60bfff;
+  /* the logo swoosh: light blue into saturated blue */
+  --accent-light: #9bdbff;
+  --accent-blue: #1264c8;
+  --accent-mid: #124785;
+  --accent-deep: #102842;
+  --accent-soft: rgb(96 191 255 / .14);
+  --accent-button: #0960c2;
+  --accent-button-hover: #0753ad;
   --gold: #f5b928;
   --gold-mid: #d9a21c;
   --gold-deep: #a9770d;
