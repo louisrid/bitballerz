@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=142'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=143'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -151,7 +151,7 @@ test('v122 common control rhythm and balanced icon-label groups',()=>{
 
 test('v123 short fade and only one render-frame delay after font readiness',()=>{
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  const html=read(path);assert(html.includes('bb-reveal .08s ease-out'));
+  const html=read(path);assert(html.includes('bb-reveal .32s ease-out both'));assert(html.includes('bb-reveal .08s ease-out'));
   assert(!html.includes('requestAnimationFrame(()=>requestAnimationFrame'));
   assert(html.includes("document.fonts.load('700 16px Utendo')"));
  }
@@ -363,7 +363,17 @@ test('v142 home row geometry is identical and away modal fades only after manual
  assert(html.includes('id="friends-header"'));assert(html.includes('<span class="section-title">friends</span>'));
  assert(css.includes('button:is(#league-card,#friends-header)'));assert(css.includes('height:60px;min-height:60px;max-height:60px'));
  assert(css.includes('html[data-launch="ready"] .career-app #away-summary[open]{\n border:0;outline:0;box-shadow:none'));
- assert(css.includes('away-panel-in 180ms'));assert(css.includes('away-panel-out 140ms'));
+ assert(css.includes('away-panel-in 340ms'));assert(css.includes('away-panel-out 140ms'));
  assert(js.includes("dialog.classList.add('closing')"));assert(js.includes("setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140)"));
  assert(js.includes('const AWAY_MIN_MS=10000;'));assert(!js.includes('setTimeout(()=>closeAwaySummary'));
+});
+
+test('v143 launch fades directly from black into an already settled away report',()=>{
+ const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
+ assert(html.includes('html[data-launch="ready"] body{animation:bb-reveal .32s ease-out both}'));
+ assert(css.includes('html[data-launch="ready"] .career-app #away-summary[open] .away-panel{animation:away-panel-in 340ms ease-out both;}'));
+ const flush=js.split('function flushAwaySummary(){')[1].split('function updateAwaySummary')[0];
+ assert(!flush.includes("dataset.launch!=='ready'"));assert(flush.includes("dataset.launch==='error'"));
+ assert(flush.includes('state?.pendingMatches||pendingCommand'));assert(js.includes('const AWAY_MIN_MS=10000;'));
+ assert(css.includes('away-panel-out 140ms'));
 });

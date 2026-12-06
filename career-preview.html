@@ -5,7 +5,8 @@
 html{background:#000}
 html[data-launch="pending"] body,html[data-launch="pending"] dialog[open],html[data-launch="error"] body,html[data-launch="error"] dialog[open]{visibility:hidden!important}
 html[data-launch="error"] #launch-error{visibility:visible!important}
-html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
+html[data-launch="ready"] body{animation:bb-reveal .32s ease-out both}
+html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
 @keyframes bb-reveal{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:none}}
 #launch-error{position:fixed;inset:0;z-index:2147483647;display:grid;align-content:center;justify-items:center;gap:16px;padding:24px;background:#000;color:#fff;text-align:center}
@@ -64,16 +65,16 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="142" />
-    <link rel="manifest" href="./manifest.webmanifest?v=142" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=142" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=142" />
-    <link rel="stylesheet" href="./src/viewport.css?v=142" />
+    <meta name="bitballerz-version" content="143" />
+    <link rel="manifest" href="./manifest.webmanifest?v=143" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=143" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=143" />
+    <link rel="stylesheet" href="./src/viewport.css?v=143" />
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=142" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=142" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=142" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=142" />
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=143" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=143" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=143" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=143" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -319,6 +320,6 @@ html[data-launch="ready"] body,html[data-launch="ready"] dialog[open]{animation:
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=142"></script>
+    <script type="module" src="./src/career-preview.mjs?v=143"></script>
   </body>
 </html>

@@ -54,7 +54,8 @@ function showAwaySummary(checkpoint,before){
 function flushAwaySummary(){
  clearTimeout(awayRetry);
  if(!queuedAway||document.hidden)return;
- if(document.querySelector('dialog[open]')||state?.pendingMatches||pendingCommand||document.documentElement.dataset.launch!=='ready'){
+ // Stage the settled report while the launch gate is still black, so the home screen cannot flash first.
+ if(document.querySelector('dialog[open]')||state?.pendingMatches||pendingCommand||document.documentElement.dataset.launch==='error'){
   awayRetry=setTimeout(flushAwaySummary,400);return;
  }
  const {before,checkpoint}=queuedAway;queuedAway=null;

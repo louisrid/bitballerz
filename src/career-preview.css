@@ -2756,10 +2756,10 @@ html[data-launch="ready"] .career-app #away-summary[open]{
  animation:none;transition:none;opacity:1;transform:none;
 }
 .career-app #away-summary[open]::backdrop{background:#000;}
-.career-app #away-summary[open] .away-panel{animation:away-panel-in 180ms ease-out both;}
-.career-app #away-summary[open].closing .away-panel{animation:away-panel-out 140ms ease-in both;}
+html[data-launch="ready"] .career-app #away-summary[open] .away-panel{animation:away-panel-in 340ms ease-out both;}
+html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{animation:away-panel-out 140ms ease-in both;}
 @keyframes away-panel-in{from{opacity:0;}to{opacity:1;}}
 @keyframes away-panel-out{from{opacity:1;}to{opacity:0;}}
 @media(prefers-reduced-motion:reduce){
- .career-app #away-summary[open] .away-panel,.career-app #away-summary[open].closing .away-panel{animation:none;}
+ html[data-launch="ready"] .career-app #away-summary[open] .away-panel,html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{animation:none;}
 }
