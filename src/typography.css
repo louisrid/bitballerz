@@ -2,9 +2,7 @@
    Shared by the club app, the gallery and both preview pages.
    V3.0 replaces the conflicting older visual rules; gameplay is untouched. */
 :root {
-  /* One rounded, heavy modern sans-serif throughout. Inter / Inter Display
-     when the device has it, otherwise the platform's own rounded face.
-     No font binary is hosted or redistributed. */
+  /* The native system sans-serif keeps metrics and weight consistent on each device. */
   --face: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 
   /* Type roles. Target sizes at a 390px viewport. */

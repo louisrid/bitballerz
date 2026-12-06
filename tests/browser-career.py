@@ -180,7 +180,7 @@ def career_flow(page, url, suffix):
     assert pack.evaluate("el => { const n = el.querySelector('.player-name'); return getComputedStyle(n).whiteSpace === 'nowrap' && n.getClientRects().length === 1 }")
     pack.click()
     expect(page.locator('.player-hero .player-name')).to_have_text(full_name)
-    expect(page.locator('.player-hero .player-avatar')).to_be_visible()
+    expect(page.locator('.player-hero .player-kit')).to_be_visible()
     expect(page.locator('.player-numbers div')).to_have_count(3)
     assert page.locator('.attribute meter').count() == 0
     expect(page.locator('#pack-moment')).to_be_hidden()
@@ -202,7 +202,7 @@ def career_flow(page, url, suffix):
     expect(starters).to_have_count(11)
     starters.first.click()
     expect(starters.first).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('#sheet-bar')).to_contain_text('tap who to swap with')
+    expect(page.locator('#sheet-bar')).to_contain_text('choose replacement')
     before_xi = career_api(page, url)['lineup']
     page.locator('.bench-strip .formation-player:not(.sheet-dim)').first.click()
     expect(page.locator('#manage-status')).to_have_text('saved')

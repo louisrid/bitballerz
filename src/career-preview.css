@@ -1469,3 +1469,16 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 @media(prefers-reduced-motion:reduce){.career-app .action.claim.is-full{animation:none;}}
 
 .career-app .collection-return{background:#000;border:1px solid #242424;min-height:44px;margin:0 0 14px;padding:6px 12px;}
+
+/* Compact squad layout reserves the dock and back action, not a second toolbar. */
+.career-dashboard[data-page="squad"] .phone{padding-bottom:calc(var(--dock) + max(8px,env(safe-area-inset-bottom)) + 60px);scroll-padding-bottom:calc(var(--dock) + max(8px,env(safe-area-inset-bottom)) + 60px);}
+.career-dashboard[data-page="squad"] .sheet-hint{min-height:28px;}
+@media(min-height:700px) and (max-height:800px){
+ .career-dashboard[data-page="squad"] #content{gap:5px;padding-bottom:0;}
+ .career-dashboard[data-page="squad"] .team-sheet{grid-auto-rows:minmax(61px,1fr);min-height:calc(var(--formation-rows,4)*65px + 10px);padding-block:5px;gap:4px;}
+ .career-dashboard[data-page="squad"] .team-sheet .formation-player{min-height:61px;}
+ .career-dashboard[data-page="squad"] .team-sheet .player-kit-tile{width:19px;}
+ .career-dashboard[data-page="squad"] .manage-top{min-height:26px;}
+ .career-dashboard[data-page="squad"] .xi-unit-ratings{margin:0;}
+ .career-dashboard[data-page="squad"] .bench-strip{margin-top:0;}
+}
