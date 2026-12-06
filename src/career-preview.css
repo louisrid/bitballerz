@@ -276,15 +276,15 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .kit-number {
   position: relative; z-index: 1; margin-top: 9%;
   font-size: var(--text-small); font-weight: var(--weight-numeral);
-  font-variant-numeric: tabular-nums; color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 3px rgb(0 0 0 / .8);
+  font-variant-numeric: tabular-nums; color: var(--kit-number-ink,#fff);
+  text-shadow:none;
 }
 .player-kit.is-keeper::after {
   content: ''; position: absolute; inset: auto 28% 0; height: 2px; border-radius: 2px;
   background: var(--ink); opacity:1;
 }
 .player-shirt {
-  background: linear-gradient(100deg, var(--shirt) 20%, var(--trim) 20% 26%, var(--shirt) 26% 74%, var(--trim) 74% 80%, var(--shirt) 80%);
+  background: var(--shirt);
   clip-path: polygon(0 27%, 25% 7%, 39% 0, 50% 12%, 61% 0, 75% 7%, 100% 27%, 89% 53%, 78% 43%, 78% 100%, 22% 100%, 22% 43%, 11% 53%);
 }
 /* Names are never recoloured by rarity. The OVR alone carries the tier. */
@@ -3129,3 +3129,59 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  .career-app #pack-moment .player-card-entry{padding-inline:4px;}
  .career-app #pack-moment .player-card-entry .player-name{font-size:var(--text-small);}
 }
+
+/* V171: one flat, always-visible club editor with actual in-game kit previews. */
+.career-app[data-page="account"] #content{
+ display:grid;gap:18px;align-content:start;
+}
+.career-app[data-page="account"] #content .account-identity{
+ padding:0;margin:0;gap:12px;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.career-app[data-page="account"] #content .settings-card{
+ display:grid;gap:9px;padding:0;margin:0;min-width:0;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.career-app[data-page="account"] #content .settings-card h3{font-size:var(--text-subheader);line-height:1.15;margin:0;}
+.career-app[data-page="account"] #content .appearance-editor{gap:12px;}
+.career-app[data-page="account"] #content .appearance-previews{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;
+}
+.career-app[data-page="account"] #content .appearance-sample{
+ display:grid;gap:4px;justify-items:center;min-width:0;text-align:center;
+}
+.career-app[data-page="account"] #content .appearance-art{
+ display:flex;align-items:center;justify-content:center;width:100%;height:76px;border:0;background:transparent;
+}
+.career-app[data-page="account"] #content .appearance-art .player-kit-preview{width:70px;height:70px;}
+.career-app[data-page="account"] #content .appearance-art .kit-number{font-size:var(--text-header);}
+.career-app[data-page="account"] #content .appearance-sample strong{font-size:var(--text-small);line-height:1.1;}
+.career-app[data-page="account"] #content .appearance-label{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.career-app[data-page="account"] #content .appearance-label span{font-size:var(--text-small);}
+.career-app[data-page="account"] #content .club-colours{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+.career-app[data-page="account"] #content .club-swatch{min-height:32px;height:32px;border:0;box-shadow:none;border-radius:var(--radius-s);background:var(--club-colour);}
+.career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{width:18px;height:18px;}
+.career-app[data-page="account"] #content .appearance-fields{display:grid;gap:6px;}
+.career-app[data-page="account"] #content .appearance-field{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:8px;margin:0;
+ font-size:var(--text-small);color:#fff;
+}
+.career-app[data-page="account"] #content :is(.appearance-field select,.career-input){
+ box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;padding:8px;
+ border:0;border-radius:var(--radius-s);box-shadow:none;background:#242424;color:#fff;font-size:var(--text-body);
+}
+.career-app[data-page="account"] #content .appearance-field select{font-size:var(--text-subtitle);}
+.career-app[data-page="account"] #content .settings-inline label{font-size:var(--text-small);margin:0;}
+.career-app[data-page="account"] #content .settings-save{
+ min-height:44px;border:0;box-shadow:none;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;
+}
+.career-app[data-page="account"] #content .settings-save:disabled{background:#242424;color:#fff;}
+.career-app[data-page="account"] #content .account-links{margin:0;gap:4px;}
+.career-app[data-page="account"] #content .account-links :is(a,button){border:0;box-shadow:none;padding:0;min-height:44px;}
+.career-app[data-page="account"] #content .account-links .ui-chevron{display:none;}
+.career-app[data-page="account"] #content :is(#colour-status,#settings-message){margin:0;font-size:var(--text-small);}
+.career-app[data-page="account"] #content :is(#colour-status,#settings-message):empty{display:none;}
+.career-app[data-page="account"] #content .settings-logout{border:0;box-shadow:none;background:#242424;color:#fff;}
+.career-app[data-page="account"] #content :is(button,input,select):focus-visible{outline:var(--edge-width) solid #fff;outline-offset:2px;}
+/* Numbered player shirts are solid back views in every game surface. */
+.career-app .player-kit .player-shirt{background:var(--shirt);background-image:none;}
+.career-app .player-kit .kit-number{color:var(--kit-number-ink,#fff)!important;text-shadow:none;}
+.career-app #pack-moment .player-card-entry .player-kit-tile{filter:drop-shadow(0 0 1px #111);}

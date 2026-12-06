@@ -75,3 +75,16 @@ test('passwords: set after a username, hashed at rest, log out ends only that de
 });
 
 test('one-tap add creates a mutual friendship immediately and respects blocks',async()=>{const f=fixture(),a=f.client(),b=f.client();const aa=await onboard(a,'Forest FC','forest'),bb=await onboard(b,'River FC','river');const added=await a.call('friend',{target:bb.id,op:'add'});assert.equal(added.status,200);assert.equal(added.friends[0].status,'accepted');assert.equal((await b.call('session')).friends[0].status,'accepted');assert.equal((await a.call('friend',{target:bb.id,op:'add'})).friends.length,1);await b.call('friend',{target:aa.id,op:'block'});assert.equal((await a.call('friend',{target:bb.id,op:'add'})).status,404);});
+
+test('complete club appearance saves atomically and persists all selections after login',async()=>{
+ const f=fixture(),a=f.client();let me=await onboard(a,'Appearance FC','appearance_fc');
+ const chosen={shape:2,symbol:4,palette:8,pattern:1};
+ const saved=await a.call('save',{rev:me.rev,step:4,patch:{badge:chosen}});
+ assert.equal(saved.status,200);assert.deepEqual(saved.account.badge,chosen);
+ assert.equal(saved.account.kits.home.shirt,PALETTES[8][1]);
+ assert.equal((await a.call('save',{rev:me.rev,step:4,patch:{badge:PRESETS[2]}})).status,409);
+ assert.deepEqual((await a.call('session')).account.badge,chosen);
+ assert.equal((await a.call('set-password',{password:'appearance-pass'})).status,200);
+ const recovered=await f.client().call('login',{username:'appearance_fc',password:'appearance-pass'});
+ assert.deepEqual(recovered.account.badge,chosen);
+});

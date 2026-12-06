@@ -5,13 +5,13 @@ import {mountFriendGames} from './friend-ui.mjs?v=113';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=113';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint,SHAPES,SYMBOLS,PATTERNS} from './badges.mjs?v=113';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
 import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile} from './player-design.mjs?v=170';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile} from './player-design.mjs?v=171';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -81,6 +81,7 @@ const awayDialog=$('away-summary');
 $('away-continue').onclick=closeAwaySummary;
 awayDialog.addEventListener('cancel',event=>{event.preventDefault();closeAwaySummary();});
 
+let clubIdentityEpoch=0;
 let state=null,match=null,recipeKey='',page='home',busy=false,frameId=0,clockAnchor=0,performanceAnchor=0,nextSync=0,lastState=null,draftLineup=null,pendingCommand=null;
 const friendGames=mountFriendGames({root,getPage:()=>page,getState:()=>state,openPage:next=>changePage(next),notify:inform});
 const pitch=new Pitch($('pitch'));pitch.markerSize=13;pitch.showLabels=false;
@@ -165,10 +166,12 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
  if(!next.pendingMatches)window.bbLaunch?.reveal();
 }
-async function call(body){if(busy)return false;const claimOrigin=gemClaimOrigin(document,body);busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
+async function call(body){if(busy)return false;const identityEpoch=clubIdentityEpoch;const claimOrigin=gemClaimOrigin(document,body);busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
   const res=await fetch('/api/career',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:abort.signal,body:JSON.stringify(body)});
   const data=await res.json();if(!res.ok){if(res.status<500&&![408,429].includes(res.status)&&body.action!=='sync')clearCommand();
 if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').textContent='create club';showNoClub();window.bbLaunch?.reveal();}throw Object.assign(Error(data.error||'Career unavailable.'),{status:res.status});}
+  // Ignore club identity data captured before an appearance or club-details save.
+  if(identityEpoch!==clubIdentityEpoch&&state?.account?.id===data.account?.id)data.account={...data.account,club:state.account.club,abbreviation:state.account.abbreviation,badge:state.account.badge};
   if(body.action!=='sync')clearCommand();beginRewardTransition(body,data);accept(data,claimOrigin);return true;
  }catch(error){if(body.auto===true)manageMessage='could not save best xi • try again';setError(error.status?error.message:'Connection lost. Try again.');if(document.documentElement.dataset.launch!=='ready'&&error.status!==401)window.bbLaunch?.fail(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
@@ -636,88 +639,133 @@ async function clubApi(action,payload={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
 }
-// Settings: the things that matter. Logging in, club details, log out.
-let settingsAccount=null,settingsNote='',settingsRequest=0;
+// Account: one stable, inline editor. No separate setup screen or collapsed forms.
+let settingsRequest=0,settingsWrite=null;
+function applySavedClub(account){
+ if(!account||state?.account?.id!==account.id)return;
+ clubIdentityEpoch++;
+ Object.assign(state.account,{club:account.club,abbreviation:account.abbreviation,badge:account.badge});
+ paintClub(state);
+ if(match)match.teams.forEach((team,i)=>Object.assign(team.club,careerPaint(account.badge)[i]));
+ squadSignature='';shopSignature='';rewardSignature='';
+ renderClub();renderFriends();renderLeagueCard();renderLeagueOverview();
+}
 async function renderSettings(){
- const request=++settingsRequest;
- const current=()=>page==='account'&&request===settingsRequest;
- const draw=({reset=false,preserveDraft=false}={})=>{
+ const request=++settingsRequest,current=()=>page==='account'&&request===settingsRequest;
+ let me=null,loading=true,saving=false;
+ let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
+ const options=(items,selected)=>items.map((item,i)=>'<option value="'+i+'"'+(i===selected?' selected':'')+'>'+e(Array.isArray(item)?item[0]:item)+'</option>').join('');
+ const select=(name,label,items)=>`<label class="appearance-field" for="appearance-${name}"><span>${label}</span><select id="appearance-${name}" data-badge-field="${name}" disabled>${options(items,draft[name])}</select></label>`;
+ root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} • lvl. ${number(levelOf(state))}</p></div></div>
+  <section class="settings-card appearance-editor" aria-label="Club appearance">
+   <h3>Club appearance</h3>
+   <div class="appearance-previews" id="appearance-preview"></div>
+   <div class="appearance-label"><strong>Club colour</strong><span id="appearance-colour-name"></span></div>
+   <div class="club-colours" role="group" aria-label="Club colour">${PALETTES.map(([name,paint],i)=>`<button type="button" class="club-swatch" data-colour="${i}" style="--club-colour:${paint}" aria-label="${e(name)}" aria-pressed="${draft.palette===i}" disabled></button>`).join('')}</div>
+   <div class="appearance-fields">${select('shape','Badge shape',SHAPES)}${select('symbol','Badge symbol',SYMBOLS)}${select('pattern','Badge pattern',PATTERNS)}</div>
+   <button type="button" class="career-action wide settings-save" id="settings-save-appearance" disabled>save appearance</button>
+   <p class="manage-status" id="colour-status" role="status" aria-live="polite"></p>
+  </section>
+  <div class="account-links">${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}</div>
+  <section class="settings-card settings-inline" data-setting="club" aria-label="Club details">
+   <h3>Club details</h3>
+   <label for="settings-club">Club name</label>
+   <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(state.account.club)}" disabled>
+   <label for="settings-username">Username</label>
+   <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" disabled>
+   <button type="button" class="career-action wide settings-save" id="settings-save-club" disabled>save details</button>
+  </section>
+  <section class="settings-card settings-inline" data-setting="password" aria-label="Password">
+   <h3>Password</h3>
+   <label for="settings-password" id="settings-password-label">New password</label>
+   <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters" disabled>
+   <button type="button" class="career-action wide settings-save" id="settings-save-password" disabled>set password</button>
+  </section>
+  <p id="settings-message" class="manage-status" role="status" aria-live="polite"></p>
+  <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
+ const say=(message,appearance=false)=>{if(current())$(appearance?'colour-status':'settings-message').textContent=message;};
+ const sameBadge=()=>validBadge(me?.badge)&&['shape','symbol','palette','pattern'].every(k=>me.badge[k]===draft[k]);
+ function preview(){
+  const paint=careerPaint(draft)[0];
+  $('appearance-preview').innerHTML=`<div class="appearance-sample"><div class="appearance-art">${renderBadge(draft,70)}</div><strong>Badge</strong></div><div class="appearance-sample"><div class="appearance-art">${playerKit({position:'ST',number:9},paint.colour,paint.ink,'preview')}</div><strong>Home kit</strong></div><div class="appearance-sample"><div class="appearance-art">${playerKit({position:'GK',number:1},paint.colour,paint.ink,'preview')}</div><strong>Keeper kit</strong></div>`;
+  $('appearance-colour-name').textContent=PALETTES[draft.palette][0];
+  root.querySelectorAll('[data-colour]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.colour)===draft.palette)));
+  root.querySelectorAll('[data-badge-field]').forEach(b=>b.value=String(draft[b.dataset.badgeField]));
+ }
+ function controls(){
   if(!current())return;
-  const clubOpen=!reset&&root.querySelector('[data-setting="club"]')?.open;
-  const passwordOpen=!reset&&root.querySelector('[data-setting="password"]')?.open;
-  const focused=root.contains(document.activeElement)?document.activeElement.id:null;
-  const edited=preserveDraft?[...root.querySelectorAll('.settings-collapse input')]
-   .filter(input=>input.value!==input.defaultValue)
-   .map(input=>[input.id,input.value]):[];
-  const me=settingsAccount,owner=me?.isOwner;
-  const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
-  root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${validBadge(badge)?renderBadge(badge,52):''}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} • lvl. ${number(levelOf(state))}</p></div></div>
-   <details class="settings-card settings-collapse" data-setting="club"${clubOpen?' open':''}><summary>club</summary>
-    <label for="settings-club">Club name</label>
-    <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(me?.club||state.account.club)}">
-    <label for="settings-username">Username</label>
-    <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e(me?.username||'')}"${owner?' readonly':''}>
-    <button type="button" class="career-action wide" id="settings-save-club"${me?'':' disabled'}>save</button>
-   </details>
-   <details class="settings-card settings-collapse" data-setting="password"${passwordOpen?' open':''}><summary>password</summary>
-    <label for="settings-password">${me?.hasPassword?'New password':'Password'}</label>
-    <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters">
-    <button type="button" class="career-action wide" id="settings-save-password"${me?'':' disabled'}>${me?.hasPassword?'change password':'set password'}</button>
-   </details>
-   <p id="settings-message" class="manage-status" role="status" aria-live="polite">${e(settingsNote)}</p>
-   <div class="settings-card club-colour-panel"><strong>club colour</strong><div class="club-colours" role="group" aria-label="Club colour">${PALETTES.map(([name,paint],i)=>`<button type="button" class="club-swatch" data-colour="${i}" style="--club-colour:${paint}" aria-label="${e(name)}" aria-pressed="${badge.palette===i}"${me?'':' disabled'}></button>`).join('')}</div><span id="colour-status" role="status"></span></div>
-   <div class="account-links">${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}${link('badge and kits','href="./?club=1&amp;view=badge"')}</div>
-   <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>`;
-  for(const [id,value] of edited)$(id).value=value;
-  if(focused)$(focused)?.focus({preventScroll:true});
-  $('open-collection').onclick=()=>changePage('collection');
-  const say=text=>{settingsNote=text;$('settings-message').textContent=text;};
-  root.querySelectorAll('[data-colour]').forEach(button=>button.onclick=async()=>{
-   const palette=Number(button.dataset.colour);
-   if(!settingsAccount||!PALETTES[palette])return;
-   const buttons=[...root.querySelectorAll('[data-colour]')];buttons.forEach(b=>b.disabled=true);
-   const status=$('colour-status');if(status)status.textContent='saving…';
-   try{
-    const nextBadge={...(validBadge(settingsAccount.badge)?settingsAccount.badge:PRESETS[0]),palette,pattern:0};
-    settingsAccount=(await clubApi('save',{rev:settingsAccount.rev,step:4,patch:{badge:nextBadge}})).account;
-    state.account.badge=settingsAccount.badge;paintClub(state);
-    if(match)match.teams.forEach((team,i)=>Object.assign(team.club,careerPaint(settingsAccount.badge)[i]));
-    renderClub();root.querySelector('.account-crest').innerHTML=renderBadge(settingsAccount.badge,52);
-    buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.colour)===palette)));
-    if(status)status.textContent='saved';
-    if(!busy)sync();
-   }catch(error){if(status)status.textContent=error.message||'try again';if(error.status===409)try{settingsAccount=(await clubApi('session')).account}catch{}}
-   finally{buttons.forEach(b=>b.disabled=false);}
-  });
-  $('settings-save-club').onclick=async()=>{
-   const club=$('settings-club').value.trim().replace(/\s+/g,' '),username=$('settings-username').value.trim().replace(/^@/,'');
-   if(club.length<2){say('Use a club name of 2 to 28 characters.');return}
-   if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){say('Use 3 to 16 letters, numbers or underscores.');return}
-   const patch={};if(club!==me.club){patch.club=club;patch.abbreviation=abbreviation(club);}if(!owner&&username!==me.username)patch.username=username;
-   if(!Object.keys(patch).length){say('Nothing to change.');return}
-   $('settings-save-club').disabled=true;
-   try{settingsAccount=(await clubApi('save',{rev:me.rev,step:4,patch})).account;settingsNote='Saved.';draw();sync();}
-   catch(error){settingsNote=error.message;if(error.status===409)try{settingsAccount=(await clubApi('session')).account}catch{}draw();}
-  };
-  const field=$('settings-password'),save=$('settings-save-password');
-  save.onclick=async()=>{
-   const password=field.value;if(password.length<6){say('Choose a password of at least 6 characters.');field.focus();return}
-   save.disabled=true;
-   try{settingsAccount=(await clubApi('set-password',{password})).account;settingsNote='Password saved. Log in anywhere with @'+settingsAccount.username+'.';draw();}
-   catch(error){say(error.message);save.disabled=false}
-  };
-  field.onkeydown=event=>{if(event.key==='Enter')save.click()};
-  $('open-player-stats').onclick=()=>changePage('stats');
-  $('settings-logout').onclick=event=>twoTap(event.currentTarget,async()=>{
-   try{await clubApi('logout')}catch{}
-   try{localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete');}catch{}
-   location.href='./';
-  });
+  const disabled=loading||saving||!me;
+  root.querySelectorAll('[data-colour],[data-badge-field],.settings-inline input,.settings-inline button').forEach(b=>b.disabled=disabled);
+  $('settings-save-appearance').disabled=disabled||sameBadge();
+  $('settings-username').readOnly=!!me?.isOwner;
+  $('settings-password-label').textContent=me?.hasPassword?'New password':'Password';
+  $('settings-save-password').textContent=me?.hasPassword?'change password':'set password';
+ }
+ function syncIdentity(){
+  if(!current()||!me)return;
+  root.querySelector('.account-identity h2').textContent=me.club;
+  root.querySelector('.account-crest').innerHTML=renderBadge(me.badge,52);
+ }
+ function editDraft(key,value){
+  if(loading||saving||!me)return;
+  const next={...draft,[key]:Number(value)};if(!validBadge(next))return;
+  draft=next;preview();controls();say(sameBadge()?'':'unsaved changes',true);
+ }
+ root.querySelectorAll('[data-colour]').forEach(b=>b.onclick=()=>editDraft('palette',b.dataset.colour));
+ root.querySelectorAll('[data-badge-field]').forEach(b=>b.onchange=()=>editDraft(b.dataset.badgeField,b.value));
+ async function save(action,payload,kind){
+  if(!current()||!me||saving||settingsWrite)return;
+  saving=true;controls();say('saving…',kind==='appearance');
+  const pending=clubApi(action,payload);settingsWrite=pending;
+  try{
+   const result=await pending;
+   applySavedClub(result.account);
+   if(!current())return;
+   me=result.account;
+   if(kind==='appearance'){draft={...me.badge};preview();say('Saved.',true);}
+   else if(kind==='club'){$('settings-club').value=me.club;$('settings-username').value=me.username;say('Saved.');}
+   else{$('settings-password').value='';say('Password saved.');}
+   syncIdentity();
+  }catch(error){
+   if(current())say(error.message||'Could not save. Try again.',kind==='appearance');
+   // Fetch the current revision after a conflict, but retain the user's draft.
+   if(error.status===409)try{const latest=(await clubApi('session')).account;if(current()&&latest){me=latest;syncIdentity();}}catch{}
+  }finally{
+   if(settingsWrite===pending)settingsWrite=null;
+   saving=false;if(current())controls();
+   if(!busy)sync();
+  }
+ }
+ $('settings-save-appearance').onclick=()=>save('save',{rev:me.rev,step:4,patch:{badge:{...draft}}},'appearance');
+ $('settings-save-club').onclick=()=>{
+  const club=$('settings-club').value.trim().replace(/\s+/g,' '),username=$('settings-username').value.trim().replace(/^@/,'');
+  if(club.length<2){say('Use a club name of 2 to 28 characters.');return;}
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){say('Use 3 to 16 letters, numbers or underscores.');return;}
+  const patch={};if(club!==me.club){patch.club=club;patch.abbreviation=abbreviation(club);}if(!me.isOwner&&username!==me.username)patch.username=username;
+  if(!Object.keys(patch).length){say('Nothing to change.');return;}
+  save('save',{rev:me.rev,step:4,patch},'club');
  };
- settingsNote='';draw({reset:true});
- let account=null;
- try{account=(await clubApi('session')).account}catch{}
- if(current()){settingsAccount=account;draw({preserveDraft:true});}
+ const field=$('settings-password');
+ $('settings-save-password').onclick=()=>{const password=field.value;if(password.length<6){say('Choose a password of at least 6 characters.');field.focus();return;}save('set-password',{password},'password');};
+ field.onkeydown=event=>{if(event.key==='Enter')$('settings-save-password').click();};
+ $('open-collection').onclick=()=>changePage('collection');
+ $('open-player-stats').onclick=()=>changePage('stats');
+ $('settings-logout').onclick=event=>twoTap(event.currentTarget,async()=>{
+  if(settingsWrite)try{await settingsWrite;}catch{}
+  try{await clubApi('logout')}catch{}
+  try{localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete');}catch{}
+  location.href='./';
+ });
+ preview();controls();
+ try{
+  if(settingsWrite)try{await settingsWrite;}catch{}
+  const account=(await clubApi('session')).account;
+  if(!current())return;
+  me=account;loading=false;
+  if(me){draft={...(validBadge(me.badge)?me.badge:PRESETS[0])};$('settings-club').value=me.club;$('settings-username').value=me.username;syncIdentity();preview();}
+  else say('Log in to edit your club.');
+ }catch(error){if(current()){loading=false;say(error.message||'Could not load club. Reopen this page to retry.');}}
+ controls();
 }
 // Same three-letter code the club setup uses.
 function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}

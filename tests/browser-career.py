@@ -440,15 +440,21 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('#collection-list [data-profile]').first).to_be_visible()
         page.locator('#back').click()
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
-        assert page.locator('#content .account-links a').count() == 1
+        assert page.locator('#content .account-links a').count() == 0
+        assert page.locator('#content details').count() == 0
         assert page.locator('[data-colour]').count() == 20
-        page.locator('[data-setting=club] summary').click()
+        page.locator('[data-colour="8"]').click()
+        page.locator('#appearance-shape').select_option('2')
+        page.locator('#appearance-symbol').select_option('4')
+        page.locator('#appearance-pattern').select_option('1')
+        page.locator('#settings-save-appearance').click()
+        expect(page.locator('#colour-status')).to_have_text('Saved.')
+        assert game_api(page, '/api/club', {'action': 'session'})['account']['badge'] == {'shape': 2, 'symbol': 4, 'palette': 8, 'pattern': 1}
         page.locator('#settings-club').fill(f'Career Renamed {suffix}')
         page.locator('#settings-save-club').click()
         expect(page.locator('#settings-message')).to_have_text('Saved.')
-        expect(page.locator('[data-setting=club]')).to_have_attribute('open', '')
+        expect(page.locator('[data-setting=club]')).to_be_visible()
         assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
-        page.locator('[data-setting=password] summary').click()
         page.locator('#settings-password').fill('new-career-pass')
         page.locator('#settings-save-password').click()
         expect(page.locator('#settings-message')).to_contain_text('Password saved')

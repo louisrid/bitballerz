@@ -6,6 +6,7 @@ export const surname = player => String(player?.name ?? '').trim().split(/\s+/).
 
 const hex = (colour, fallback) => /^#[0-9a-f]{6}$/i.test(colour) ? colour : fallback;
 const isKeeper = player => primaryPosition(player) === 'GK';
+export function shirtNumberInk(paint){const rgb=hex(paint,'#ffffff').slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>=.179?'#000000':'#ffffff';}
 
 /* Every owned player wears the selected club kit whatever their original club.
    Goalkeepers wear a separate keeper kit built from the same club identity, so
@@ -26,7 +27,7 @@ export function shirt(paint = '#ffffff', trim = '#000000') {
 export function playerKit(player, paint, trim, size = '') {
   const kit = kitFor(player, paint, trim);
   const number = Number.isFinite(player?.number) ? player.number : null;
-  return `<span class="player-kit${size ? ' player-kit-' + size : ''}${kit.keeper ? ' is-keeper' : ''}" aria-hidden="true">
+  return `<span class="player-kit${size ? ' player-kit-' + size : ''}${kit.keeper ? ' is-keeper' : ''}" style="--kit-number-ink:${shirtNumberInk(kit.shirt)}" aria-hidden="true">
     ${shirt(kit.shirt, kit.trim)}${number === null ? '' : `<b class="kit-number">${number}</b>`}</span>`;
 }
 
