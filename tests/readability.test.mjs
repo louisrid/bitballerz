@@ -28,9 +28,9 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="99"'));
- assert(read('sw.js').includes("const VERSION = '99'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=99'));
+ assert(read('index.html').includes('content="100"'));
+ assert(read('sw.js').includes("const VERSION = '100'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=100'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -58,12 +58,22 @@ test('away summary is dismissible and uses settled career stats',()=>{const html
 
 test('club history shows all-time leaders with responsive records rather than XI-only top scorer',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('Club history'));assert(js.includes('All-time leaders'));assert(js.includes('clubHistoryMarkup(state.history,true,stats.played)'));assert(!js.includes('xi top scorer'));assert(css.includes('.record-leader'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));assert(css.includes('[data-page="stats"] .phone { overflow-x:hidden; overflow-y:auto; }'));});
 
-test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes('Supply drop'));assert(js.includes('supply-countdown'));});
+test('promotion and supply are visible without exposing pack odds or reward counts',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="current-division"'));assert(js.includes('division points earned')||js.includes("r.key==='divisionPoints'"));assert(js.includes("'Supply'"));assert(js.includes('supply-countdown'));});
 
 test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-page="league"'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
 
 test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
 
-test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('match gold'));assert(js.includes('collect match gold before your bank fills'));});
+test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('match gold'));assert(js.includes('claim gold on home'));});
 
 test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(js.includes("$('league-name').textContent='Standings'"));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});
+
+test('store and claim use concise labels, preserve all offers behind disclosures, and keep a single objective section',()=>{
+ const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
+ assert(js.includes('>Claim</button>'));assert(js.includes('id="active-objectives"'));assert(js.includes('id="market-section"'));
+ assert(js.includes('data-shop-disclosure="rewards"'));assert(js.includes('data-shop-disclosure="packs"'));
+ assert(js.includes("shopClaimGroups(state)"));assert(js.includes("shopFreePacks(state)"));
+ const nav=html.slice(html.indexOf('<nav class="dock"'));
+ assert(nav.indexOf('data-tab="home"')<nav.indexOf('data-tab="shop"'));assert(nav.indexOf('data-tab="shop"')<nav.indexOf('data-tab="account"'));
+ assert(css.includes('background:#080808'));assert(!js.includes('premium signings'));
+});

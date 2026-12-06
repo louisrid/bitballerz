@@ -160,10 +160,10 @@ def career_flow(page, url, suffix):
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
     page.locator('#claim-daily').click()
-    expect(page.locator('#claim-daily')).to_be_disabled()
+    expect(page.locator('#claim-daily')).to_have_count(0)
     page.locator('[data-claim=welcome]').click()
     expect(page.locator('#open-free-pack.coach')).to_have_count(1)
-    # Each earned pack opens in the middle of the screen; ok returns to rewards.
+    # Claiming the welcome gift opens Store; each earned pack opens there.
     for i in range(10, 0, -1):
         expect(page.locator('#open-free-pack').locator('xpath=..')).to_contain_text(f'{i} left')
         page.locator('#open-free-pack').click()
@@ -227,6 +227,7 @@ def career_flow(page, url, suffix):
     best_shape = career_api(page, url)['formation']
     page.locator('#back').click()
     page.locator('.dock-tab[data-tab=shop]').click()
+    page.locator('#market-section > summary').click()
     expect(page.locator('#shop-store [data-profile]')).to_have_count(len(career_api(page, url)['shop']['players']))
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'shop-{suffix}.png'))
@@ -279,6 +280,8 @@ def purchase_flow(page, url):
     opening = career_api(page, url)
     diamond = opening['shop']['players'][0]
     page.locator('.dock-tab[data-tab=shop]').click()
+    if not page.locator('#market-section').evaluate('el => el.open'):
+        page.locator('#market-section > summary').click()
     # Two taps on the price buy: the first only arms it.
     buy = page.locator(f"[data-buy='{diamond['id']}']")
     expect(buy).to_contain_text(f"{diamond['price']:,}")
@@ -311,7 +314,7 @@ with preview() as url, sync_playwright() as p:
         state = career_flow(page, url, suffix)
         # Profile tab: your club and the settings that matter. No menu page.
         page.locator('.dock-tab[data-tab=account]').click()
-        expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('profile')
+        expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('club')
         expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
         assert page.locator('.settings-cog, #open-guide, #content [data-page=leaderboards]').count() == 0
         expect(page.locator('#open-player-stats')).to_be_visible()

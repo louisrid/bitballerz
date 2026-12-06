@@ -1,13 +1,14 @@
-import {mountFriendGames} from './friend-ui.mjs?v=99';
-import {selectMatchNotice} from './match-notices.mjs?v=99';
+import {shopClaimGroups,shopFreePacks} from './shop-ui.mjs?v=100';
+import {mountFriendGames} from './friend-ui.mjs?v=100';
+import {selectMatchNotice} from './match-notices.mjs?v=100';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches} from './career-ui.mjs';
 import {managerElo} from './manager-elo.mjs';
-import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=99';
+import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint} from './badges.mjs?v=100';
 import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
-import {mountMatchFocus} from './match-focus.mjs?v=99';
+import {mountMatchFocus} from './match-focus.mjs?v=100';
 let matchFocus=null;
 import {FORMATIONS,advanceScheduledPlayback,readState,Pitch,snapshot,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=99';
+import {bestLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=100';
 import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerTile, portrait, attributeBars} from './player-design.mjs';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
@@ -105,7 +106,8 @@ function accept(next){tidyNames(next);paintClub(next);const previous=state;state
  else if(!pendingCommand)inform('');
  nextSync=state.pendingMatches?serverTime()+500:Math.min((state.active.slot+1)*SCHEDULE.slotMs+300,state.shop.nextRefresh+300,serverTime()+15000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
- if(!previous&&page==='leaderboards')loadBoard(boardSelection);
+ if(next.receipt?.type==='reward'&&next.receipt.rewardId==='welcome'&&page==='rewards')changePage('shop');
+ else if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();
 }
 async function call(body){if(busy)return false;busy=true;syncing=body.action==='sync';setError(null);renderTactics();renderClaimButton();if(body.action!=='sync'&&page!=='home')renderPage();const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),28000);try{
@@ -129,16 +131,12 @@ function guideStep(){
  if(!state)return null;
  const j=state.journey;
  if(!j.welcomeClaimed)return {id:'welcome',page:'rewards',target:'rewards',action:'claim welcome packs'};
- if(state.freePacks&&j.packsOpened<10)return {id:'packs',page:'rewards',target:'rewards',action:`open packs · ${state.freePacks} left`};
+ if(state.freePacks&&j.packsOpened<10)return {id:'packs',page:'shop',target:'rewards',action:`open packs · ${state.freePacks} left`};
  if(compareFormationScores(ownedProfile,savedProfile)>0)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold&&j.packsOpened<10)return {id:'gold',page:'home',target:'claim-gold',action:`claim ${number(state.claimableGold)} gold`};
  return null;
 }
-const GUIDE_HINTS={
- welcome:{page:'rewards',text:'claim the welcome gift below. it gives you 10 free packs.'},
- packs:{page:'rewards',text:'open each free pack. every player you get joins your squad straight away.'},
- xi:{page:'squad',text:'tap best xi to field your strongest players. changes save straight away.'}
-};
+const GUIDE_HINTS={welcome:{page:'rewards',text:'claim 10 packs'},packs:{page:'shop',text:'open your packs'},xi:{page:'squad',text:'pick best xi'}};
 function guideHint(on){return '';}
 function guideHintBox(on){
  const step=guideStep(),hint=step&&GUIDE_HINTS[step.id];
@@ -160,15 +158,15 @@ function openGuide(auto=false){
  const j=state.journey;
  const better=compareFormationScores(ownedProfile,savedProfile)>0;
  const items=[
-  {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'open shop, then rewards.'},
-  {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open welcome packs',text:'each pack adds three players to your squad.'},
-  {done:j.welcomeClaimed&&j.packsOpened>=10&&!better,title:'pick your best xi',text:'manage game, then tap best xi. it saves straight away.'},
-  {done:state.stats.played>0,title:'let the matches play',text:'matches continue every 3 minutes. collect match gold before your bank fills.'},
-  {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'open the league to see points, starting XI strength and recent form. meet every target to promote.':'keep building your team and earn league rewards.'}
+  {done:j.welcomeClaimed,title:'claim 10 welcome packs',text:'shop → claim.'},
+  {done:j.welcomeClaimed&&j.packsOpened>=10,title:'open welcome packs',text:'shop → store.'},
+  {done:j.welcomeClaimed&&j.packsOpened>=10&&!better,title:'pick your best xi',text:'manage game → best xi.'},
+  {done:state.stats.played>0,title:'let the matches play',text:'one match every 3 minutes. claim gold on home.'},
+  {done:!j.promotion,title:j.promotion?`reach ${j.promotion.next}`:'reach the Premier League',text:j.promotion?'meet the league targets.':'earn league rewards.'}
  ];
  const current=items.findIndex(item=>!item.done);
  $('guide-title').textContent=auto?'welcome to bitballerz.':'how to play';
- $('guide-intro').textContent=auto?'your club plays a real match every 3 minutes. here is how to get going.':'one step at a time. the next one is highlighted.';
+ $('guide-intro').textContent=auto?'one match every 3 minutes.':'your next step.';
  $('guide-steps').innerHTML=items.map((item,i)=>`<li class="${item.done?'is-done':i===current?'is-current':''}"><span><strong>${e(item.title)}</strong><small>${e(item.text)}</small></span></li>`).join('');
  const step=guideStep(),go=$('guide-go');
  go.textContent=step?step.action:'back to the match';
@@ -297,16 +295,16 @@ function promotionCount(p){return p.requirements.filter(r=>r.value>=r.target).le
 function promotionProgress(p){return p.requirements.reduce((sum,r)=>sum+Math.min(1,Math.max(0,r.value/r.target)),0);}
 function promotionPanel(p){
  const count=promotionCount(p),total=p.requirements.length;
- return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>current division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next division</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> · 20 player packs on first promotion</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress><small>${r.value>=r.target?'complete':r.key==='quality'?'improve your starting XI':r.key==='divisionPoints'?`${number(Math.max(0,r.target-r.value))} points remaining`:r.key==='wins'||r.key==='points'?'improve recent form':'keep playing'}</small></div>`).join('')}<p class="promotion-help">Win = 3 points · draw = 1 point. Promotion is automatic when every target is met.</p></div>`;
+ return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>current division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next division</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> · 20 packs</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">Win: 3 pts · draw: 1 pt · automatic promotion</p></div>`;
 }
-function masteryPanel(m){
+function leaguePointsPanel(m){
  if(!m)return '';
- return `<section class="journey-panel mastery-panel"><div class="mastery-heading"><small>Premier League points</small><strong>${number(m.points)} pts</strong></div>${m.next?`<div class="promotion-target"><div><span>next milestone</span><strong>${number(m.next.target)} pts</strong></div><progress value="${Math.min(m.points,m.next.target)}" max="${m.next.target}" aria-label="Premier League points progress"></progress><small>${number(m.next.target-m.points)} points remaining · ${m.next.packs} packs + ${gold(m.next.gold)}</small></div>`:'<p>all league targets completed</p>'}<p class="promotion-help">Earn points in the Premier League. Milestones stay completed if you are relegated.</p></section>`;
+ return `<section class="journey-panel mastery-panel"><div class="mastery-heading"><small>Premier League points</small><strong>${number(m.points)} pts</strong></div>${m.next?`<div class="promotion-target"><div><span>next reward</span><strong>${number(m.next.target)} pts</strong></div><progress value="${Math.min(m.points,m.next.target)}" max="${m.next.target}" aria-label="Premier League points progress"></progress><small>${number(m.next.target-m.points)} points remaining · ${m.next.packs} packs + ${gold(m.next.gold)}</small></div>`:'<p>all rewards earned</p>'}</section>`;
 }
 function renderLeague(){
  const j=state.journey,s=j.season,p=j.promotion;
  const strength=state.divisions.find(d=>d.name===state.division)?.strength;
- const progress=p?promotionPanel(p):state.premierMastery?masteryPanel(state.premierMastery):'';
+ const progress=p?promotionPanel(p):state.premierMastery?leaguePointsPanel(state.premierMastery):'';
  const relegation=s?.relegation?`<p class="league-footnote">Relegation: ${s.relegation.maximumPoints} points or fewer in the last ${s.relegation.window??s.formMatches} after ${s.relegation.minimumMatches} division matches.</p>`:'';
  root.innerHTML=`<h2 class="page-heading">${p?'Promotion':e(state.division)}</h2>${progress}<div class="league-detail-heading"><h3 class="page-section-heading">Standings</h3>${strength?`<small>${strength[0]}–${strength[1]} opponent OVR</small>`:''}</div><div class="mini-table league-full">${leagueTableMarkup(state.leagueTable)}</div><div class="league-form-row"><small>last five</small><div class="form-track">${(state.leagueTable?.self?.form??[]).map(v=>`<span class="form-${v.toLowerCase()}">${v}</span>`).join('')||'<span>no matches yet</span>'}</div></div>${relegation}`;
 }
@@ -350,6 +348,8 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
 // Store only contains purchases. Earned items live in the rewards inbox.
 // Buying requires two taps; claiming uses the existing atomic commands.
 let shopSignature='',rewardSignature='';
+const shopDisclosures={market:false,packs:false,rewards:false};
+const opened=key=>shopDisclosures[key]?' open':'';
 const PACK_ICON='<svg class="pack-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="24" height="34" rx="4" transform="rotate(-10 25 23)" class="pack-back"/><rect x="11" y="8" width="26" height="34" rx="4" class="pack-front"/><path d="M24 17l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8Z" class="pack-star"/></svg>';
 function twoTap(button,run){
  if(button.dataset.armed){clearTimeout(button._disarm);delete button.dataset.armed;run();return;}
@@ -367,7 +367,7 @@ function showPackMoment(receipt){
  setTimeout(()=>$('pack-moment-ok').focus(),50);
 }
 function hidePackMoment(){const layer=$('pack-moment');layer.classList.remove('is-open');layer.hidden=true;lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
-function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing market…':`free refresh in ${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
+function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing':`${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardIcon(kind){
  const paths={supply:'<path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7M9 16h6"/>',daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-5"/>',promotion:'<path d="M7 3h10v8a5 5 0 0 1-10 0V3ZM7 5H3v3q0 5 5 5M17 5h4v3q0 5-5 5M12 16v5M7 21h10"/>',welcome:'<path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C8 6 6 5 6 3.5 6 1 10 2 12 6Zm0 0c4 0 6-1 6-2.5C18 1 14 2 12 6Z"/>',milestone:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'};
  return kind==='gold'?COIN:kind==='packs'?PACK_ICON:`<svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind]||paths.milestone}</svg>`;
@@ -375,52 +375,56 @@ function rewardIcon(kind){
 function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}"><span class="reward-art">${rewardIcon(kind)}</span><div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
 }
-function supplyCountdown(s){const m=Math.max(0,Math.ceil((s.nextAt-serverTime())/60000));return `next in ${Math.floor(m/60)}h ${m%60}m`;}
-function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready now':supplyCountdown(s),disabled=!ready||Boolean(busy&&!syncing)||Boolean(pendingCommand);if(node.textContent!==label)node.textContent=label;if(b.disabled!==disabled)b.disabled=disabled;}
-function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Rewards</button></nav>`;}
+function supplyCountdown(s){const m=Math.max(0,Math.ceil((s.nextAt-serverTime())/60000));return `${Math.floor(m/60)}h ${m%60}m`;}
+function updateSupplyCountdown(){const s=state?.supply,node=$('supply-countdown'),b=$('claim-supply');if(!s||!node||!b)return;const ready=s.available||serverTime()>=s.nextAt,label=ready?'ready':supplyCountdown(s),disabled=!ready||Boolean(busy&&!syncing)||Boolean(pendingCommand);if(node.textContent!==label)node.textContent=label;if(b.disabled!==disabled)b.disabled=disabled;}
+function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
+function rewardSummary(r){return [r.packs?`${number(r.packs)} ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' · ');}
 function renderRewards(){
- const ready=canChange(),off=ready?'':' disabled',login=state.dailyLogin,supply=state.supply;
- const supplyReady=!!supply&&(supply.available||serverTime()>=supply.nextAt),supplyEnabled=supplyReady&&!(busy&&!syncing)&&!pendingCommand;
- const waiting=state.rewards.filter(r=>!r.claimed);
- const stacks=state.freePackStacks??(state.freePacks>0?[{key:state.pack.key,name:state.pack.name,count:state.freePacks,available:state.pack.odds?.available!==false}]:[]);
- const key=JSON.stringify([waiting,login,stacks,state.objectives,supply,supplyReady,supplyEnabled,ready,guideStep()?.id??null]);
+ const ready=canChange(),off=ready?'':' disabled';
+ const groups=shopClaimGroups(state);
+ const key=JSON.stringify([groups,ready,guideStep()?.id??null]);
  if(key===rewardSignature&&root.querySelector('#reward-inbox'))return;
  rewardSignature=key;
- const summary=r=>[r.packs?`${number(r.packs)} player ${r.packs===1?'pack':'packs'}`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' · ');
- const claim=r=>rewardTile(r.id==='welcome'?'welcome':r.id.startsWith('promotion:')?'promotion':r.objective?'objective':'milestone',r.title,summary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`);
- const promotions=waiting.filter(r=>r.id==='welcome'||r.id.startsWith('promotion:'));
- const activeObjectiveIds=new Set((state.objectives||[]).map(o=>o.rewardId).filter(Boolean));
- const milestones=waiting.filter(r=>r.id!=='welcome'&&!r.id.startsWith('promotion:')&&!activeObjectiveIds.has(r.id));
- const objectives=(state.objectives||[]).slice(0,3).map(o=>{const reward=waiting.find(r=>r.id===o.rewardId);return reward?claim(reward):o.next?`<article class="objective-card"><div><strong>${e(o.title)}</strong><small>${summary(o.next)}</small></div><strong class="objective-progress">${number(o.value)} / ${number(o.next.target)}</strong><progress value="${Math.min(o.value,o.next.target)}" max="${o.next.target}" aria-label="${e(o.title)} progress"></progress></article>`:'';}).join('');
- const daily=login&&!login.claimed?summary(login):'claimed today';
+ const claim=r=>rewardTile(r.id==='welcome'?'welcome':r.id.startsWith('promotion:')?'promotion':r.packs?'packs':'milestone',r.title,rewardSummary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`);
+ const row=r=>r.kind==='daily'?rewardTile('daily','Daily',rewardSummary(r.reward),`<button type="button" class="career-action reward-claim" id="claim-daily"${off}>claim</button>`):claim(r.reward);
+ const labels={wins:'Wins',goals:'Goals',signings:'Signings'};
+ const objectives=groups.objectives.map(o=>{
+  const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
+  return `<article class="objective-card${reward?' objective-ready':''}"><div><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}<progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
+ }).join('');
  root.innerHTML=`${shopNavigation("rewards")}<div id="reward-inbox">
-  <section class="reward-section" aria-label="Daily rewards">
-   ${supply?rewardTile('supply','Supply drop',`<span id="supply-countdown">${supplyReady?'ready now':supplyCountdown(supply)}</span> · ${gold(supply.gold)}`,`<button type="button" class="career-action reward-claim" id="claim-supply"${supplyEnabled?'':' disabled'}>claim</button>`):''}
-   ${rewardTile('daily','Daily reward',daily,`<button type="button" class="career-action reward-claim" id="claim-daily"${ready&&login&&!login.claimed?'':' disabled'}>${login&&!login.claimed?'claim':'claimed'}</button>`)}
-  </section>
-  ${promotions.length?`<h3 class="page-section-heading">Career rewards</h3><section class="reward-section">${promotions.map(claim).join('')}</section>`:''}
-  ${stacks.length?`<h3 class="page-section-heading">Player packs</h3><section class="reward-section">${stacks.map((s,i)=>rewardTile('packs',s.name,`<strong class="reward-value">${number(s.count)}</strong> left · 3 players each`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,`pack-${e(s.key)}`)).join('')}</section>`:''}
-  ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section">${objectives}</section>`:''}
-  ${milestones.length?`<details class="reward-section"><summary>Other earned rewards</summary>${milestones.map(claim).join('')}</details>`:''}
+  ${groups.ready.length?`<section class="reward-section" aria-label="Ready">${groups.ready.map(row).join('')}</section>`:''}
+  ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
+  ${groups.more.length?`<details class="shop-disclosure reward-section" data-shop-disclosure="rewards"${opened('rewards')}><summary><strong>More</strong><small>${groups.more.length}</small></summary><div class="disclosure-rows">${groups.more.map(row).join('')}</div></details>`:''}
+  ${!groups.ready.length&&!objectives&&!groups.more.length?'<p class="dim">Nothing to claim</p>':''}
  </div>`;
- $('claim-daily').onclick=()=>command('claim-daily',{day:login.day});
- if($('claim-supply'))$('claim-supply').onclick=()=>command('claim-supply',{expectedRevision:state.supply.revision});
+ if($('claim-daily'))$('claim-daily').onclick=()=>command('claim-daily',{day:state.dailyLogin.day});
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
- root.querySelectorAll('[data-free-pack]').forEach(b=>b.onclick=()=>{if(canChange())command('open-pack',{packKey:b.dataset.freePack,expectedPrice:0,focus:'auto'});});
- const step=guideStep()?.id;
- if(step==='welcome')coach('[data-claim="welcome"]');else if(step==='packs')coach('#open-free-pack');
+ if(guideStep()?.id==='welcome')coach('[data-claim="welcome"]');
 }
 function renderShop(){
- const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange();
- const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>p.id),state.shop.poolSize,state.shop.capacity,state.inventory.length,ready]);
+ const owned=new Set(state.inventory.map(p=>p.id)),ready=canChange(),off=ready?'':' disabled',supply=state.supply;
+ const supplyReady=!!supply&&(supply.available||serverTime()>=supply.nextAt),supplyEnabled=supplyReady&&!(busy&&!syncing)&&!pendingCommand;
+ const stacks=shopFreePacks(state);
+ const signature=JSON.stringify([state.gold,state.packs?.map(p=>[p.key,p.price,p.odds?.available]),state.shop.slot,state.shop.refreshPrice,state.shop.players.map(p=>[p.id,p.price]),state.inventory.length,stacks,supply,supplyReady,supplyEnabled,ready,guideStep()?.id??null]);
  if(signature===shopSignature&&root.querySelector('#shop-packs'))return;
  shopSignature=signature;
- const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)?`3 players · ${o.baseRange.join('–')} standard OVR`:['elite','elite2'].includes(o.key)?'premium signings · 3 players':'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
+ const freeRow=(s,i)=>rewardTile('packs',s.name,`${number(s.count)} left`,`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,'free-pack');
+ const packRows=(state.packs||[]).map(o=>`<article class="store-pack store-${e(o.key)}"><div class="store-pack-art">${PACK_ICON}</div><div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)&&o.baseRange?`3 players · ${o.baseRange.join('–')} OVR`:'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy · ${number(o.price)}"${!ready||state.gold<o.price||o.odds?.available===false?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gold">${gold(o.price)}</button></article>`).join('');
  root.innerHTML=`${shopNavigation("shop")}
-  <h3 class="page-section-heading">Player packs</h3><div class="store-packs" id="shop-packs">${packRows}</div>
-  <div class="store-heading"><h3 class="page-section-heading">Transfer market</h3>${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}</div><div class="market-meta"><p class="dim" id="store-countdown"></p>${state.shop.poolSize?`<small>${state.shop.players.length}/${state.shop.capacity??15} available · England + Europe</small>`:''}</div>
-  <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>state.shop.manualRefresh===false?a.price-b.price:0).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out · new players at the next free refresh</p>'}</div>`;
- updateStoreCountdown();
+  <section class="reward-section shop-featured" aria-label="Free rewards">
+   ${supply?rewardTile('supply','Supply',`${gold(supply.gold)} · <span id="supply-countdown">${supplyReady?'ready':supplyCountdown(supply)}</span>`,`<button type="button" class="career-action reward-claim" id="claim-supply"${supplyEnabled?'':' disabled'}>claim</button>`):''}
+   ${stacks.length?freeRow(stacks[0],0):''}
+  </section>
+  <div class="store-packs" id="shop-packs">${packRows}</div>
+  ${stacks.length>1?`<details class="shop-disclosure" data-shop-disclosure="packs"${opened('packs')}><summary><strong>More packs</strong><small>${stacks.slice(1).reduce((sum,s)=>sum+s.count,0)}</small></summary><div class="disclosure-rows">${stacks.slice(1).map((s,i)=>freeRow(s,i+1)).join('')}</div></details>`:''}
+  <details class="shop-disclosure" id="market-section" data-shop-disclosure="market"${opened('market')}><summary><strong>Market</strong><small id="store-countdown"></small></summary>
+   ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh · ${number(state.shop.refreshPrice??100)}"${!ready||state.gold<(state.shop.refreshPrice??100)?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
+   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>state.shop.manualRefresh===false?a.price-b.price:0).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy · ${number(p.price)}"${owned.has(p.id)||state.gold<p.price||!ready?' disabled':''} aria-label="Buy ${e(p.name)} for ${number(p.price)} gold">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
+  </details>`;
+ updateStoreCountdown();updateSupplyCountdown();
+ if($('claim-supply'))$('claim-supply').onclick=()=>command('claim-supply',{expectedRevision:state.supply.revision});
+ root.querySelectorAll('[data-free-pack]').forEach(b=>b.onclick=()=>{if(canChange())command('open-pack',{packKey:b.dataset.freePack,expectedPrice:0,focus:'auto'});});
  if($('refresh-store'))$('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
  root.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{
   if(!canChange())return;const o=state.packs.find(x=>x.key===b.dataset.pack);if(!o)return;
@@ -430,6 +434,7 @@ function renderShop(){
   if(!canChange())return;const p=state.shop.players.find(x=>x.id===b.dataset.buy),shopSlot=state.shop.slot;if(!p||owned.has(p.id))return;
   twoTap(b,()=>command('buy-player',{playerId:p.id,shopSlot,expectedPrice:p.price}));
  });
+ if(guideStep()?.id==='packs')coach('#open-free-pack');
 }
 
 const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span aria-hidden="true">&rsaquo;</span></${attrs.startsWith('href')?'a':'button'}>`;
@@ -541,7 +546,7 @@ function renderClaimButton(){
  const full=Boolean(state?.goldStorage&&amount>=state.goldStorage);
  button.disabled=!ready;button.classList.toggle('is-full',full&&ready);
  $('pending-gold').textContent=number(amount);
- $('claim-status').textContent=settling?'settling matches':full?'claim gold · full':'claim gold';
+ $('claim-status').textContent=settling?'settling':full?'claim gold · full':'claim gold';
  button.setAttribute('aria-label',settling?'Match gold settling':`Claim ${number(amount)} match gold`);
  const available=!!state&&((!state.pendingMatches&&(Boolean(state.freePacks)||state.rewards.some(r=>!r.claimed)||Boolean(state.dailyLogin&&!state.dailyLogin.claimed)))||Boolean(state.supply&&(state.supply.available||serverTime()>=state.supply.nextAt)));
  tab?.classList.toggle('reward-ready',available);
@@ -881,11 +886,11 @@ function paintFrame(){
  friendGames.frame();
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const before=snapshot(match);advanceScheduledPlayback(match,elapsed);if(page==='home')pitch.draw(match,before,1);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?carrier.name+' · '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  flushActionNotice(paint);
-  if(page==='shop')updateStoreCountdown();
-  if(page==='rewards')updateSupplyCountdown();
+  if(page==='shop'){updateStoreCountdown();updateSupplyCountdown();}
  if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
  }
 function tick(){if(document.hidden){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
+root.addEventListener('toggle',event=>{const key=event.target.dataset?.shopDisclosure;if(key&&Object.hasOwn(shopDisclosures,key))shopDisclosures[key]=event.target.open;},true);
 root.addEventListener('click',event=>{
  const shopTab=event.target.closest('[data-shop-tab]');if(shopTab){changePage(shopTab.dataset.shopTab);return;}
  const button=event.target.closest('[data-profile]');

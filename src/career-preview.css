@@ -1215,3 +1215,41 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .objective-card{padding:9px 10px;gap:6px;}
 .career-app .objective-progress{white-space:nowrap;font-variant-numeric:tabular-nums;}
 @media(max-width:359px){.career-app .reward-tile,.career-app .store-pack{grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:7px;}.career-app .reward-art,.career-app .store-pack-art{width:34px;height:34px;}.career-app .store-pack-art .pack-icon{width:29px;height:29px;}.career-app .reward-claim,.career-app .store-pack .career-action{min-width:58px;padding-inline:6px;}}
+
+/* V100: two quiet shop sections, three persistent objectives and one market disclosure. */
+.career-app .dock-tab[aria-current="true"] .dock-pill{background:#101010;border-color:#fff;}
+.career-app .dock-tab[aria-current="true"] svg{color:#fff;}
+.career-app .shop-navigation{gap:5px;margin-bottom:12px;}
+.career-app .shop-navigation button{min-height:46px;background:#000;border-color:#303030;}
+.career-app .shop-navigation button[aria-pressed="true"]{background:#fff;border-color:#fff;color:#000;}
+.career-app:is([data-page="shop"],[data-page="rewards"]) .page-heading{margin:8px 0 10px;}
+.career-app .shop-featured:empty{display:none;}
+.career-app .shop-featured:not(:empty){margin-bottom:7px;}
+.career-app .reward-section,.career-app .store-packs,.career-app .disclosure-rows{display:grid;gap:7px;}
+.career-app .reward-tile,.career-app .store-pack{background:#080808;border:1px solid #252525;box-shadow:none;min-height:62px;padding:8px;grid-template-columns:42px minmax(0,1fr) auto;}
+.career-app .reward-art,.career-app .store-pack-art{color:#dedede;background:#111;border-radius:8px;}
+.career-app .reward-art svg,.career-app .store-pack-art svg{color:#fff;}
+.career-app .reward-art .pack-front,.career-app .store-pack-art .pack-front{fill:#eaeaea;stroke:#fff;}
+.career-app .reward-art .pack-back,.career-app .store-pack-art .pack-back{fill:#282828;stroke:#aaa;}
+.career-app .reward-art .pack-star,.career-app .store-pack-art .pack-star{fill:#111;stroke:none;}
+.career-app .free-pack .reward-claim{background:#a6e7b9;border-color:#a6e7b9;color:#07140b;}
+.career-app .reward-claim:disabled,.career-app .free-pack .reward-claim:disabled{background:#171717;color:#999;border-color:#303030;}
+.career-app .store-pack .career-action{background:#fff;color:#000;border-color:#fff;box-shadow:none;min-height:44px;}
+.career-app .store-pack .career-action:disabled{background:#171717;color:#999;border-color:#303030;}
+.career-app .store-pack .career-action .gold-amount{color:inherit;}
+.career-app .shop-disclosure{margin:12px 0 0;min-width:0;border-top:1px solid #292929;}
+.career-app .shop-disclosure>summary{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:48px;padding:9px 0;list-style:none;font-size:var(--type-medium);}
+.career-app .shop-disclosure>summary::-webkit-details-marker{display:none;}
+.career-app .shop-disclosure>summary strong{flex:1;min-width:0;}
+.career-app .shop-disclosure>summary small{color:#bdbdbd;font-size:var(--type-small);white-space:nowrap;}
+.career-app .shop-disclosure>summary::after{content:"";width:8px;height:8px;border-right:2px solid #bdbdbd;border-bottom:2px solid #bdbdbd;transform:rotate(-45deg);margin-right:4px;flex:none;}
+.career-app .shop-disclosure[open]>summary::after{transform:rotate(45deg);}
+.career-app .shop-disclosure .disclosure-rows,.career-app .shop-disclosure .store-players{padding-bottom:6px;}
+.career-app #reward-inbox .page-section-heading{margin:15px 0 7px;}
+.career-app .objective-card{background:transparent;border:0;border-bottom:1px solid #292929;border-radius:0;min-height:62px;padding:8px 0;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;}
+.career-app .objective-card.objective-ready{grid-template-columns:minmax(0,1fr) auto auto;}
+.career-app .objective-card .reward-claim{min-height:40px;min-width:58px;}
+.career-app .objective-progress{font-size:var(--type-small);color:#fff;}
+.career-app .objective-card progress{height:4px;accent-color:#a6e7b9;}
+.career-app .objective-ready .objective-progress{color:#a6e7b9;}
+@media(max-width:359px){.career-app .reward-tile,.career-app .store-pack{grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:7px;}.career-app .objective-ready{gap:4px;}.career-app .objective-card.objective-ready .reward-claim{min-width:54px;padding-inline:6px;}}
