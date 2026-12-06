@@ -140,6 +140,9 @@ def career_flow(page, url, suffix):
     # Presentation-only test; real away statistics continue to come from the server.
     page.evaluate("document.getElementById('away-summary').showModal()")
     expect(page.locator('#away-summary')).to_be_visible()
+    expect(page.locator('.currency-gold')).to_have_css('background-color', 'rgb(0, 255, 69)')
+    expect(page.locator('#gold-amount')).to_have_css('color', 'rgb(255, 255, 255)')
+    expect(page.locator('.currency-gold .gem-face')).to_have_css('fill', 'rgb(255, 255, 255)')
     expect(page.locator('#away-summary')).to_have_css('border-top-width', '0px')
     tiles = page.locator('.away-grid > div')
     expect(tiles).to_have_count(6)

@@ -2304,7 +2304,7 @@ body.career-app{--dock:var(--control-nav);}
  border:0;border-radius:var(--radius-m);box-shadow:none;
 }
 .career-app .currency-cluster .currency[hidden]{display:none;}
-.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#000;}
+.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#fff;}
 .career-app .currency-cluster .currency-diamond{background:#000;border:var(--edge-width) solid var(--divider);color:#fff;}
 .career-app .currency-cluster .currency+.currency{border-left:0;}
 .career-app .currency-cluster .currency-icon{
@@ -2329,10 +2329,9 @@ body.career-app{--dock:var(--control-nav);}
 }
 
 
-/* V128: neon green is one shared functional accent. Dark ink is used
-   on bright green surfaces, not on green text over the black canvas. */
-.career-app .currency-cluster .currency-gold #gold-amount{color:#000;}
-.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#000;}
+/* V128: neon green is one shared functional accent, reserved for fills and artwork. */
+.career-app .currency-cluster .currency-gold #gold-amount{color:#fff;}
+.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#fff;}
 .career-app button.action.claim:not(:disabled),
 .career-app :is(#reward-inbox button.reward-claim,.free-pack button.reward-claim,.career-friend-result button):not(:disabled),
 .career-app :is(.career-action,button)[data-armed]:not(:disabled){
@@ -2495,7 +2494,7 @@ body.career-app{--dock:var(--control-nav);}
 .league-pyramid-tier.lower{border-color:var(--divider);color:#fff;background:#171717;}
 .league-pyramid-tier.locked{border-color:var(--divider);color:#999;}
 .league-pyramid-tier.next{border-color:var(--divider);color:#fff;}
-.league-pyramid-tier.current{background:var(--gem);color:#000;border-color:transparent;}
+.league-pyramid-tier.current{background:var(--gem);color:#fff;border-color:transparent;}
 .career-app #pack-moment{overflow-y:auto;overscroll-behavior:contain;background:#000;align-items:safe center;}
 .career-app #pack-moment .pack-moment-inner{width:min(100%,400px);margin:auto;gap:16px;}
 .pack-contents{position:relative;background:#202020;padding:12px;border-radius:var(--radius-m);border:var(--edge-width) solid var(--divider);min-height:160px;display:grid;align-content:center;}
@@ -2539,12 +2538,12 @@ body.career-app{--dock:var(--control-nav);}
 .career-app .gem-flight-particle .gem-sparkle{fill:#c6ffda;stroke:none;}
 .career-app .gem-flight-wallet{
  position:fixed;z-index:1001;pointer-events:none;display:flex;align-items:center;justify-content:center;
- gap:8px;padding:8px 14px;min-height:44px;background:var(--gem-button);color:#000;
+ gap:8px;padding:8px 14px;min-height:44px;background:var(--gem-button);color:#fff;
  border:0;border-radius:var(--radius-m);box-shadow:0 4px 20px rgb(0 0 0 / .55);
 }
 .career-app .gem-flight-wallet svg{display:block;width:22px;height:22px;flex:none;}
-.career-app .gem-flight-wallet strong{font-size:var(--text-subheader);color:#000;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#000;stroke:none;}
+.career-app .gem-flight-wallet strong{font-size:var(--text-subheader);color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}
 @media(prefers-reduced-motion:reduce){.career-app .gem-flight-particle,.career-app .gem-flight-wallet{display:none;}}
 
 /* One sliding dock indicator and centred navigation. */
@@ -2884,3 +2883,10 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 /* V151: highlight earned gems without changing the away-grid geometry. */
 .career-app #away-summary .away-grid>.away-gold{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}
 .career-app #away-summary .away-grid>.away-gold :is(strong,span){color:#fff!important;}
+
+/* V152: green functional fills use the same white ink and borderless treatment. */
+.career-app .career-friend-result button:not(:disabled){background:var(--gem-button);color:#fff;border-color:transparent;box-shadow:none;}
+.career-app .league-pyramid-tier.current :is(strong,small){color:#fff;}
+.career-app .currency-cluster .currency-gold,.career-app .gem-flight-wallet{color:#fff;}
+.career-app .currency-cluster .currency-gold #gold-amount,.career-app .gem-flight-wallet strong{color:#fff;}
+.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle),.career-app .gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}

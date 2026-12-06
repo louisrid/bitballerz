@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=151'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=152'));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -190,7 +190,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
  assert(html.includes('<strong id="gold-amount">'));assert(!html.includes('class="wallet-copy"'));
  assert(css.includes('.career-app .currency-cluster .currency strong{\n color:#fff;'));
  assert(css.includes('.career-app .currency-cluster .currency[hidden]{display:none;}'));
- assert(css.includes('.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#000;}'));assert(!html.includes('<span class="wordmark">bitballerz.</span>'));assert.equal((html.match(/class="gem-sparkle"/g)||[]).length,2);assert(read('src/career-preview.mjs').includes('class="gem-sparkle"'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold{background:var(--gem-button);color:#fff;}'));assert(!html.includes('<span class="wordmark">bitballerz.</span>'));assert.equal((html.match(/class="gem-sparkle"/g)||[]).length,2);assert(read('src/career-preview.mjs').includes('class="gem-sparkle"'));
  assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*var\(--(?:gold(?:-[\w-]+)?|gem(?:-[\w-]+)?|reward-tone|tier-uncommon)\)/.test(css));
 });
 
@@ -219,8 +219,8 @@ test('v126 white section rules and borderless pitch players',()=>{
 test('v128 shared neon green accents preserve contrast and pitch colours',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
  for(const key of ['gold','gold-mid','gold-deep','gold-fill','tier-uncommon'])assert(tokens.includes('--'+key+': #00ff45;'));
- assert(css.includes('.career-app .currency-cluster .currency-gold #gold-amount{color:#000;}'));
- assert(css.includes('.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#000;}'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold #gold-amount{color:#fff;}'));
+ assert(css.includes('.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));
  assert(css.includes('background:#10291b;'));
  for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#(?:008530|39ff68|22c55e|88e3b3|38db70)\b/i.test(read(path)),path);
 });
@@ -433,3 +433,5 @@ test('v148 waiting screen has no simulation and a clean unmarked tactics board',
 test('claim gems stays green filled with white text in every button state',()=>{const css=read('src/career-preview.css');assert(css.includes('#claim-gold:is(:disabled,:enabled,:hover,:active,.is-full){\n background:var(--gem-button);color:#fff;border:0;box-shadow:none;'));assert(css.includes('#claim-gold :is(#claim-status,#pending-gold,.action-icon){color:#fff!important;}'));assert(css.includes('#claim-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));});
 
 test('away gem earnings use the same green fill and white text as Claim Gems',()=>{const css=read('src/career-preview.css'),html=read('career-preview.html');assert(html.includes('class="away-gold"'));assert(css.includes('.away-grid>.away-gold{background:var(--gem-button);color:#fff;border:0;box-shadow:none;}'));assert(css.includes('.away-grid>.away-gold :is(strong,span){color:#fff!important;}'));});
+
+test('green filled gem surfaces use white ink in their normal and animated states',()=>{const css=read('src/career-preview.css');assert(css.includes('.currency-gold #gold-amount{color:#fff;}'));assert(css.includes('.gem-flight-wallet strong{font-size:var(--text-subheader);color:#fff;'));assert(css.includes('.gem-flight-wallet :is(.gem-face,.gem-sparkle){fill:#fff;stroke:none;}'));assert(css.includes('.league-pyramid-tier.current{background:var(--gem);color:#fff;border-color:transparent;}'));assert(css.includes('.career-friend-result button:not(:disabled){background:var(--gem-button);color:#fff;border-color:transparent;box-shadow:none;}'));});
