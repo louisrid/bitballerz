@@ -9,20 +9,20 @@
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Career</title>
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="98" />
-    <link rel="manifest" href="./manifest.webmanifest?v=98" />
+    <meta name="bitballerz-version" content="99" />
+    <link rel="manifest" href="./manifest.webmanifest?v=99" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-180.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
-    <link rel="stylesheet" href="./src/viewport.css?v=98" />
-    <link rel="stylesheet" href="./src/typography.css?v=98" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=98" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=98" />
+    <link rel="stylesheet" href="./src/viewport.css?v=99" />
+    <link rel="stylesheet" href="./src/typography.css?v=99" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=99" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=99" />
   </head>
   <body class="career-app career-dashboard" data-page="home">
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=98" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
+        <span class="career-brand"><img class="brand-mark" src="./assets/brand/mark.png?v=99" alt="" width="58" height="26" /><span class="wordmark">bitballerz.</span></span>
         <div class="currency-cluster">
           <span class="currency currency-gold">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -121,9 +121,9 @@
             <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9.5 12 12l4-2.5M12 12v5" /><circle cx="8" cy="8.5" r="1.1" /><circle cx="16" cy="8.5" r="1.1" /></svg></span>
             <span>manage game</span><small id="xi-rating">starting xi</small>
           </button>
-          <button id="rewards-action" type="button" class="action reward-shortcut" data-page="rewards" aria-label="View rewards">
-            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C8 6 6 5 6 3.5 6 1 10 2 12 6Zm0 0c4 0 6-1 6-2.5C18 1 14 2 12 6Z"/></svg></span>
-            <span>rewards</span><small id="reward-status">view rewards</small>
+          <button id="claim-gold" type="button" class="action claim" aria-label="Claim match gold" disabled>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 6 1.8 3.7 4.2.6-3 2.9.7 4.1-3.7-2-3.7 2 .7-4.1-3-2.9 4.2-.6Z"/></svg></span>
+            <strong id="pending-gold">0</strong><small id="claim-status">claim gold</small>
           </button>
         </nav>
 
@@ -212,7 +212,7 @@
       </dialog>
     </main>
 
-    <!-- 07 Bottom dock: four permanent destinations. -->
+    <!-- 07 Bottom dock: three permanent destinations. -->
     <nav class="dock" aria-label="Main navigation">
       <div class="dock-inner">
         <button type="button" class="dock-tab" data-tab="account" aria-current="false">
@@ -233,11 +233,9 @@
             <span>shop</span>
           </span>
         </button>
-        <button type="button" class="dock-tab" data-tab="rewards" aria-current="false" aria-label="Rewards">
-          <span class="dock-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C8 6 6 5 6 3.5 6 1 10 2 12 6Zm0 0c4 0 6-1 6-2.5C18 1 14 2 12 6Z"/></svg><span>rewards</span></span>
-        </button>
+
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=98"></script>
+    <script type="module" src="./src/career-preview.mjs?v=99"></script>
   </body>
 </html>

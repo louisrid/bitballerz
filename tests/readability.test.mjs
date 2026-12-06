@@ -28,9 +28,9 @@ test('club, gallery and both preview pages share the normal sans-serif direction
  for(const css of [typography,preview]){assert(!/font-family:\s*Anton/.test(css));assert(!css.includes('Anton-Regular.woff2'));}
  assert(!read('index.html').includes('Anton-Regular.woff2'));
  assert(!read('sw.js').includes('Anton-Regular.woff2'));
- assert(read('index.html').includes('content="98"'));
- assert(read('sw.js').includes("const VERSION = '98'"));
- for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=98'));
+ assert(read('index.html').includes('content="99"'));
+ assert(read('sw.js').includes("const VERSION = '99'"));
+ for(const path of ['index.html','gallery.html','career-preview.html','match-preview.html'])assert(read(path).includes('typography.css?v=99'));
 });
 
 test('shop does not display pack odds or advertised rarity chances',()=>{const js=read('src/career-preview.mjs');assert(!/packChance|packOddsTable|id="pack-odds"|rare or better/.test(js));});
@@ -44,12 +44,14 @@ test('pitch name tags use neutral black and white instead of team colours',()=>{
 });
 
 
-test('rewards use a separate permanent dock destination without promotion splash or numeric badge',()=>{
+test('rewards live inside shop and match gold is claimed directly on home',()=>{
  const html=read('career-preview.html'),js=read('src/career-preview.mjs');
- assert.match(html,/data-tab="rewards"/);assert(!html.includes('id="promotion-splash"'));assert(!html.includes('id="reward-count"'));
- const shop=js.slice(js.indexOf('function renderShop(){'),js.indexOf('const link=(label,attrs)'));
- assert(!/claim-daily|data-claim|open-free-pack|state\.rewards/.test(shop));
- assert(js.includes("if(page==='rewards'){renderRewards();return;}"));
+ assert(!html.includes('data-tab="rewards"'));assert(html.includes('id="claim-gold"'));assert(html.includes('id="pending-gold"'));
+ assert(!html.includes('id="promotion-splash"'));assert(!html.includes('id="reward-count"'));
+ assert(js.includes('data-shop-tab="rewards"'));assert(js.includes('shopNavigation("rewards")'));
+ const rewards=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){'));
+ assert(!rewards.includes('Match earnings'));assert(!rewards.includes("command('claim-gold'"));
+ assert(js.includes("command('claim-gold'"));assert(js.includes("rewards:'shop'"));
 });
 
 test('away summary is dismissible and uses settled career stats',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs');assert(html.includes('id="away-summary"'));assert(js.includes('checkpoint.played>before.played'));assert(js.includes('next.pendingMatches'));assert(js.includes("awayDialog.addEventListener('touchmove'"));});
@@ -62,6 +64,6 @@ test('promotion progress strip opens the full promotion requirements',()=>{asser
 
 test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(js.includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
 
-test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('Match gold bank'));assert(js.includes('collect match gold before your bank fills'));});
+test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('match gold'));assert(js.includes('collect match gold before your bank fills'));});
 
 test('home standings does not repeat the promotion strip and guide uses current requirements',()=>{const js=read('src/career-preview.mjs');const html=read('career-preview.html');assert(!html.includes('id="league-badge"'));assert(js.includes("$('league-name').textContent='Standings'"));assert(!js.includes('${j.played} / ${j.required} minimum matches'));});

@@ -203,7 +203,7 @@ export function handleEncounter(match, attacker) {
         match.encounters[key] = retry;
         match.encounters[defender.id * match.players.length + attacker.id] = retry;
       }
-      if (match.random() < duel.looseChance * (match.gameplayRevision >= 4 ? 0.25 : 1)) {
+      if (match.random() < duel.looseChance * (match.gameplayRevision >= 6 ? 0 : match.gameplayRevision >= 4 ? 0.25 : 1)) {
         match.setLoose(attacker, defender.team, point((match.random() - 0.5) * 10, (match.random() - 0.5) * 10));
       } else {
         match.gain(defender);

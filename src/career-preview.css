@@ -252,7 +252,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .dock-inner {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
   max-width: var(--phone-width); margin-inline: auto; padding: 5px 10px;
   padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
 }
@@ -1196,3 +1196,22 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 
 /* Home standings and league form share the compact visual system. */
 #league-card .league-head{display:flex;align-items:center;justify-content:space-between;gap:8px;} .league-detail-heading,.league-form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.league-detail-heading small,.league-form-row>small,.league-footnote{font-size:var(--type-tiny);color:#bdbdbd;}.league-form-row{margin:10px 0;}.league-footnote{margin:6px 0 12px;}.career-app .promotion-card{gap:8px;}.career-app .promotion-current,.career-app .promotion-next{padding:9px;}
+
+/* v99: compact shop sections and a single, direct home gold action. */
+.career-app button.action.claim{background:#ffd160;border:1px solid #ffd160;color:#080808;box-shadow:none;}
+.career-app button.action.claim:disabled{background:#101010;border-color:#333;color:#ffd160;}
+.career-app button.action.claim:disabled #pending-gold,.career-app button.action.claim:disabled #claim-status{color:#ddd;opacity:1;}
+.career-app button.action.claim .action-icon{color:inherit;}
+.shop-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 14px;}
+.career-app .shop-navigation button{min-height:44px;border:1px solid #363636;border-radius:var(--radius-m);background:#101010;color:#fff;font-size:var(--type-medium);font-weight:var(--weight-text);padding:8px;min-width:0;}
+.career-app .shop-navigation button[aria-pressed="true"]{background:#fff;border-color:#fff;color:#000;font-weight:var(--weight-heavy);}
+.career-app .reward-tile,.career-app .store-pack{grid-template-columns:42px minmax(0,1fr) auto;min-height:64px;gap:8px;padding:8px;background:#101010;border:1px solid #303030;border-radius:var(--radius-m);}
+.career-app .reward-art,.career-app .store-pack-art{width:42px;height:42px;background:#1b1b1b;border-radius:var(--radius-m);}
+.career-app .store-pack-art .pack-icon{width:36px;height:36px;}
+.career-app .reward-claim{background:#fff;border-color:#fff;color:#080808;min-height:44px;}
+.career-app .reward-claim:disabled{background:#191919;border-color:#333;color:#999;}
+.career-app .reward-section>summary{padding:11px 0;cursor:pointer;font-size:var(--type-medium);font-weight:var(--weight-text);}
+.career-app .reward-section>summary~.reward-tile{margin-top:7px;}
+.career-app .objective-card{padding:9px 10px;gap:6px;}
+.career-app .objective-progress{white-space:nowrap;font-variant-numeric:tabular-nums;}
+@media(max-width:359px){.career-app .reward-tile,.career-app .store-pack{grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:7px;}.career-app .reward-art,.career-app .store-pack-art{width:34px;height:34px;}.career-app .store-pack-art .pack-icon{width:29px;height:29px;}.career-app .reward-claim,.career-app .store-pack .career-action{min-width:58px;padding-inline:6px;}}

@@ -124,7 +124,7 @@ export class Match {
       this.closePossessionSegment();
       if (this.possession !== team) {
         if (this.gameplayRevision >= 6 && this.possession != null && this.ball.state !== 'dead') {
-          this.possessionProtectedUntil = this.tick + Math.ceil(5 / this.dt);
+          this.possessionProtectedUntil = this.tick + Math.ceil(6 / this.dt);
         }
         this.possessionChangedAt = this.tick;
       }
@@ -183,8 +183,8 @@ export class Match {
     }
     if (this.possession !== player.team || this.lastPass?.to !== player.id) this.lastPass = null;
     this.trackPossession(player.team);
-    const recoveryUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 1.2 : 1.8) / this.dt) : 0;
-    const protectedUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 5 : 2.2) / this.dt) : 0;
+    const recoveryUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 3 : 1.8) / this.dt) : 0;
+    const protectedUntil = recovered ? this.tick + Math.ceil((this.gameplayRevision >= 6 ? 6 : 2.2) / this.dt) : 0;
     this.setBall('controlled', player, { owner: player.id, lastTouch: player.team, lastPlayer: player.id,
       carryUntil: recovered && player.role !== 'GK' ? recoveryUntil : 0,
       ...(recovered ? { recoveryUntil, protectedUntil } : {}) });

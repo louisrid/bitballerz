@@ -15,7 +15,7 @@ test('team protection persists after a short pass and old fixtures stay pinned',
  const [a,b,c]=[m.players[5],m.players[12],m.players[13]];
  m.tick=100;m.gain(a);m.gain(b);
  const until=m.possessionProtectedUntil;
- assert.equal(until,m.tick+Math.ceil(5/m.dt));
+ assert.equal(until,m.tick+Math.ceil(6/m.dt));
  m.tick+=Math.ceil(2/m.dt);m.gain(c);
  assert.equal(m.possessionProtectedUntil,until);
  Object.assign(a,{x:c.x,y:c.y});m.settings.core.fouls=false;m.random=()=>0;
@@ -43,4 +43,21 @@ test('compact objectives have three ongoing slots, pack-only rewards, and no acc
  wins[0].claimed=true;unlockObjectives(s,2,true,true);
  const next=objectivesView(s,true).find(o=>o.key==='wins');
  assert.equal(next.value,0);assert.equal(next.next.target,80);assert.equal(s.rewards[0],legacy);
+});
+
+test('attacking movement sends several teammates into separate lanes on both flanks',()=>{
+ const m=createScheduledMatch({slot,seed:27});
+ const team=m.teams[0],owner=team.players.find(p=>p.role==='CM')??team.players[5];
+ Object.assign(owner,{x:55,y:34});m.gain(owner);
+ const runs=coordinatedAttackRuns(m,team,95);
+ assert(runs.size>=3&&runs.size<=5);
+ const targets=[...runs.values()];
+ assert(targets.some(p=>p.y<=12));assert(targets.some(p=>p.y>=56));
+ assert(targets.every(p=>p.x>55&&p.x<=94));assert(!runs.has(owner.id));
+});
+test('revision six is deterministic and completes a full fixture',()=>{
+ const a=createScheduledMatch({slot,seed:401});a.run();
+ const b=createScheduledMatch({slot,seed:401});b.run();
+ assert(a.finished&&b.finished);assert.deepEqual(a.stats.teams.map(t=>t.goals),b.stats.teams.map(t=>t.goals));
+ assert(a.events.some(e=>e.kind==='pass'));assert(a.events.some(e=>e.kind==='fullTime'));
 });

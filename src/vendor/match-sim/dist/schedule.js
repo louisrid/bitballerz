@@ -69,7 +69,7 @@ export const LIVE_GAMEPLAY_BALANCE=Object.freeze({...GAMEPLAY_BALANCE,
  'duel.radius':2.05,'core.shotRate':88,'core.conversion':70,'core.throughBalls':64});
 export const TEAM_PLAY_BALANCE=Object.freeze({...LIVE_GAMEPLAY_BALANCE,
  'core.passRate':83,'core.passAccuracy':75,'core.forwardPassing':38,'core.passLength':20,
- 'core.passSpeed':52,'core.dribbleRate':28,'core.throughBalls':50,'core.supportPlayers':5,
+ 'core.passSpeed':52,'core.dribbleRate':28,'core.throughBalls':50,'core.supportPlayers':4,
  'core.comeToBall':82,'core.shortSupportDistance':55,'core.attackingWidth':72,'core.midfieldRuns':78,
  'core.tackleRate':48,'core.interceptionRate':65,'pass.interceptionRadius':2.1,'duel.radius':1.85});
 export function scheduledFixture(now) {

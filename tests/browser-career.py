@@ -48,7 +48,7 @@ def assert_home_fits(page):
     assert abs(pitch[0] / pitch[1] - 124 / 81) < 0.02, pitch
     assert abs(pitch[0] - room) <= 1, (pitch, room)
     frame = phone.bounding_box()
-    for selector in ('#club-action', '#manage-action', '#rewards-action', '#fixture-view', '#elo',
+    for selector in ('#club-action', '#manage-action', '#claim-gold', '#fixture-view', '#elo',
                      '#league-card', '#friends-card', '.dock-tab'):
         for control in page.locator(selector).all():
             if not control.is_visible():
@@ -88,7 +88,7 @@ def dismiss_guide(page, verify=False):
         expect(page.locator('#guide-steps li')).to_have_count(5)
         expect(page.locator('#guide-steps li.is-current')).to_contain_text('claim 10 welcome packs')
         expect(page.locator('#guide-go')).to_have_text('claim welcome packs')
-        expect(page.locator('.dock-tab[data-tab=rewards].coach')).to_have_count(1)
+        expect(page.locator('.dock-tab[data-tab=shop].coach')).to_have_count(1)
     page.locator('#guide-close').click()
     expect(guide).not_to_be_visible()
 
@@ -148,14 +148,14 @@ def career_flow(page, url, suffix):
     page.locator('#back').click()
     expect(page.locator('#tactic-pill')).to_have_text('Attacking')
 
-    # Paid items stay in the shop; earned rewards live in their own tab.
+    # Paid items and rewards are separate sections of the shop.
     page.locator('.dock-tab[data-tab=shop]').click()
     assert page.locator('#shop-rewards, #reward-packs, #career-confirm').count() == 0
     offers = career_api(page, url)['packs']
     expect(page.locator('#shop-packs [data-pack]')).to_have_count(len(offers))
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
     assert page.locator('#claim-daily, #open-free-pack, [data-claim]').count() == 0
-    page.locator('.dock-tab[data-tab=rewards]').click()
+    page.locator('[data-shop-tab=rewards]').click()
     expect(page.locator('#reward-inbox')).to_be_visible()
     assert page.locator('.phone').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     page.screenshot(path=str(OUT / f'rewards-{suffix}.png'))
@@ -246,9 +246,8 @@ def career_flow(page, url, suffix):
 
     page.request.post(url + 'test/advance')
     page.reload()
-    expect(page.locator('#rewards-action')).to_be_visible(timeout=20000)
+    expect(page.locator('#claim-gold')).to_be_visible(timeout=20000)
     assert_home_fits(page)
-    page.locator('#rewards-action').click()
     expect(page.locator('#claim-gold')).to_be_enabled(timeout=20000)
     before = career_api(page, url)
     assert before['claimableGold'] > 0

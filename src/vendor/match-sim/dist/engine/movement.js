@@ -537,10 +537,10 @@ export function coordinatedAttackRuns(match, team, onsideLimit = Infinity) {
     const add = (player, y, depth) => {
       if (!player || used.has(player.id) || assigned.size >= 5) return;
       used.add(player.id);
-      const x = clamp(Math.max(ball.x + depth, teamPoint(player, dir).x + 2), 1, ceiling);
+      const x = clamp(Math.max(ball.x + depth * clamp(mentality.runs, .85, 1.15), teamPoint(player, dir).x + 2), 1, ceiling);
       assigned.set(player.id, point(x, clamp(y, 3, PITCH.width - 3)));
     };
-    const flank = side => available.filter(p => !used.has(p.id) && (p.anchor.y - CENTRE.y) * side > 3 && (winger(p) || (ball.x >= 35 && fullBack(p))))
+    const flank = side => available.filter(p => !used.has(p.id) && (p.anchor.y - CENTRE.y) * side > 3 && (winger(p) || (ball.x >= 28 && fullBack(p))))
       .sort((a,b) => Number(winger(b)) - Number(winger(a)) || b.ability.attacking - a.ability.attacking || a.id - b.id)[0];
     add(flank(-1), 7, counter ? 16 : 10);
     add(flank(1), PITCH.width - 7, counter ? 16 : 10);
