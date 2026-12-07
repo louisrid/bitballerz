@@ -19,19 +19,19 @@ html::-webkit-scrollbar,
   display: none;
 }
 
-/* One icon-only back control, always in a dedicated lower navigation row. */
+/* One centred, icon-only back control in a dedicated lower navigation row. */
 .nav-back-row{
- box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;
- width:100%;min-width:0;flex-shrink:0;gap:0;
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+ width:100%;min-width:0;flex-shrink:0;gap:0;border:0;box-shadow:none;
 }
 .nav-back-row[hidden],.nav-back[hidden]{display:none!important;}
 .nav-back-row>.nav-back{
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
- position:static;flex:0 0 52px;width:52px;min-width:52px;max-width:52px;
- height:44px;min-height:44px;max-height:44px;margin:0;padding:0;
- background:#171717;color:#fff;border:0;border-radius:8px;
+ position:static;flex:0 0 72px;width:72px;min-width:72px;max-width:72px;
+ height:50px;min-height:50px;max-height:50px;margin:0;padding:0;
+ background:#fff!important;color:#000!important;border:1px solid #fff!important;border-radius:8px;
  text-decoration:none;box-shadow:none;cursor:pointer;touch-action:manipulation;
 }
-.nav-back-row>.nav-back>svg{display:block;flex:none;width:24px;height:24px;}
-.nav-back-row>.nav-back:active{background:#333;}
+.nav-back-row>.nav-back>svg{display:block;flex:none;width:28px;height:28px;}
+.nav-back-row>.nav-back:active{background:#ddd!important;}
 .nav-back-row>.nav-back:focus-visible{outline:2px solid #fff;outline-offset:2px;}

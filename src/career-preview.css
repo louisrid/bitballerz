@@ -2451,7 +2451,7 @@ body.career-app{--dock:var(--control-nav);}
  height:60px;min-height:60px;padding:0 var(--section-inset);margin:0;gap:12px;
  border:0;border-bottom:var(--separator-width) solid var(--section-rule);border-radius:0;background:#000;text-align:left;
 }
-.career-app #home #league-card{border-top:var(--separator-width) solid var(--section-rule);}
+ .career-app #home #league-card{border-top:0;}
 .career-app #home .section-head[data-page="leaderboards"]{border-top:var(--separator-width) solid transparent;}
 .career-app #home :is(#league-card,.section-head[data-page="leaderboards"]) :is(h2,.section-title){margin:0;line-height:1.2;font-size:var(--text-subheader);font-weight:700;align-self:center;}
 .career-app #home :is(#league-card,.section-head[data-page="leaderboards"]) .chevron{margin:0;align-self:center;flex:none;}
@@ -2723,7 +2723,7 @@ body.career-app{--dock:var(--control-nav);}
 /* V144: one contiguous group, two equal rows, three equally spaced rules. */
 .career-app #home>#home-links{
  display:flex;flex-direction:column;gap:0;flex:0 0 auto;min-width:0;
- border-top:var(--separator-width) solid var(--section-rule);
+ border-top:0;
 }
 .career-app #home #home-links>#league-panel[hidden]{display:none;}
 .career-app #home #home-links>#league-panel:not([hidden]){margin:0;}
@@ -3462,3 +3462,10 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app #match-focus.is-landscape .pitch-wrap{grid-row:1 / 7;width:min(100%,calc((100cqh - 54px) * 124 / 81));}
 .career-app #match-focus.is-landscape .focus-back-row{grid-column:1 / -1;grid-row:7;align-self:end;}
 .career-app .focus-back-row{flex:0 0 auto;}
+
+/* V189: centred white back control and no upper league rule. */
+.career-app .dock>#back-row{border:0!important;box-shadow:none!important;padding-block:2px;}
+.career-app .dock:has(>#back-row:not([hidden])){border:0!important;box-shadow:none!important;}
+.career-app #home>#home-links,.career-app #home>#home-links>#league-card{border-top:0!important;box-shadow:none;}
+.career-app .nav-back-row>.nav-back{outline:0;box-shadow:none!important;}
+.career-app .nav-back-row>.nav-back:focus-visible{outline:2px solid #fff;outline-offset:3px;}

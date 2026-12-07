@@ -835,11 +835,15 @@ html[data-screen="error"] #game .error-retry svg{display:block;width:64px;height
 
 /* V188: onboarding and account screens reserve a real bottom back row. */
 #game[data-has-back="true"] .screen{
- height:max(0px,calc(var(--app-height) - var(--safe-top) - var(--header) - 52px));
+ height:max(0px,calc(var(--app-height) - var(--safe-top) - var(--header) - 58px));
 }
 #game #game-back-row{
  position:absolute;z-index:3;left:var(--left);right:var(--right);
- top:calc(var(--app-top) + var(--app-height) - var(--bottom) - 44px);
- height:44px;background:#000;
+ top:calc(var(--app-top) + var(--app-height) - var(--bottom) - 50px);
+ height:50px;background:#000;
 }
 #game[data-has-back="true"] .footer{padding-bottom:6px;}
+
+#game .error-retry[aria-busy="true"] svg,#game #menu-refresh[aria-busy="true"] img{animation:retry-spin .65s linear infinite!important;transform-origin:center;}
+@keyframes retry-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#game .error-retry[aria-busy="true"] svg,#game #menu-refresh[aria-busy="true"] img{animation:none!important;opacity:.55;}}

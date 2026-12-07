@@ -176,7 +176,11 @@ function startNew(){return run('new-club',async()=>{const result=await connect({
 function renderAccess(){page(`<div class="welcome"><img class="welcome-mark" src="./assets/icons/icon-512.png?v=${VERSION}" alt="" width="96" height="96"><h1 class="welcome-word">bitballerz.</h1><p class="welcome-tag">live football. every 3 minutes.</p></div>`,`<button type="button" class="secondary" id="existing">Log in</button><button type="button" class="primary" id="new-club"><span>Create your club</span></button>`,'welcome-content');$('new-club').setAttribute('aria-label','Create your club');bind('existing',()=>{recoveryFrom='access';render('recover')});bind('new-club',async()=>{if(storage.get('bb.hasAccount')&&!await ask('Create a new club instead of logging in?','Create club'))return;account=null;friends=[];draft={};dirty=false;activeStep=0;storage.remove('bb.hasAccount');storage.remove('bb.bootstrap');startNew()})}
 function renderError(){
  page(`<button id="retry" class="error-retry" type="button" aria-label="Retry loading game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8.2M20 4v6h-6"/></svg><span>retry</span></button>`,'','error-content');
- bind('retry',()=>run('retry',async()=>{const result=await connect();if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access')}));
+ bind('retry',()=>run('retry',async()=>{
+ const minimum=new Promise(resolve=>setTimeout(resolve,450));
+ try{const result=await connect();await minimum;if(result)render(accountReady()?'home':STEPS[activeStep]);else render(result===null?'name':'access');}
+ catch(error){await minimum;throw error;}
+ }));
 }
 function renderName(){
   if(!account&&!Object.hasOwn(draft,'club')){let saved;try{saved=JSON.parse(storage.get('bb.guest.draft')||'null')}catch{}const club=randomName();draft=saved?.draft&&validBadge(saved.draft.badge)?saved.draft:{club,abbreviation:abbr(club),username:'',badge:randomBadge(),clubSuggested:true};storeDraft()}

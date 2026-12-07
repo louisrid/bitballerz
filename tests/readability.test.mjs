@@ -611,10 +611,16 @@ test('V188 back navigation is icon only and has a dedicated bottom row',()=>{
  assert(js.includes("page==='player-card'?profileBack"));
  assert(!css.includes('.back{position:absolute;top:0;right:0'));
  assert(css.includes('.career-app .dock>#back-row'));
- assert(viewport.includes('width:52px;min-width:52px'));assert(viewport.includes('height:44px;min-height:44px'));
+ assert(viewport.includes('width:72px;min-width:72px'));assert(viewport.includes('height:50px;min-height:50px'));
  assert(read('index.html').includes('id="game-back-row"'));assert(!read('src/game.js').includes("header.innerHTML=ib('arrow-left','Back'"));
  assert(!read('src/game.js').includes("primary('backhome'"));
  for(const path of ['career-preview.html','match-preview.html'])assert(read(path).includes('id="focus-back-row"'));
  assert(read('match-preview.html').includes('id="preview-back-row"'));
  assert(read('gallery.html').includes('gallery-back-row'));
+});
+
+test('V189 centred white back and no top league divider',()=>{
+ const v=read('src/viewport.css'),c=read('src/career-preview.css');
+ assert(v.includes('align-items:center;justify-content:center;'));assert(v.includes('background:#fff!important;color:#000!important;border:1px solid #fff!important'));
+ assert(c.includes('.career-app #home>#home-links,.career-app #home>#home-links>#league-card{border-top:0!important'));
 });
