@@ -18,7 +18,7 @@ test('league standings display all actual results and goal difference without in
  assert.equal((markup.match(/role="columnheader"/g)||[]).length,8);
  assert.match(markup,/Test &amp; Club/);assert.match(markup,/class="table-row is-you"/);
  assert.match(markup,/>8<.*>5<.*>2<.*>1<.*>9<.*>17</);
- assert.match(markup,/>–<.*Another club/);
+ assert.match(markup,/<span role="cell"><\/span><span class="table-club" role="cell"><span>Another club/);assert(!markup.includes('–'));
  const modal=leagueOverviewMarkup({...snapshot,leagueTable:{...snapshot.leagueTable,...table}});
  assert.match(modal,/id="league-modal-table"/);assert.match(modal,/Test &amp; Club/);
 });
