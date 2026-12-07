@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {playerNameLines,packPlayerTile} from '../src/player-design.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the approved semantic typography scale',()=>{
  const css=read('src/typography.css');
@@ -11,7 +12,7 @@ test('all game screens share the approved semantic typography scale',()=>{
  for(const path of ['src/style.css','src/match-preview.css','src/career-preview.css','gallery.html']){
   const sizes=[...read(path).matchAll(/font-size:\s*([^;}]+)/g)].map(m=>m[1].trim());
   assert(sizes.length>0);
-  for(const size of sizes)assert((Object.keys(roles).some(role=>size==='var(--text-'+role+')')||(path==='src/career-preview.css'&&size==='var(--text-kit-number)')),path+': '+size);
+  for(const size of sizes)assert((Object.keys(roles).some(role=>size==='var(--text-'+role+')')||(path==='src/career-preview.css'&&['var(--text-kit-number)','var(--text-player-name-fit)'].includes(size))),path+': '+size);
  }
 });
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
@@ -522,7 +523,7 @@ test('packs, starting XI and club reserves use one full-name card layout',()=>{
  assert(last.includes('grid-template-columns:repeat(3,var(--player-tile-width))'));
  assert(last.includes('.career-app #pack-moment.pack-large .pack-reveal,\n.career-app[data-page="squad"] #content .bench-strip.club-roster{'));
  assert(last.includes('--player-tile-width:min(108px,calc((100cqi - 20px) / 3))'));
- assert(last.includes('background:var(--gem-button)!important'));
+ assert(last.includes('background:#fff!important;border:0!important;color:#000!important;'));
  assert(last.includes('-webkit-text-fill-color:#fff!important'));
  const js=read('src/career-preview.mjs'),squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
  assert(!squad.includes('data-formation='));
@@ -642,4 +643,28 @@ test('V190 blue active dock slides behind transparent tabs and retains reduced-m
  assert(css.includes('.dock-tab[aria-current="true"] .dock-pill :is(svg,span){color:#000;}'));
  assert(css.includes('.dock-tab[aria-current="false"] .dock-pill :is(svg,span){color:#fff;}'));
  assert(css.includes('@media(prefers-reduced-motion:reduce){.career-app .dock-inner::before{transition:none;}}'));
+});
+
+test('V191 Best XI is a compact white right-side action after the lineup and before the reserves',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
+ const squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
+ assert(squad.indexOf('aria-label="Starting XI"')<squad.indexOf('id="auto-lineup"'));
+ assert(squad.indexOf('id="auto-lineup"')<squad.indexOf('aria-label="Top ten reserves"'));
+ assert(css.includes('display:flex;justify-content:flex-end;align-items:center;width:100%;gap:8px;'));
+ assert(css.includes('flex:0 0 auto;width:auto;min-width:84px;min-height:44px;'));
+ assert(css.includes('background:#fff!important;border:0!important;color:#000!important;'));
+ assert(squad.includes("command('set-lineup',{auto:true,startWhenReady:true})"));
+});
+test('V191 vertical player names have two equal rows, preserve all name components and escape markup',()=>{
+ assert.deepEqual(playerNameLines('virgil van dijk'),['Virgil','Van Dijk']);
+ assert.deepEqual(playerNameLines('Trent Alexander-Arnold'),['Trent','Alexander-Arnold']);
+ assert.deepEqual(playerNameLines('Pelé'),['Pelé','']);
+ const tile=packPlayerTile({name:'A & B',ovr:82,position:'CB',number:5},'#ffffff','#000000');
+ assert.equal((tile.match(/class="player-name-line"/g)||[]).length,2);
+ assert(tile.includes('title="A &amp; B" aria-label="A &amp; B"'));
+ assert(tile.includes('&amp; B</span>'));
+ const css=read('src/career-preview.css');
+ assert(css.includes('grid-template-rows:repeat(2,calc(var(--text-tiny) * 1.08))'));
+ assert(css.includes('min(var(--text-tiny),calc(100cqi / var(--name-units,1)))'));
+ assert(css.includes('white-space:nowrap;overflow-wrap:normal;word-break:normal;'));
 });

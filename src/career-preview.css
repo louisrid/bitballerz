@@ -3305,16 +3305,16 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 }
 .career-app #pack-moment.pack-large .player-card-entry:not(.revealed){display:none;}
 .career-app[data-page="squad"] #content .manage-controls{
- display:flex;justify-content:center;align-items:center;width:100%;gap:0;
+ display:flex;justify-content:flex-end;align-items:center;width:100%;gap:8px;
 }
 .career-app[data-page="squad"] #content #auto-lineup{
  box-sizing:border-box;display:flex;justify-content:center;align-items:center;
- width:100%;min-height:52px;margin:0;padding:10px 14px;
- background:var(--gem-button)!important;border:0!important;color:#fff!important;
- font-size:var(--text-subheader);font-weight:var(--weight-bold);
+ flex:0 0 auto;width:auto;min-width:84px;min-height:44px;margin:0;padding:6px 14px;
+ background:#fff!important;border:0!important;color:#000!important;
+ font-size:var(--text-small);font-weight:var(--weight-bold);
 }
 .career-app[data-page="squad"] #content #auto-lineup:disabled{
- background:#242424!important;color:#fff!important;opacity:.65;
+ opacity:.5;
 }
 /* Horizontal list/profile representations retain larger shared shirts. */
 .career-app .player-entry{
@@ -3440,13 +3440,13 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  display:block;font-size:var(--text-version);line-height:1;
 }
 .career-app[data-page="squad"] #content .club-roster-heading{
- margin:6px 0 0;padding:0;border:0;box-shadow:none;
+ margin:0 auto 0 0;padding:0;border:0;box-shadow:none;
 }
 .career-app[data-page="squad"] #content .bench-strip.club-roster{
  border:0!important;box-shadow:none!important;padding:0;margin:0;
 }
 .career-app[data-page="squad"] #content .manage-controls{gap:8px;}
-.career-app[data-page="squad"] #content #auto-lineup{flex:1;min-width:0;width:auto;min-height:44px;padding:6px 10px;}
+.career-app[data-page="squad"] #content #auto-lineup{flex:0 0 auto;min-width:84px;width:auto;min-height:44px;padding:6px 14px;}
 .career-app[data-page="squad"] #content .squad-view-player{
  flex:0 0 auto;min-height:44px;padding:6px 14px;
  background:#171717;border:0;color:#fff;border-radius:var(--radius-s);
@@ -3473,3 +3473,17 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app #home>#home-links,.career-app #home>#home-links>#league-card{border-top:0!important;box-shadow:none;}
 .career-app .nav-back-row>.nav-back{outline:0;box-shadow:none!important;}
 .career-app .nav-back-row>.nav-back:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+
+/* V191: equal-height full name rows across every vertical player card.
+   Each line can independently shrink to the actual card content width. */
+:is(.career-app #pack-moment .pack-reveal,.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row,.career-app[data-page="squad"] #content .bench-strip.club-roster) > .player-card-entry .player-name:has(>.player-name-line){
+ container-type:inline-size;display:grid;grid-template-rows:repeat(2,calc(var(--text-tiny) * 1.08));
+ align-content:center;align-items:center;justify-items:center;gap:0;
+ width:100%;min-width:0;max-width:100%;margin:0;letter-spacing:0;
+}
+.career-app .player-card-entry .player-name>.player-name-line{
+ --text-player-name-fit:min(var(--text-tiny),calc(100cqi / var(--name-units,1)));
+ font-size:var(--text-player-name-fit);line-height:1;letter-spacing:0;
+ display:block;max-width:100%;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+ text-align:center;text-transform:none!important;
+}

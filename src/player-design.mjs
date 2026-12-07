@@ -74,8 +74,31 @@ export function sortPackPlayers(players){
  return [...players].sort((a,b)=>tier(b)-tier(a)||b.ovr-a.ovr||String(a.id).localeCompare(String(b.id)));
 }
 
+/* Two stable name rows. The source catalogue has a full name, not separate
+   given/family-name fields; retain the entire remainder after the first word. */
+export function playerNameLines(value){
+ const [first='',...rest]=displayPlayerName(value).split(/\s+/u);
+ return [first,rest.join(' ')];
+}
+let nameMeasure;
+function nameLineUnits(value){
+ // Conservative fallback until the preloaded Utendo font is available.
+ let width=Array.from(value.normalize('NFC')).reduce((sum,c)=>sum+(/\p{M}/u.test(c)?0:/\s/u.test(c)?.4:/[ilI1.'’]/u.test(c)?.45:/[mwMW@]/u.test(c)?1.12:/\p{Lu}/u.test(c)?.94:.8),0);
+ if(typeof document!=='undefined'&&document.fonts?.check('700 100px Utendo')){
+  try{
+   nameMeasure??=document.createElement('canvas').getContext('2d');
+   if(nameMeasure){
+    nameMeasure.font='700 100px Utendo';
+    const m=nameMeasure.measureText(value);
+    width=Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))/100;
+   }
+  }catch{}
+ }
+ return Math.max(1,Math.ceil((width+.25)*100)/100);
+}
 /* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
  const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'');
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}">${name}</strong><span class="player-card-meta"><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong></span>`;
+ const lines=playerNameLines(player.name).map(line=>`<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`).join(' ');
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}" aria-label="${name}">${lines}</strong><span class="player-card-meta"><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong></span>`;
 }

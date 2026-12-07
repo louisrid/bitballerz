@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=190';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=190';
-import {mountFriendGames} from './friend-ui.mjs?v=190';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=191';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=191';
+import {mountFriendGames} from './friend-ui.mjs?v=191';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=190';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=191';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -1128,9 +1128,9 @@ function renderSquad(disabled){
   const selected=sheetPick?.bench===p.id,legal=!pickedRole||canField(p,pickedRole);
   return `<button type="button" class="formation-player bench-player club-player player-card-entry ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(displayPlayerName(p.name))}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
  };
- root.innerHTML=`<div class="manage-controls" role="group" aria-label="Squad actions"><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled||(!state.inventory.length?' disabled':'')}>best xi</button>${picked?`<button type="button" class="squad-view-player" id="sheet-view" aria-label="View selected player"${disabled}>view</button>`:''}</div>
-  <div class="formation-pitch team-sheet${waiting?' setup-pitch':''}" aria-label="Starting XI" data-formation-shape="${e(draftFormation)}" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
-  ${bench.length?`<h3 class="page-section-heading club-roster-heading">Club</h3><div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}</div>`:''}
+ root.innerHTML=`<div class="formation-pitch team-sheet${waiting?' setup-pitch':''}" aria-label="Starting XI" data-formation-shape="${e(draftFormation)}" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
+  <div class="manage-controls" role="group" aria-label="Squad actions">${bench.length?`<h3 class="page-section-heading club-roster-heading">Club</h3>`:''}${picked?`<button type="button" class="squad-view-player" id="sheet-view" aria-label="View selected player"${disabled}>view</button>`:''}<button type="button" class="career-action auto-xi" id="auto-lineup"${disabled||(!state.inventory.length?' disabled':'')}>best xi</button></div>
+  ${bench.length?`<div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}</div>`:''}
   `;
  root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(canChange())tapStarter(Number(b.dataset.slot));});
  root.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>{if(canChange())tapBench(b.dataset.bench);});
