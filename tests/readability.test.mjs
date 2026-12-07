@@ -568,3 +568,17 @@ test('visible UI copy has no bullet or middle-dot separators',()=>{
   assert(!/[\u2022\u00b7\u25cf\u25aa]/u.test(read(path)),path);
  }
 });
+
+test('vertical cards share a dark rating and position panel with larger white numbers',()=>{
+ const css=read('src/career-preview.css'),js=read('src/player-design.mjs'),squad=read('src/career-preview.mjs');
+ const tile=js.slice(js.indexOf('export function packPlayerTile'));
+ assert(tile.includes('<span class="player-card-meta"><strong class="player-rating">'));
+ assert(tile.includes('<strong class="tile-role">${escapeText(role)}</strong></span>'));
+ assert(squad.includes('<span class="player-card-meta"><strong class="player-rating"></strong>'));
+ assert(css.includes('grid-template-rows:var(--player-tile-kit) minmax(min-content,1fr) auto;'));
+ const panel=css.slice(css.indexOf('/* V186: shared'));
+ assert(panel.includes('gap:0;background:#171717!important'));
+ assert(panel.includes('font-size:var(--text-header);line-height:1;'));
+ assert(panel.includes('--text-kit-number:46cqi;'));
+ assert(panel.includes('color:#fff!important'));
+});

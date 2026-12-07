@@ -3269,7 +3269,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 /* Common card shape, black fill, rarity outline, white labels and bold type. */
 :is(.career-app #pack-moment .pack-reveal,.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row,.career-app[data-page="squad"] #content .bench-strip.club-roster) > .player-card-entry{
  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
- grid-template-rows:var(--player-tile-kit) minmax(min-content,1fr) auto auto;
+ grid-template-rows:var(--player-tile-kit) minmax(min-content,1fr) auto;
  align-content:stretch;align-items:center;justify-items:center;gap:3px;
  width:var(--player-tile-width)!important;min-width:0;max-width:var(--player-tile-width)!important;
  min-height:var(--player-tile-height);height:auto;max-height:none;
@@ -3379,3 +3379,21 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="shop"] #content #shop-store [data-buy]{
  flex-shrink:0;max-width:100%;white-space:nowrap;
 }
+
+/* V186: shared OVR/position panel on every vertical player card. */
+.career-app .player-card-entry .player-card-meta{
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto auto;align-content:center;justify-items:center;align-items:center;
+ width:100%;min-width:0;min-height:39px;padding:3px 2px 4px;
+ gap:0;background:#171717!important;border-radius:var(--radius-s);
+ color:#fff;line-height:1;align-self:end;
+}
+:is(.career-app #pack-moment .pack-reveal,.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row,.career-app[data-page="squad"] #content .bench-strip.club-roster) > .player-card-entry .player-card-meta .player-rating{
+ display:block;font-size:var(--text-header);line-height:1;
+ color:#fff!important;margin:0;padding:1px 0 0;
+}
+:is(.career-app #pack-moment .pack-reveal,.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row,.career-app[data-page="squad"] #content .bench-strip.club-roster) > .player-card-entry .player-card-meta .tile-role{
+ display:block;font-size:var(--text-tiny);line-height:1;
+ margin:0;padding:0;color:#fff!important;
+}
+.career-app .player-card-entry .player-kit{--text-kit-number:46cqi;}

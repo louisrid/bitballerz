@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=185';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=185';
-import {mountFriendGames} from './friend-ui.mjs?v=185';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=186';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=186';
+import {mountFriendGames} from './friend-ui.mjs?v=186';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=185';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=186';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -1124,7 +1124,7 @@ function renderSquad(disabled){
  const starterOpen=i=>!sheetPick||sheetPick.slot===i||(sheetPick.bench?canField(picked,roles[i]):(!byId.get(draftLineup[i])||canField(byId.get(draftLineup[i]),pickedRole))&&(!picked||canField(picked,roles[i])));
  const tile=i=>{
   const p=byId.get(draftLineup[i]),chosen=sheetPick?.slot===i;
-  if(!p)return `<button type="button" class="formation-player player-card-entry empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating"></strong><span class="tile-role">${e(roles[i])}</span></button>`;
+  if(!p)return `<button type="button" class="formation-player player-card-entry empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><span class="player-card-meta"><strong class="player-rating"></strong><span class="tile-role">${e(roles[i])}</span></span></button>`;
   const oop=!fitsRole(p,roles[i]),rating=effectiveOvr(p,roles[i]);
   return `<button type="button" class="formation-player player-card-entry ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(displayPlayerName(p.name))}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };

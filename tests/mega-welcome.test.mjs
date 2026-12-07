@@ -77,7 +77,7 @@ test('pack-specific player card markup retains rating, kit number, name and posi
  assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));
  assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));
  assert(html.indexOf('class="player-rating"')<html.indexOf('class="tile-role"'));assert(html.includes('<strong class="tile-role">'));
- assert.match(html,/>78</);assert.match(html,/>Example Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
+ assert.match(html,/<span class="player-card-meta"><strong class="player-rating">78<\/strong><strong class="tile-role">CB<\/strong><\/span>/);assert.match(html,/>78</);assert.match(html,/>Example Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
  assert(packPlayerTile({name:'Unsafe <name>',position:'GK',ovr:70},'#ffffff','#000000').includes('&lt;Name&gt;'));
 });
 test('fourth Louis reset grants only the current one-pack welcome career and exact balance',()=>{

@@ -77,5 +77,5 @@ export function sortPackPlayers(players){
 /* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
  const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'');
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}">${name}</strong><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}">${name}</strong><span class="player-card-meta"><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong></span>`;
 }
