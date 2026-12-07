@@ -17,7 +17,7 @@ test('all game screens share the approved semantic typography scale',()=>{
 test('both preview pages use readable ball-carrier strips, not tiny renderer labels',()=>{
  for(const prefix of ['career','match']){
   assert(read(prefix+'-preview.html').includes('id="ball-carrier"'));
-  const js=read('src/'+prefix+'-preview.mjs');assert(js.includes('pitch.showLabels=false'));assert(js.includes("displayPlayerName(carrier.name)+' • '+carrier.role"));
+  const js=read('src/'+prefix+'-preview.mjs');assert(js.includes('pitch.showLabels=false'));assert(js.includes("displayPlayerName(carrier.name)+' ('+carrier.role+')'"));
  }
  assert(read('src/vendor/match-sim/dist/pitch.js').includes('this.showLabels = true'));
 });
@@ -64,7 +64,14 @@ test('promotion remains visible while supply and other standalone rewards are ab
 
 test('promotion progress strip opens the full promotion requirements',()=>{assert(read('career-preview.html').includes('class="strip-bar" data-league-open'));assert(read('src/career-preview.mjs').includes("p.requirements.find(r=>r.key==='divisionPoints')"));});
 
-test('world market labels source leagues and uses compact responsive rows',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(read('src/player-design.mjs').includes('market-origin'));assert(js.includes('player-origin'));assert(css.includes('.market-player'));assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));});
+test('world market uses the same full-name player row without source club or league',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');
+ const row=js.slice(js.indexOf('function item('),js.indexOf('function findPlayer('));
+ assert(row.includes('playerMarkup(player,paint,ink)'));assert(!row.includes('sourceClub'));assert(!row.includes('sourceLeague'));
+ assert(!player.includes('class="market-origin"'));assert(css.includes('.market-player'));
+ assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));
+ assert(css.includes('#shop-store .player-entry .player-name{\n white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;'));
+});
 
 test('league points have plain wording on home, league and rewards',()=>{const js=read('src/career-preview.mjs');assert(js.includes('Premier League points'));assert(js.includes('match gems'));assert(js.includes('claim gems on home'));});
 
@@ -84,7 +91,7 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
  assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
- assert(js.includes('playerKit(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
+ assert(js.includes('playerMarkup(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
  for(const target of ['.player-hero','.league-full','.friend-lineup','.settings-card','.live-player','.objective-card','.team-sheet','.dock-pill'])assert(css.includes(target));
@@ -554,4 +561,10 @@ test('player displays use the shared vertical card and full-name horizontal row'
  assert(player.includes('return packPlayerTile(player,paint,trim,role||primaryPosition(player));'));
  assert(player.includes('return packPlayerTile(player,paint,trim,role);'));
  assert(css.includes('.career-app .player-entry .player-info .player-name{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}'));
+});
+
+test('visible UI copy has no bullet or middle-dot separators',()=>{
+ for(const path of ['src/career-preview.mjs','src/friend-ui.mjs','src/game.js','src/league-overview.mjs','src/match-preview.mjs','server/objectives.mjs','career-preview.html','index.html','gallery.html','match-preview.html']){
+  assert(!/[\u2022\u00b7\u25cf\u25aa]/u.test(read(path)),path);
+ }
 });

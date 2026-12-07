@@ -23,7 +23,7 @@ export function leagueStandingsMarkup(table,{crest=()=>''}={}){
 export function leagueOverviewMarkup(s,options={}){
  const d=leagueOverviewData(s),{current,divisions,level,promotion,mastery}=d;
  const form=[...Array(5-d.recent.length).fill(null),...d.recent].map(r=>{
-  if(!r)return '<span class="league-result empty" aria-label="No match"><strong>·</strong></span>';
+  if(!r)return '<span class="league-result empty" aria-label="No match"><strong></strong></span>';
   const code=({won:'w',drawn:'d',draw:'d',lost:'l'})[r.outcome]??(r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d'),score=Array.isArray(r.score)?r.score.join(' : '):'',label=code==='w'?'win':code==='l'?'loss':'draw';
   return '<span class="league-result '+code+'" aria-label="'+e(label+' '+score+(r.opponent?' vs '+r.opponent:''))+'"><strong>'+code.toUpperCase()+'</strong><small>'+e(score)+'</small></span>';
  }).join('');
@@ -35,7 +35,7 @@ export function leagueOverviewMarkup(s,options={}){
  let progress='';
  if(promotion)progress='<h3>next: '+e(promotion.next.toLowerCase())+'</h3>'+d.targets.map(target).join('');
  else if(current===divisions.length-1&&current>=0)progress='<h3>top division</h3><p>highest league reached</p>'+(mastery?'<div class="league-target"><span>league points</span><strong>'+n(mastery.points)+'</strong></div>'+(mastery.next?target({label:'next points milestone',value:mastery.points,target:mastery.next.target}):'<p>all milestones complete</p>'):'');
- const standings='<section class="league-standings"><div class="league-standings-heading"><strong>'+e(s.division.toLowerCase())+'</strong><small>'+(d.rank?'#'+n(d.rank)+' • ':'')+n(d.points)+' pts</small></div><div id="league-modal-table" class="mini-table league-full" role="table" aria-label="Division standings">'+leagueStandingsMarkup(s.leagueTable,options)+'</div></section>';
+ const standings='<section class="league-standings"><div class="league-standings-heading"><strong>'+e(s.division.toLowerCase())+'</strong><small>'+(d.rank?'#'+n(d.rank)+', ':'')+n(d.points)+' pts</small></div><div id="league-modal-table" class="mini-table league-full" role="table" aria-label="Division standings">'+leagueStandingsMarkup(s.leagueTable,options)+'</div></section>';
  return standings+'<section class="league-recent"><h3>last 5 results</h3><div class="league-results" aria-label="Oldest to newest">'+form+'</div></section><div class="league-overview-grid"><section class="league-overview-details"><h3>manager level '+n(level.level)+'</h3>'+target({label:'level xp',value:level.progress,target:level.target})+(progress?'<section class="league-targets">'+progress+'</section>':'')+'</section><details class="league-pyramid" id="league-pyramid-details"><summary>league pyramid</summary><ol>'+rows+'</ol></details></div>';
 }
 export function packRevealTiming(count,reduced=false){

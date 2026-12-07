@@ -3355,3 +3355,27 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  align-self:stretch;scroll-snap-align:none;
 }
 .career-app .player-entry .player-info .player-name{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
+
+/* V185: one horizontal player row, including the transfer market.
+   The purchase button has its own column, never overlaps or truncates a name. */
+.career-app :is(.player-entry,.player-hero){
+ box-sizing:border-box;min-width:0;width:100%;height:auto;max-height:none;
+}
+.career-app :is(.player-entry,.player-hero) .player-info .player-name{
+ display:block;min-width:0;max-width:100%;font-size:var(--text-subtitle);
+ font-weight:var(--weight-bold);line-height:1.15;white-space:normal;
+ overflow:visible;overflow-wrap:anywhere;text-overflow:clip;-webkit-line-clamp:unset;
+}
+.career-app[data-page="shop"] #content #shop-store .player-line{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+}
+.career-app[data-page="shop"] #content #shop-store .player-entry{
+ display:grid;grid-template-columns:var(--player-row-kit) minmax(0,1fr) auto;
+ align-items:center;gap:6px;min-width:0;min-height:60px;padding:7px 0;
+}
+.career-app[data-page="shop"] #content #shop-store .player-entry .player-name{
+ white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;
+}
+.career-app[data-page="shop"] #content #shop-store [data-buy]{
+ flex-shrink:0;max-width:100%;white-space:nowrap;
+}

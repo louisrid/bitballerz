@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {newCareer,publicCareer,RULES} from '../server/career.mjs';
+import {attachRecruitmentCatalogue} from '../src/vendor/match-sim/catalogue/recruitment.mjs';
+const migration=readFileSync(new URL('../netlify/database/migrations/20261207005500_louis_player_display_reset.sql',import.meta.url),'utf8');
+const catalogue=attachRecruitmentCatalogue(JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url)))));
+test('V185 targeted reset retains account and starts Louis with 40000 gems and the current welcome pack',()=>{
+ const account={id:'00000000-0000-4000-8000-000000000000',username:'louis',club:'Louis FC',abbreviation:'LFC',complete:true};
+ const now=Date.UTC(2026,11,7,0,55);
+ const s=JSON.parse(migration.match(/\$fresh\$(.*?)\$fresh\$::jsonb/s)[1]);
+ s.accountId=account.id;s.createdAt=now;s.careerResetAt=now;s.lastSettledSlot=Math.ceil(now/RULES.slotMs)-1;s.rewards[0].claimedAt=now;
+ const v=publicCareer(s,account,catalogue,now);
+ assert.equal(v.gold,40000);assert.equal(v.inventory.length,0);assert.equal(v.stats.played,0);
+ assert.equal(v.awaitingXI,true);assert.equal(v.freePacks,1);assert.deepEqual(s.freePackTypes,['welcome40']);
+ assert(migration.includes("lower(a.account->>'username')='louis'"));
+ assert(migration.includes("a.account_store='bitballerz-accounts-v2'"));
+ assert(migration.includes('matches<>1'));assert(migration.includes('command_id=reset_id'));
+ assert(!/DELETE FROM bb_offline_account|UPDATE bb_offline_account/.test(migration));
+});

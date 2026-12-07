@@ -42,11 +42,10 @@ export function playerKit(player, paint, trim, size = '') {
 
 /* The shared horizontal player row: kit left, full name and natural position
    in the middle, white OVR right. Used for market, collection and profiles. */
-export function playerMarkup(player, paint, trim, {position = true, origin = ''} = {}) {
+export function playerMarkup(player, paint, trim, {position = true} = {}) {
   const name = escapeText(displayPlayerName(player.name));
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
-  const source = origin ? `<small class="market-origin">${escapeText(origin)}</small>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}">${name}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}">${name}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
 
 /* Legacy tile entry point delegates to the one shared vertical card. */

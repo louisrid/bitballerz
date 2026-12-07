@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=184';
-import {mountFriendGames} from './friend-ui.mjs?v=174';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=185';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=185';
+import {mountFriendGames} from './friend-ui.mjs?v=185';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=184';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=185';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -157,7 +157,7 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  const transition=state.lastDivisionChange||state.lastPromotion;
  if(transition?.to===state.division&&String(transition.id)!==state.seenDivisionChange)seenPromotion=String(transition.id);
  if(!draftLineup||draftRevision!==state.lineupRevision||next.receipt?.type==='lineup'){draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;}
- if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){const r=next.receipt;manageMessage=state.awaitingXI?'best xi saved':`best xi saved • ${r.effectiveSlot!==state.active.slot?'next match':r.tick>0?'live match':'kickoff'}`;}
+ if(next.receipt?.type==='lineup'&&manageMessage==='optimising xi…'){const r=next.receipt;manageMessage=state.awaitingXI?'best xi saved':`best xi saved: ${r.effectiveSlot!==state.active.slot?'next match':r.tick>0?'live match':'kickoff'}`;}
  if(state.pendingMatches)inform(`Playing ${number(state.pendingMatches)} missed matches…`);
  else if(next.receipt?.type==='career-start'){manageMessage='';try{localStorage.setItem(guideKey(),'1');}catch{}changePage('home');inform('Career started');}
  else if(next.receipt?.type==='lineup')inform(page==='squad'?'':'lineup saved');
@@ -179,7 +179,7 @@ if(res.status===401){$('club-action').querySelector('span:not(.action-icon)').te
   // Ignore club identity data captured before an appearance or club-details save.
   if(identityEpoch!==clubIdentityEpoch&&state?.account?.id===data.account?.id)data.account={...data.account,club:state.account.club,abbreviation:state.account.abbreviation,badge:state.account.badge};
   if(body.action!=='sync')clearCommand();beginRewardTransition(body,data);accept(data,claimOrigin);return true;
- }catch(error){if(body.auto===true)manageMessage='could not save best xi • try again';setError(error.status?error.message:'Connection lost. Try again.');if(document.documentElement.dataset.launch!=='ready'&&error.status!==401)window.bbLaunch?.fail(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
+ }catch(error){if(body.auto===true)manageMessage='could not save best xi. Try again';setError(error.status?error.message:'Connection lost. Try again.');if(document.documentElement.dataset.launch!=='ready'&&error.status!==401)window.bbLaunch?.fail(error.status?error.message:'Connection lost. Try again.');nextSync=serverTime()+(error.status===409&&!pendingCommand?1000:30000);return false;}
  finally{clearTimeout(timeout);busy=false;syncing=false;renderTactics();renderClaimButton();if(page!=='home'&&(body.action!=='sync'||!root.contains(document.activeElement)))renderPage();if(queuedCommand){const next=queuedCommand;queuedCommand=null;setTimeout(next,0);}if(lineupWanted)setTimeout(flushLineup,0);}
 }
 function sync(){return call({action:'sync',...(seenPromotion?{seenPromotion}:{})})}
@@ -197,12 +197,12 @@ function guideStep(){
  if(state.awaitingXI){
   if(formationScore(state.inventory,state.roles,state.lineup))return {id:'start',page:'squad',target:'manage-action',action:'start your career'};
   if(bestFormation(state.inventory,FORMATIONS,state.formation))return {id:'xi',page:'squad',target:'manage-action',action:'build your xi'};
-  if(shopFreePacks(state).length)return {id:'packs',page:'rewards',target:'rewards',action:`open packs • ${shopFreePacks(state).reduce((n,p)=>n+p.count,0)} left`};
+  if(shopFreePacks(state).length)return {id:'packs',page:'rewards',target:'rewards',action:`open packs: ${shopFreePacks(state).reduce((n,p)=>n+p.count,0)} left`};
   return {id:'xi',page:'squad',target:'manage-action',action:'build your xi'};
  }
  if(!j.welcomeClaimed||shopFreePacks(state).some(p=>/^welcome(?:40)?$/.test(p.key))){
   const count=shopFreePacks(state).reduce((sum,p)=>sum+p.count,0);
-  if(count)return {id:'packs',page:'rewards',target:'rewards',action:`open packs • ${count} left`};
+  if(count)return {id:'packs',page:'rewards',target:'rewards',action:`open packs: ${count} left`};
  }
  if(compareFormationScores(ownedProfile,savedProfile)>0)return {id:'xi',page:'squad',target:'manage-action',action:'pick your best xi'};
  if(state.claimableGold&&j.packsOpened<1)return {id:'gold',page:'home',target:'claim-gold',action:`claim ${number(state.claimableGold)} gems`};
@@ -263,11 +263,10 @@ function canChange(){return !!state&&!(busy&&!syncing)&&!state.pendingMatches&&!
 function playerCard(player, paint=clubPaint()) {
  return `<button type="button" class="player-card-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}, ${e(playerPosition(player))}, ${e(player.ovr)} OVR">${packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))}</button>`;
 }
-function item(player, action='',source=false) {
+function item(player, action='',market=false) {
  const {colour:paint,ink}=clubPaint();
- const origin=source?[player.sourceLeague,player.sourceClub].filter(Boolean).join(' • '):'';
- const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}${origin?', '+e(origin):''}">${playerMarkup(player,paint,ink,{origin})}</button>`;
- return `<div class="player-line${origin?' market-player':''}">${button}${action}</div>`;
+ const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}">${playerMarkup(player,paint,ink)}</button>`;
+ return `<div class="player-line${market?' market-player':''}">${button}${action}</div>`;
 }
 function findPlayer(id){
  return state.inventory.find(p=>p.id===id) ?? state.shop.players.find(p=>p.id===id)
@@ -369,7 +368,6 @@ function renderProfile(){
  const kit=clubPaint(index===1?1:0);
  const stats=state.performance?.players?.[p.id]||{};
  root.innerHTML=`<section class="player-hero ${colour(p)}">${playerMarkup(p,kit.colour,kit.ink)}<span class="player-tier">${e(p.rarity)}</span></section>
-  ${p.sourceLeague?`<p class="player-origin">${e(p.sourceLeague)} • ${e(p.sourceClub??'')}</p>`:''}
   <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
   ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap player</button>'}`;
  if(profileSlot!==null) $('replace-player').onclick=()=>{
@@ -380,7 +378,7 @@ function promotionCount(p){return p.requirements.filter(r=>r.value>=r.target).le
 function promotionProgress(p){return p.requirements.reduce((sum,r)=>sum+Math.min(1,Math.max(0,r.value/r.target)),0);}
 function promotionPanel(p){
  const count=promotionCount(p),total=p.requirements.length;
- return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> • 1 reward pack</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">3 pts win • 1 pt draw</p></div>`;
+ return `<div class="journey-panel promotion-card"><div class="promotion-current"><small>division</small><strong>${e(state.division)}</strong></div><div class="promotion-next"><small>next</small><strong>${e(p.next)}</strong></div><p class="promotion-summary"><strong>${count} / ${total} targets met</strong> 1 reward pack</p>${p.requirements.map(r=>`<div class="promotion-target ${r.value>=r.target?'met':''}"><div><span>${e(r.label)}</span><strong>${number(r.value)} / ${number(r.target)}</strong></div><progress value="${Math.min(r.value,r.target)}" max="${r.target}" aria-label="${e(r.label)}"></progress></div>`).join('')}<p class="promotion-help">3 pts for a win, 1 pt for a draw</p></div>`;
 }
 function leaguePointsPanel(m){
  if(!m)return '';
@@ -552,7 +550,7 @@ function finishPackReveal(skip=false){
  const layer=$('pack-moment'),cards=$('pack-moment-cards');
  layer.classList.remove('pack-opening');layer.classList.toggle('pack-instant',skip);$('pack-anticipation').hidden=true;
  cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
- $('pack-moment-kicker').textContent=`${cards.children.length} players revealed${lastPack?.gold?` • ${number(lastPack.gold)} gems for unavailable players`:''}`;
+ $('pack-moment-kicker').textContent=`${cards.children.length} players revealed${lastPack?.gold?`, ${number(lastPack.gold)} gems for unavailable players`:''}`;
  $('pack-moment-ok').disabled=false;
  $('pack-moment-ok').textContent='continue';
  if(layer.classList.contains('pack-large'))cards.scrollTo({top:0,behavior:skip?'auto':'smooth'});
@@ -580,10 +578,10 @@ function showPackMoment(receipt){
 function hidePackMoment(){cancelPackTimers();packRevealing=false;$('pack-moment').close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing':`${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardTile(kind,title,detail,button,extra=''){
- return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(title)}</strong><small>${detail}</small></div>${button}</div>`;
+ return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(String(title).replace(/[\u2022\u00b7]/g,' ').replace(/\s+/g,' ').trim())}</strong><small>${detail}</small></div>${button}</div>`;
 }
 function shopNavigation(active){return `<h2 class="page-heading">Shop</h2><nav class="shop-navigation" aria-label="Shop sections"><button type="button" data-shop-tab="shop" aria-pressed="${active==='shop'}">Store</button><button type="button" data-shop-tab="rewards" aria-pressed="${active==='rewards'}">Claim</button></nav>`;}
-function rewardSummary(r){return [r.packs?`1 pack · ${number(r.playerCount??r.packs*3)} players`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' • ');}
+function rewardSummary(r){return [r.packs?`1 pack with ${number(r.playerCount??r.packs*3)} players`:'',r.gold?gold(r.gold):''].filter(Boolean).join(' ');}
 function renderRewards(){
  if(rewardTransition){syncShopControls();return;}
  const ready=canChange(),off=ready?'':' disabled';
@@ -597,7 +595,7 @@ function renderRewards(){
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
   return `<article data-objective-key="${e(o.key)}" class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
- const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,[`${number(s.playerCount??3)} players`,s.count>1?`${number(s.count)} left`:'free'].filter(Boolean).join(' • '),`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>claim</button>`,'free-pack');
+ const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,[`${number(s.playerCount??3)} players`,s.count>1?`${number(s.count)} left`:'free'].filter(Boolean).join(' '),`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>claim</button>`,'free-pack');
  replaceShopMarkup(`${shopNavigation("rewards")}<div id="reward-inbox">
   ${stacks.length?`<h3 class="page-section-heading">Available packs</h3><section class="reward-section" id="claim-pack-list" aria-label="Earned player packs">${stacks.map(freeRow).join('')}</section>`:''}
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
@@ -616,12 +614,12 @@ function renderShop(){
  if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}
  shopSignature=signature;
  rememberShopDisclosures();
- const packRows=offers.map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${number(o.playerCount??3)} players</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy • ${number(o.price)}"${state.gold<o.price||o.odds?.available===false?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
+ const packRows=offers.map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${number(o.playerCount??3)} players</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy ${number(o.price)}"${state.gold<o.price||o.odds?.available===false?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
  replaceShopMarkup(`${shopNavigation("shop")}
   <div class="store-packs" id="shop-packs">${packRows}</div>
   <details class="shop-disclosure" id="market-section" data-shop-disclosure="market"${opened('market')}><summary><strong>Market</strong><small id="store-countdown"></small></summary>
-   ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh • ${number(state.shop.refreshPrice??100)}"${state.gold<(state.shop.refreshPrice??100)?' disabled data-unavailable':!ready?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
-   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy • ${number(p.price)}"${owned.has(p.id)||state.gold<p.price?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(displayPlayerName(p.name))} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
+   ${state.shop.manualRefresh===false?'':`<button id="refresh-store" class="career-action" data-confirm="refresh ${number(state.shop.refreshPrice??100)}"${state.gold<(state.shop.refreshPrice??100)?' disabled data-unavailable':!ready?' disabled':''}>refresh ${gold(state.shop.refreshPrice??100)}</button>`}
+   <div class="list store-players" id="shop-store">${[...state.shop.players].filter(p=>!owned.has(p.id)).sort((a,b)=>b.price-a.price||b.ovr-a.ovr||a.id.localeCompare(b.id)).slice(0,5).map(p=>item(p,`<button data-buy="${e(p.id)}" class="career-action" data-confirm="buy ${number(p.price)}"${owned.has(p.id)||state.gold<p.price?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(displayPlayerName(p.name))} for ${number(p.price)} gems">${gold(p.price)}</button>`,true)).join('')||'<p class="reward-empty">sold out</p>'}</div>
   </details>`);
  syncShopControls();updateStoreCountdown();
  if($('refresh-store'))$('refresh-store').onclick=event=>{if(canChange())twoTap(event.currentTarget,()=>command('refresh-shop',{shopSlot:state.shop.slot,expectedPrice:state.shop.refreshPrice??100}));};
@@ -659,7 +657,7 @@ async function renderSettings(){
  let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
  const options=(items,selected)=>items.map((item,i)=>'<option value="'+i+'"'+(i===selected?' selected':'')+'>'+e(Array.isArray(item)?item[0]:item)+'</option>').join('');
  const select=(name,label,items)=>`<label class="appearance-field" for="appearance-${name}"><span>${label}</span><select id="appearance-${name}" data-badge-field="${name}" disabled>${options(items,draft[name])}</select></label>`;
- root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} • lvl. ${number(levelOf(state))}</p></div></div>
+ root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)}, lvl. ${number(levelOf(state))}</p></div></div>
   <section class="settings-card appearance-editor" aria-label="Club appearance">
    <h3>Club appearance</h3>
    <div class="appearance-previews" id="appearance-preview"></div>
@@ -776,7 +774,7 @@ function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=
 function clubHistoryMarkup(history,owned=false,played=0){
  const leaders=history?.leaders??[],tracked=history?.matchesTracked??0;
  const tile=r=>{
-  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' • joint':''}</span><strong class="record-player">${e(displayPlayerName(r.player.name))}</strong><span class="record-position">${e(r.player.position)}</span>`;
+  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' (joint)':''}</span><strong class="record-player">${e(displayPlayerName(r.player.name))}</strong><span class="record-position">${e(r.player.position)}</span>`;
   const val=`<strong class="record-value">${number(r.value)}</strong>`;
   return owned&&state.inventory.some(p=>p.id===r.player.id)?`<button type="button" class="record-leader record-${e(r.key)}" data-profile="${e(r.player.id)}">${title}${val}</button>`:`<div class="record-leader record-${e(r.key)}">${title}${val}</div>`;
  };
@@ -802,7 +800,7 @@ function renderClaimButton(){
  const full=Boolean(state?.goldStorage&&amount>=state.goldStorage);
  button.disabled=!ready;button.classList.toggle('is-full',full&&ready);
  $('pending-gold').textContent=number(amount);
- $('claim-status').textContent=settling?'settling':full?'claim gems • full':'claim gems';
+ $('claim-status').textContent=settling?'settling':full?'claim gems (full)':'claim gems';
  button.setAttribute('aria-label',settling?'Match gems settling':`Claim ${number(amount)} match gems`);
  const available=!!state&&!state.pendingMatches&&(shopFreePacks(state).length>0||Object.keys(shopClaimGroups(state).activeRewards).length>0||shopClaimGroups(state).otherRewards.length>0);
  tab?.classList.toggle('reward-ready',available);
@@ -874,7 +872,7 @@ function setLeagueOpen(open,scroll=false){
 }
 function renderLeagueCard(){
  const table=state.leagueTable,points=number(table?.self?.points??0)+' pts';
- $('league-standing').textContent=table?.rank?`#${table.rank} • ${points}`:points;
+ $('league-standing').textContent=table?.rank?`#${table.rank}, ${points}`:points;
  if($('league-panel').hidden)return;
  const j=state.journey,p=j?.promotion,s=j?.season;
  const signature=JSON.stringify([state.division,table,p,s?.relegation,state.premierMastery,state.account.badge]);
@@ -966,7 +964,7 @@ function renderClubProfile(){
  const played=Number(s.played)||0,won=Number(s.won)||0,drawn=Number(s.drawn)||0,lost=Number(s.lost)||0,gf=Number(s.goalsFor)||0,ga=Number(s.goalsAgainst)||0,rate=played?Math.round(100*won/played):0;
  const form=(p.recent??[]).slice(0,5),resultCode=r=>r.outcome==='won'?'w':r.outcome==='lost'?'l':r.outcome==='draw'?'d':r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d';
  const tile=(label,value,extra='')=>`<div class="club-stat ${extra}"><strong>${e(value)}</strong><span>${label}</span></div>`;
- const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` • <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
+ const markup=`<div class="club-profile-title">${crestFor(a.badge,56)}<div><h2>${e(a.club)}</h2><p>@${e(a.username)}${p.isFriend?` <i class="presence-dot ${p.online?'online':''}"></i>${p.online?'active':'offline'}`:''}</p><p>${e(p.division)}</p></div></div>
  ${p.started?`<div class="club-profile-overview">${tile('ovr',p.ovr)}${tile('level',number(p.level??managerLevel(p.stats).level))}${tile('win rate',rate+'%')}</div>
  <section class="club-record-panel"><h3>record</h3><div class="club-profile-record">${tile('played',number(played),'played')}${tile('wins',number(won),'won')}${tile('draws',number(drawn),'drawn')}${tile('losses',number(lost),'lost')}</div>
  <div class="club-record-bar" role="img" aria-label="${won} wins, ${drawn} draws, ${lost} losses"><i style="flex:${won}"></i><i style="flex:${drawn}"></i><i style="flex:${lost}"></i></div>
@@ -975,7 +973,7 @@ function renderClubProfile(){
  ${actions}
  ${p.started&&p.history?.leaders?.length?clubHistoryMarkup(p.history,false,played):''}
  ${p.isFriend?friendGames.listMarkup(a.id):''}
- ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${e(p.formation)} • ${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(displayPlayerName(x.name))}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong>${e(displayPlayerName(x.name))}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
  if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
  clubProfileSignature=markup;root.innerHTML=markup;
  $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));
@@ -1039,7 +1037,7 @@ function formMarkup(){
 }
 function lastResultMarkup(){
  const record=state?.recent?.[0],r=lastResultSummary(record);
- return r?`<div class="last-match"><span class="result-caption">Last match • ${e(r.outcome)}</span><div class="result-score"><strong>${e(r.score)}</strong><span>vs ${e(r.opponent)}</span></div><div class="result-rewards">${gold(r.gold,'+')}${xpTag(matchXp(record.outcome))}</div></div>`:'';
+ return r?`<div class="last-match"><span class="result-caption">Last match: ${e(r.outcome)}</span><div class="result-score"><strong>${e(r.score)}</strong><span>vs ${e(r.opponent)}</span></div><div class="result-rewards">${gold(r.gold,'+')}${xpTag(matchXp(record.outcome))}</div></div>`:'';
 }
 function renderLastResult(){}
 let goalPriorityUntil=0,defenceFlashAt=-Infinity,defenceTimer=0,pendingActionNotice=null;
@@ -1060,7 +1058,7 @@ function flashGoal(event,qualityNotice=null){
   defenceFlashAt=now;const notice=$('defence-notice'),player=lastState?.players.find(p=>p.id===event.player);
   $('defence-kind').textContent=qualityNotice?.label??event.kind;
   notice.dataset.tone=qualityNotice?.tone??'neutral';
-  $('defence-name').textContent=surname({name:event.playerName||player?.name||''});
+  $('defence-name').textContent=displayPlayerName(event.playerName||player?.name||'');
   clearTimeout(defenceTimer);notice.hidden=false;defenceTimer=setTimeout(()=>notice.hidden=true,qualityNotice?.priority>=7?1900:qualityNotice?.priority>=3?1600:1250);return;
  }
  goalPriorityUntil=now+1500;$('defence-notice').hidden=true;pendingActionNotice=null;
@@ -1069,7 +1067,7 @@ function flashGoal(event,qualityNotice=null){
  if(event.team===1)node.classList.add('goal-against');
  /* Goals alone occupy the pitch overlay. */
  $('goal-label').textContent=goal?(event.team===0?'goal!':'opponent goal'):event.kind==='tackle'?'tackle':'interception';
- $('goal-scorer').textContent=(event.ownGoal?'own goal • ':'')+(displayPlayerName(event.playerName||scorer?.name)||state.active.fixture.teams[event.team]?.name||'');
+ $('goal-scorer').textContent=(event.ownGoal?'own goal: ':'')+(displayPlayerName(event.playerName||scorer?.name)||state.active.fixture.teams[event.team]?.name||'');
  void node.offsetWidth;node.classList.add('goal-active');goalTimer=setTimeout(()=>{node.hidden=true;node.classList.remove('goal-active','defence-event')},1800);
 }
 function draftRoles(){return FORMATIONS[draftFormation].map(([role])=>role);}
@@ -1135,8 +1133,8 @@ function renderSquad(disabled){
   const selected=sheetPick?.bench===p.id,legal=!pickedRole||canField(p,pickedRole);
   return `<button type="button" class="formation-player bench-player club-player player-card-entry ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(displayPlayerName(p.name))}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
  };
- const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(displayPlayerName(picked.name))}</strong><span>${e(pickedRole||playerPosition(picked))} • ${picked.ovr} ovr • ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
-  :sheetPick?.slot!==undefined?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(pickedRole)} · empty</strong><span>choose a player below</span></div><button type="button" id="sheet-cancel">cancel</button></div>`
+ const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(displayPlayerName(picked.name))}</strong><span>${e(pickedRole||playerPosition(picked))} ${picked.ovr} ovr, ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
+  :sheetPick?.slot!==undefined?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(pickedRole)} empty</strong><span>choose a player below</span></div><button type="button" id="sheet-cancel">cancel</button></div>`
   :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||(waiting?'tap a slot, then a player':'tap two players to swap'))}</p>`;
  root.innerHTML=`<div class="manage-top"><strong>${waiting?`${filled}/11 players`:`${rating} ovr`}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
   <div class="manage-controls" role="group" aria-label="Squad actions"><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled||(!state.inventory.length?' disabled':'')}>best xi</button></div>
@@ -1189,7 +1187,7 @@ function goFullscreen(){
 }
 function paintFrame(){
  friendGames.frame();
- const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?displayPlayerName(carrier.name)+' • '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
+ const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?displayPlayerName(carrier.name)+' ('+carrier.role+')':lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  flushActionNotice(paint);
   if(page==='shop')updateStoreCountdown();
  if(state&&!refreshRequested&&!busy&&!pendingCommand&&now>=nextSync)sync();

@@ -68,7 +68,7 @@ export function unlockPremierMastery(state,division){
  for(const [target,gold,packs] of PREMIER_MASTERY){
   if(points<target)break;
   const id='premier:'+target;
-  if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title:'Premier League · '+target.toLocaleString('en-GB')+' points',gold,packs,packType:'progress6',claimed:false,objective:'premier'});
+  if(!state.rewards.some(r=>r.id===id))state.rewards.push({id,title:'Premier League: '+target.toLocaleString('en-GB')+' points',gold,packs,packType:'progress6',claimed:false,objective:'premier'});
  }
 }
 export function premierMasteryView(state,division){
