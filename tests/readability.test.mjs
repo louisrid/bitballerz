@@ -624,3 +624,8 @@ test('V189 centred white back and no top league divider',()=>{
  assert(v.includes('align-items:center;justify-content:center;'));assert(v.includes('background:#fff!important;color:#000!important;border:1px solid #fff!important'));
  assert(c.includes('.career-app #home>#home-links,.career-app #home>#home-links>#league-card{border-top:0!important'));
 });
+
+test('V189 retry spins and retries with fresh network navigation',()=>{
+ for(const p of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(p);assert(html.includes('animation:retry-spin .65s linear infinite'));assert(html.includes("b.setAttribute('aria-busy','true')"));assert(html.includes('setTimeout(()=>location.replace(url.href),450)'));}
+ assert(read('src/style.css').includes('.error-retry[aria-busy="true"] svg'));assert(read('src/game.js').includes('const minimum=new Promise(resolve=>setTimeout(resolve,450))'));assert(read('sw.js').includes('animation:retry-spin .65s linear infinite'));
+});
