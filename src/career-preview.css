@@ -3337,3 +3337,13 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app #pack-moment .player-card-entry .player-kit .kit-number{
  color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
+
+/* V182: the version follows the actual release and the refresh glyph spins. */
+.career-app .app-header>#career-refresh{cursor:pointer;touch-action:manipulation;position:relative;z-index:2;}
+.career-app .app-header>#career-refresh[aria-busy="true"] svg{
+ transform-origin:50% 50%;animation:career-refresh-spin .65s linear infinite!important;
+}
+@keyframes career-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+ .career-app .app-header>#career-refresh[aria-busy="true"] svg{animation:none!important;opacity:.55;}
+}

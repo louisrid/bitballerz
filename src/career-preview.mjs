@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=181';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=182';
 import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
@@ -11,8 +11,14 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=181';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=182';
 const $=id=>document.getElementById(id);
+const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
+const refreshButton=$('career-refresh');
+const resumePages=new Set(['home','squad','match','shop','rewards','account','stats','leaderboards','collection','friends-search']);
+function releaseLabel(version){return /^\d{3}$/.test(version)?'v'+version.split('').join('.'):'v'+version;}
+refreshButton.querySelector('.release-label').textContent=releaseLabel(appVersion);
+let refreshRequested=false;
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
 const homeNumber=n=>n>=1000000?compactNumber.format(n):number(n);
@@ -1186,7 +1192,7 @@ function paintFrame(){
  const now=serverTime(),paint=performance.now();if(state&&match&&(page==='home'||page==='match')&&paint-lastPaint>=33){lastPaint=paint;const elapsed=Math.min(SCHEDULE.slotMs,Math.max(0,now-state.active.kickoffMs));const {previous,alpha}=advancePitch(match,elapsed);if(page==='home')pitch.draw(match,previous,alpha);const noticeCursor=eventCursor;lastState=readState(match,{eventCursor,scoreboardMinutes:90});eventCursor=lastState.nextEventCursor;if(!suppressEvents){const goal=lastState.events.findLast(e=>e.kind==='goal'&&lastState.tick-e.tick<40);const quality=selectMatchNotice(match.events,noticeCursor,lastState.tick);if(goal)flashGoal(goal);else if(quality)flashGoal(quality.event,quality);}suppressEvents=false;$('score').textContent=lastState.score.join(' : ');const carrier=lastState.players.find(p=>p.id===lastState.possession.owner);const carrierText=carrier?displayPlayerName(carrier.name)+' • '+carrier.role:lastState.ball.state==='dead'?'Out of play':'Ball in play';if($('ball-carrier').textContent!==carrierText)$('ball-carrier').textContent=carrierText;const [ph,pa]=lastState.possession.ticksByTeam;const share=ph+pa?Math.round(ph/(ph+pa)*100):50;if(homeShare!==share){homeShare=share;$('possession-home').style.width=share+'%';$('possession-home-value').textContent=share+'%';$('possession-away-value').textContent=(100-share)+'%';$('possession').setAttribute('aria-label',`Possession ${share}% ${state.active.fixture.teams[0].name}, ${100-share}% ${state.active.fixture.teams[1].name}`);}const wait=state.active.kickoffMs-now;const minute=Math.min(90,Math.floor(lastState.scoreboardSeconds/60));const playing=wait<=0&&!match.finished&&!state.pendingMatches;const phase=playing?'live':match.finished?'ended':'next';if($('live-status').textContent!==phase){$('live-status').textContent=phase;$('live-flag').dataset.playing=String(playing);}$('minute').textContent=state.pendingMatches?'Catching up':wait>0?`kick-off in ${Math.ceil(wait/1000)}s`:match.finished?'Full time':`${minute}'`;if(page==='match'&&Math.floor(lastState.scoreboardSeconds)!==detailSecond){detailSecond=Math.floor(lastState.scoreboardSeconds);updateLive();}}
  flushActionNotice(paint);
   if(page==='shop')updateStoreCountdown();
- if(state&&!busy&&!pendingCommand&&now>=nextSync)sync();
+ if(state&&!refreshRequested&&!busy&&!pendingCommand&&now>=nextSync)sync();
  }
 function tick(){if(document.hidden){frameId=0;return;}try{paintFrame();}catch{frameId=0;setError('Match unavailable. Try again.');return;}frameId=requestAnimationFrame(tick);}
 root.addEventListener('click',event=>{
@@ -1207,24 +1213,57 @@ document.querySelectorAll('[data-league-open]').forEach(b=>b.onclick=openLeagueO
 document.querySelectorAll('.dock-tab').forEach(b=>b.onclick=()=>changePage(b.dataset.tab));
 document.querySelectorAll('button[data-page],a[data-page]').forEach(b=>b.onclick=()=>changePage(b.dataset.page));retry.onclick=async()=>{if(pendingCommand)await call(pendingCommand);else await sync();if(!frameId&&!document.hidden)tick();};document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frameId);frameId=0;if(document.hidden){window.bbLaunch?.hide();}else{lastPaint=0;sync();tick();}});document.querySelectorAll('#tactic-menu [data-tactic]').forEach(b=>b.onclick=()=>{tacticMenu(false);if(state)chooseTactic(b.dataset.tactic);});{const canvas=$('pitch');canvas.addEventListener('pointerdown',event=>{pointerKind=event.pointerType||'mouse';});canvas.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse')return;const id=pitch.playerAt(event,10);canvas.style.cursor=id==null?'':'pointer';});canvas.addEventListener('pointerleave',()=>{canvas.style.cursor='';});canvas.addEventListener('click',event=>{const id=pitch.playerAt(event,pointerKind==='mouse'?10:20);if(id==null){clearTag();return;}tagPlayer(id);});}$('tactic-pill').onclick=()=>tacticMenu(true);$('tactic-menu').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();tacticMenu(false);$('tactic-pill').focus();}});document.addEventListener('pointerdown',event=>{if(!$('tactic-menu').hidden&&!event.target.closest('#tactic-control'))tacticMenu(false);});$('guide-close').onclick=()=>$('guide').close();
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
-// Check for new deployments on resume, without interrupting saved commands.
-$('career-refresh').onclick=()=>{
- if(busy||pendingCommand||lineupWanted||queuedCommand){inform('finish saving first');return;}
- location.replace('./career-preview.html?refresh='+Date.now());
-};
+// Manual refresh is a real cache-busted navigation, not a silent sync.
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const safeToReload=()=>!(busy&&!syncing)&&!lineupWanted&&!queuedCommand;
+function refreshUrl(){
+ const url=new URL('./career-preview.html',location.href);
+ if(resumePages.has(page)&&page!=='home')url.searchParams.set('page',page);
+ url.searchParams.set('refresh',String(Date.now()));return url.href;
+}
+const registration='serviceWorker'in navigator?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
+function updateWorker(){return registration.then(reg=>reg?.update()).catch(()=>{});}
+updateWorker();
+async function refreshCareer(){
+ if(refreshRequested)return;
+ refreshRequested=true;refreshButton.setAttribute('aria-busy','true');
+ refreshButton.setAttribute('aria-label','Refreshing game');
+ refreshButton.title='Refreshing game';
+ const started=performance.now(),deadline=started+30000;
+ try{
+  // Preserve queued edits and never interrupt a state-changing request.
+  // Read-only background sync does not block a manual refresh.
+  while(!safeToReload()&&performance.now()<deadline){
+   if(lineupWanted&&!busy&&!pendingCommand)flushLineup();
+   await delay(100);
+  }
+  if(!safeToReload()){inform('Could not finish saving. Try refresh again.');return;}
+  // Failed commands already have a persisted idempotency key; reload will
+  // restore them and the existing retry flow, without clearing saved data.
+  await Promise.all([Promise.race([updateWorker(),delay(900)]),delay(Math.max(0,450-(performance.now()-started)))]);
+  if(!safeToReload()){inform('Finish saving first, then refresh.');return;}
+  location.replace(refreshUrl());
+  // Allow retry if a browser cancels navigation instead of leaving a stuck icon.
+  await delay(2000);
+ }finally{
+  refreshRequested=false;refreshButton.removeAttribute('aria-busy');
+  refreshButton.setAttribute('aria-label','Refresh game');refreshButton.title='Refresh game';
+ }
+}
+$('career-refresh').onclick=refreshCareer;
 let checkingVersion=false;
+const safeAutomaticRefresh=()=>!refreshRequested&&safeToReload()&&!pendingCommand&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open;
 async function checkVersion(){
- if(checkingVersion||busy||pendingCommand||lineupWanted||awayDialog.open||page==='account'||$('pack-moment').open)return;
+ if(checkingVersion||!safeAutomaticRefresh())return;
  checkingVersion=true;
  try{
-  const r=await fetch('./career-preview.html?refresh='+Date.now(),{cache:'no-store'});
+  const r=await fetch('./career-preview.html?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
   if(!r.ok)return;
   const version=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('meta[name="bitballerz-version"]')?.content;
-  if(version&&version!==document.querySelector('meta[name="bitballerz-version"]')?.content&&!busy&&!pendingCommand&&!lineupWanted&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open)location.replace('./career-preview.html?refresh='+Date.now());
+  if(version&&version!==appVersion&&safeAutomaticRefresh())location.replace(refreshUrl());
  }catch{}finally{checkingVersion=false;}
 }
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 window.addEventListener('focus',checkVersion);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden){sync();if(!frameId)tick();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-renderTactics();sync().then(()=>{const params=new URLSearchParams(location.search),target=params.get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');else if(state&&params.get('page')==='account')changePage('account');else if(state&&params.get('page')==='friends-search')changePage('friends-search');});tick();
+renderTactics();sync().then(()=>{const params=new URLSearchParams(location.search),target=params.get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');else if(state&&resumePages.has(params.get('page')))changePage(params.get('page'));});tick();

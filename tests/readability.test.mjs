@@ -318,9 +318,9 @@ test('v138 no blue or grey outline overrides and claim geometry is stable',()=>{
 
 test('v139 refresh control, borderless green fills and no nested modal frames',()=>{
  const html=read('career-preview.html'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');
- assert(html.includes('id="career-refresh"'));assert(html.includes('class="release-label">v1.0</span>'));assert(!html.includes('class="brand-mark"'));
+ assert(html.includes('id="career-refresh"'));assert(html.includes('class="release-label">v'+JSON.parse(read('package.json')).version+'</span>'));assert(!html.includes('class="brand-mark"'));
  assert(css.includes('font-size:var(--text-version)'));assert(tokens.includes('font-weight:300 !important;'));
- assert(js.includes("$('career-refresh').onclick="));assert(js.includes('if(busy||pendingCommand||lineupWanted||queuedCommand)'));
+ assert(js.includes("$('career-refresh').onclick="));assert(js.includes('const safeToReload=()=>!(busy&&!syncing)&&!lineupWanted&&!queuedCommand'));
  assert(!js.includes('panel.animate([{opacity:.78}'));
  assert(css.includes('.career-app #home .primary-actions>#claim-gold:not(:disabled),'));
  assert(css.includes('border-color:transparent;box-shadow:none;'));
@@ -426,7 +426,7 @@ test('v148 waiting screen has no simulation and a clean unmarked tactics board',
  const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
  assert(html.includes('id="match-locked"'));
  assert(js.includes('match=next.active?.fixture?createCareerMatch(next.active.fixture):null'));
- assert(js.includes('id="start-career"'));assert(js.includes('class="formation-player empty-slot'));
+ assert(js.includes('id="start-career"'));assert(js.includes('class="formation-player player-card-entry empty-slot'));
  assert(css.includes('.formation-pitch.team-sheet::after{content:none;display:none;}'));
 });
 
@@ -523,4 +523,20 @@ test('packs, starting XI and club reserves use one full-name card layout',()=>{
  assert(squad.includes('tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))'));
  assert(squad.includes("command('set-lineup',{auto:true})"));
  assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
+});
+
+test('refresh rotates, always reloads safely and restores the current squad page',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),html=read('career-preview.html');
+ const version=read('sw.js').match(/const VERSION = '(\d+)'/)[1],release=JSON.parse(read('package.json')).version;
+ assert.equal(release.replaceAll('.',''),version);
+ assert(html.includes('class="release-label">v'+release+'</span>'));
+ assert(js.includes("refreshButton.querySelector('.release-label').textContent=releaseLabel(appVersion)"));
+ assert(js.includes("refreshButton.setAttribute('aria-busy','true')"));
+ assert(js.includes('location.replace(refreshUrl())'));
+ assert(js.includes("url.searchParams.set('page',page)"));
+ assert(js.includes("url.searchParams.set('refresh',String(Date.now()))"));
+ assert(js.includes("resumePages.has(params.get('page'))"));
+ assert(js.includes('!(busy&&!syncing)'));
+ assert(css.includes('animation:career-refresh-spin .65s linear infinite!important;'));
+ assert(css.includes('@keyframes career-refresh-spin{to{transform:rotate(360deg)}}'));
 });
