@@ -2,7 +2,7 @@ import {createFriendMatch,FRIEND_MODES} from './friend-match.mjs';
 import {Pitch,createPitchPlayback,readState,FORMATIONS} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,bestLineup} from './squad-tools.mjs?v=103';
 import {careerPaint} from './badges.mjs?v=103';
-import {escapeText as e,displayPlayerName} from './player-design.mjs?v=176';
+import {escapeText as e,displayPlayerName} from './player-design.mjs?v=178';
 import {selectMatchNotice} from './match-notices.mjs?v=103';
 const $=id=>document.getElementById(id);
 const active=r=>['countdown','playing'].includes(r.phase);
