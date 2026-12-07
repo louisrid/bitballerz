@@ -3181,7 +3181,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:8px;margin:0;
  font-size:var(--text-small);color:#fff;
 }
-.career-app[data-page="account"] #content :is(.appearance-field select,.career-input){
+.career-app[data-page="account"] #content :is(.career-input){
  box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;padding:8px;
  border:0;border-radius:var(--radius-s);box-shadow:none;background:#242424;color:#fff;font-size:var(--text-body);
 }
@@ -3568,29 +3568,15 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="account"] #content .club-disclosure>.settings-card{
  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;margin:0;background:#000;border:0;box-shadow:none;
 }
-.career-app[data-page="account"] #content .club-creator-preview{display:grid;gap:8px;}
-.career-app[data-page="account"] #content .club-preview-row{
- display:flex;align-items:center;justify-content:space-between;gap:10px;
- min-height:64px;padding:6px 10px;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);background:#000;
-}
-.career-app[data-page="account"] #content .club-preview-row strong{font-size:var(--text-small);}
-.career-app[data-page="account"] #content .club-preview-art{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;}
-.career-app[data-page="account"] #content .club-preview-art svg,
-.career-app[data-page="account"] #content .club-preview-art .player-kit{width:52px;height:52px;}
-.career-app[data-page="account"] #content .appearance-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
-.career-app[data-page="account"] #content .appearance-field{
- display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0;font-size:var(--text-small);
-}
-.career-app[data-page="account"] #content :is(.appearance-field select,.career-input,.settings-save,.settings-logout){
+.career-app[data-page="account"] #content :is(.career-input,.settings-save,.settings-logout){
  box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;
  background:#000!important;color:#fff!important;border:var(--edge-width) solid #fff!important;
  border-radius:var(--radius-s);box-shadow:none;font-size:var(--text-body);
 }
-.career-app[data-page="account"] #content :is(.appearance-field select,.career-input,.settings-save):disabled{
+.career-app[data-page="account"] #content :is(.career-input,.settings-save):disabled{
  background:#000!important;color:#fff!important;opacity:.55;
 }
-.career-app[data-page="account"] #content :is(.appearance-field select,.career-input):focus-visible{outline:2px solid #fff;outline-offset:2px;}
-.career-app[data-page="account"] #content .appearance-field select option{background:#000;color:#fff;}
+.career-app[data-page="account"] #content :is(.career-input):focus-visible{outline:2px solid #fff;outline-offset:2px;}
 .career-app[data-page="account"] #content .account-settings>.settings-logout{width:calc(100% - 24px);margin:0 12px 12px;}
 .career-app[data-page="account"] #content .settings-inline label{font-size:var(--text-small);margin:0;}
 
@@ -3633,3 +3619,77 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 /* V197: keep player art and typography flat and consistent; selection belongs on the card border. */
 .career-app :is(.player-kit,.player-shirt,.kit-number){filter:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;}
 .career-app[data-page="account"] #content .account-links .ui-chevron{display:block;visibility:visible;opacity:1;filter:none;box-shadow:none;}
+
+/* V198: direct kit and badge pages, with native game buttons instead of OS pickers. */
+.career-app[data-page="account"] #content .account-links .club-editor-link{
+ min-height:58px;justify-content:flex-start;gap:12px;
+}
+.career-app .club-editor-thumb{
+ width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;
+}
+.career-app .club-editor-thumb .player-kit{width:38px;height:38px;}
+.career-app .club-editor-thumb svg{width:38px;height:38px;}
+.career-app[data-page="account"] #content .club-editor-link .ui-chevron{margin-left:auto;}
+.career-app:is([data-page="kit-creator"],[data-page="badge-creator"]) #content{
+ display:block;min-width:0;padding-block:0;
+}
+.career-app #appearance-editor{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;
+ min-width:0;color:#fff;background:#000;padding:0 0 12px;
+}
+.career-app #appearance-editor .appearance-title{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+}
+.career-app #appearance-editor .appearance-title h2{margin:0;font-size:var(--text-header);}
+.career-app #appearance-editor .appearance-save{
+ display:flex;align-items:center;justify-content:center;min-width:82px;min-height:44px;
+ padding:6px 14px;margin:0;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);
+ background:#fff;color:#000;font-size:var(--text-small);box-shadow:none;filter:none;
+}
+.career-app #appearance-editor .appearance-save:disabled{background:#000;color:#fff;opacity:.5;}
+.career-app #appearance-editor .appearance-save[hidden]{display:none!important;}
+.career-app #appearance-editor .creator-preview{
+ min-height:126px;padding:8px;display:flex;align-items:center;justify-content:center;gap:24px;
+ border:0;background:#000;box-shadow:none;
+}
+.career-app #appearance-editor .creator-kit-preview{display:grid;justify-items:center;gap:3px;min-width:0;}
+.career-app #appearance-editor .creator-kit-preview .player-kit{width:84px;height:84px;}
+.career-app #appearance-editor .creator-kit-preview span:not(.player-kit,.player-shirt){font-size:var(--text-small);}
+.career-app #appearance-editor .creator-badge-preview{display:grid;place-items:center;}
+.career-app #appearance-editor .creator-badge-preview svg{width:120px;height:120px;}
+.career-app #appearance-editor .creator-caption{
+ margin:0;text-align:center;font-size:var(--text-body);color:#fff;
+}
+.career-app #appearance-editor .creator-note{margin:0;text-align:center;font-size:var(--text-tiny);color:#fff;}
+.career-app #appearance-editor .creator-tabs{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+}
+.career-app #appearance-editor .creator-tabs button{
+ min-width:0;min-height:44px;margin:0;padding:5px 2px;background:#000;color:#fff;
+ border:var(--edge-width) solid #fff;border-radius:var(--radius-s);box-shadow:none;
+ font-size:var(--text-small);
+}
+.career-app #appearance-editor .creator-tabs button[aria-pressed="true"]{background:#fff;color:#000;}
+.career-app #appearance-editor .creator-choice-heading{margin:0;font-size:var(--text-subheader);}
+.career-app #appearance-editor .creator-options{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:stretch;
+}
+.career-app #appearance-editor .creator-choice{
+ box-sizing:border-box;display:grid;grid-template-rows:44px minmax(26px,auto);align-items:center;justify-items:center;
+ gap:3px;min-width:0;min-height:78px;margin:0;padding:5px 3px;
+ background:#000;color:#fff;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);
+ box-shadow:none;filter:none;font-size:var(--text-tiny);line-height:1.1;text-align:center;
+ white-space:normal;overflow-wrap:anywhere;
+}
+.career-app #appearance-editor .creator-choice[aria-pressed="true"]{border-color:var(--accent-light);background:#000;color:#fff;box-shadow:none;}
+.career-app #appearance-editor .creator-choice-art{display:grid;place-items:center;width:44px;height:44px;max-width:100%;}
+.career-app #appearance-editor .creator-choice-art svg,
+.career-app #appearance-editor .creator-choice-art .player-kit{width:44px;height:44px;}
+.career-app #appearance-editor :is(.creator-choice,.creator-tabs button,.appearance-save):focus-visible{outline:2px solid #fff;outline-offset:2px;}
+.career-app #appearance-editor #colour-status{margin:0;font-size:var(--text-small);}
+.career-app #appearance-editor #colour-status:empty{display:none;}
+@media(max-width:359px){
+ .career-app #appearance-editor .creator-options{gap:5px;}
+ .career-app #appearance-editor .creator-preview{gap:16px;}
+ .career-app #appearance-editor .creator-choice{padding-inline:2px;}
+}

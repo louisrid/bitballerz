@@ -344,7 +344,7 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(!js.includes("awayDialog.addEventListener('touchmove'"));
  assert(!js.includes("awayDialog.addEventListener('wheel'"));
  assert(!js.includes('awayTimer='));
- assert(js.includes("&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open"));assert(js.includes('version!==appVersion&&safeAutomaticRefresh())location.replace(refreshUrl())'));
+ assert(js.includes("&&!awayDialog.open&&page!=='account'&&!APPEARANCE_PAGES.has(page)&&!$('pack-moment').open"));assert(js.includes('version!==appVersion&&safeAutomaticRefresh())location.replace(refreshUrl())'));
 });
 
 test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench outlines',()=>{
@@ -481,11 +481,26 @@ test('pack opening has a pure black frameless surface and readable consistent pl
 
 test('pack cards are narrower and match the tactics order with a larger shirt and bold typography',()=>{const css=read('src/career-preview.css'),pack=css.slice(css.indexOf('/* V170: slim neon cards'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,96px))'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,82px))'));assert(pack.includes('width:48px;height:48px;'));assert(pack.includes('font-size:var(--text-display);font-weight:var(--weight-heavy);'));assert(pack.includes('font-size:var(--text-subtitle);font-weight:var(--weight-bold);'));assert(pack.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(!pack.includes('font-weight:normal'));});
 
-test('account appearance is a compact unified editor with optional advanced settings',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');const account=js.slice(js.indexOf('// Account: one stable'),js.indexOf('// Same three-letter code'));assert(account.includes('<details class="club-disclosure club-creator">'));assert(account.includes('<summary>kit &amp; badge creator</summary>'));assert(account.includes('<details class="club-disclosure account-settings"><summary>account settings</summary>'));assert(!account.includes('view=badge'));assert(account.includes('id="settings-save-appearance"'));assert(account.includes('id="appearance-preview"'));assert(account.includes("select('pattern','Badge pattern',PATTERNS)"));assert(account.includes('patch:{badge:{...draft}}'));assert(account.includes('applySavedClub(result.account)'));assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));assert(!css.includes('linear-gradient(100deg, var(--shirt)'));assert(player.includes('shirtNumberInk(kit.shirt)'));});
+test('V198 dedicated visual kit and badge creators preserve account identity and saving',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');
+ const account=js.slice(js.indexOf('async function renderSettings()'),js.indexOf('const APPEARANCE_FIELDS'));
+ const editor=js.slice(js.indexOf('async function renderAppearance('),js.indexOf('// Same three-letter code'));
+ assert(account.includes('id="open-kit-creator"'));assert(account.includes('id="open-badge-creator"'));
+ assert(account.includes("changePage('kit-creator')"));assert(account.includes("changePage('badge-creator')"));
+ assert(account.includes('<details class="club-disclosure account-settings"><summary>account settings</summary>'));
+ assert(!account.includes('<select'));assert(!editor.includes('<select'));
+ assert(editor.includes('id="settings-save-appearance"'));assert(editor.includes('id="appearance-preview"'));
+ assert(editor.includes('data-appearance-choice'));assert(editor.includes('data-appearance-tab'));
+ assert(editor.includes("fields=kit?['palette']:['shape','symbol','pattern','palette']"));
+ assert(editor.includes('for(const key of changed)badge[key]=edited[key]'));
+ assert(editor.includes('patch:{badge}'));assert(editor.includes('applySavedClub(result.account)'));
+ assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));
+ assert(player.includes('shirtNumberInk(kit.shirt)'));
+});
 
 test('tactics and pack player labels and shirt numbers share one bold font',()=>{const css=read('src/career-preview.css'),player=read('src/player-design.mjs');const shared=css.slice(css.indexOf('/* V172: the same bold'));assert(shared.includes('.formation-player :is(.player-name,.player-rating,.tile-role,.kit-number)'));assert(shared.includes('.player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}'));assert(!css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny)'));assert(player.includes('<strong class="tile-role">'));});
 
-test('legacy club appearance links return to the unified editor and decorative navigation icons are filled',()=>{const js=read('src/career-preview.mjs'),game=read('src/game.js'),css=read('src/career-preview.css');assert(game.includes("location.replace('./career-preview.html?page='"));assert(js.includes("'rewards','account','stats'"));assert(js.includes("resumePages.has(params.get('page'))"));assert(js.includes("page!=='account'&&!$('pack-moment').open"));assert(css.includes('.dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}'));assert(css.includes('.dock .dock-tab .dock-pill{border:0;box-shadow:none;}'));});
+test('legacy club appearance links return to the unified editor and decorative navigation icons are filled',()=>{const js=read('src/career-preview.mjs'),game=read('src/game.js'),css=read('src/career-preview.css');assert(game.includes("location.replace('./career-preview.html?page='"));assert(js.includes("'rewards','account','stats'"));assert(js.includes("resumePages.has(params.get('page'))"));assert(js.includes("page!=='account'&&!APPEARANCE_PAGES.has(page)&&!$('pack-moment').open"));assert(css.includes('.dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}'));assert(css.includes('.dock .dock-tab .dock-pill{border:0;box-shadow:none;}'));});
 
 test('player display casing is independent of UI lowercase and subtle sparkle is limited to revealed Rare and higher cards',()=>{
  const css=read('src/career-preview.css'),tokens=read('src/typography.css'),js=read('src/career-preview.mjs');
@@ -701,28 +716,21 @@ test('V193 claim gems fills upward according to confirmed storage and respects r
  assert(css.includes('transition:transform 1100ms'));
  assert(css.includes('prefers-reduced-motion:reduce){.career-app #home .primary-actions>#claim-gold::before{transition:none;}'));
 });
-test('V194 club menu stacks white outlined actions with explicit kit and badge editor',()=>{
+test('V198 club menu stacks direct visual creator links and keeps white outlines',()=>{
  const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
- const account=js.slice(js.indexOf('async function renderSettings()'),js.indexOf('// Same three-letter code'));
- assert(account.includes('<summary>kit &amp; badge creator</summary>'));
- assert(account.includes("select('palette','Kit &amp; badge colour',PALETTES)"));
- assert(account.includes('id="appearance-preview" aria-label="Kit and badge preview"'));
- assert(account.includes('save kit &amp; badge'));
- for(const id of ['settings-save-appearance','settings-save-club','settings-save-password','settings-logout','open-collection','open-player-stats'])assert(account.includes(id),id);
- const layout=css.slice(css.indexOf('/* V194:'));
- assert(layout.includes('grid-template-columns:minmax(0,1fr)'));
- assert(layout.includes('background:#000;color:#fff'));
- assert(layout.includes('border:var(--edge-width) solid #fff'));
- assert(!/#(?:171717|242424)/.test(layout));
- assert(account.includes("const paint=careerPaint(draft)[0]"));
- assert(account.includes('playerKit({position:\'ST\',number:9},paint.colour,paint.ink'));
- assert(account.includes('renderBadge(draft,52)'));
- assert(account.includes('applySavedClub(result.account)'));
+ const account=js.slice(js.indexOf('async function renderSettings()'),js.indexOf('const APPEARANCE_FIELDS'));
+ for(const id of ['open-kit-creator','open-badge-creator','settings-save-club','settings-save-password','settings-logout','open-collection','open-player-stats'])assert(account.includes(id),id);
+ const layout=css.slice(css.indexOf('/* V194: one black'),css.indexOf('/* V194: shop names'));
+ assert(layout.includes('grid-template-columns:minmax(0,1fr)'));assert(layout.includes('background:#000;color:#fff'));
+ assert(layout.includes('border:var(--edge-width) solid #fff'));assert(!/#(?:171717|242424)/.test(layout));
  const save=js.slice(js.indexOf('function applySavedClub('),js.indexOf('async function renderSettings()'));
- assert(save.includes('paintClub(state)'));
- assert(save.includes('Object.assign(team.club,careerPaint(account.badge)[i])'));
- assert(save.includes("squadSignature='';shopSignature='';rewardSignature=''"));
- assert(save.includes('renderClub()'));
+ assert(save.includes('paintClub(state)'));assert(save.includes('Object.assign(team.club,careerPaint(account.badge)[i])'));
+ assert(save.includes("squadSignature='';shopSignature='';rewardSignature=''"));assert(save.includes('renderClub()'));
+ assert(js.includes("const BACK_TO={'kit-creator':'account','badge-creator':'account'"));
+ assert(js.includes("'kit-creator':'account','badge-creator':'account',settings:'account'"));
+ assert(js.includes('...APPEARANCE_PAGES'));assert(js.includes('&&!settingsWrite;'));
+ assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;'));
+ assert(css.includes('.creator-choice[aria-pressed="true"]{border-color:var(--accent-light);background:#000;color:#fff;box-shadow:none;}'));
 });
 
 test('V194 market names are one fitted white line with position below and no dimming',()=>{

@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin,claimFillRatio} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=197';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=197';
-import {mountFriendGames} from './friend-ui.mjs?v=197';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=198';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=198';
+import {mountFriendGames} from './friend-ui.mjs?v=198';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,11 +11,12 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameLine} from './player-design.mjs?v=197';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameLine} from './player-design.mjs?v=198';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
-const resumePages=new Set(['home','squad','match','shop','rewards','account','stats','leaderboards','collection','friends-search']);
+const APPEARANCE_PAGES=new Set(['kit-creator','badge-creator']);
+const resumePages=new Set(['home','squad','match','shop','rewards','account','stats','leaderboards','collection','friends-search',...APPEARANCE_PAGES]);
 function releaseLabel(version){return /^\d{3}$/.test(version)?'v'+version.split('').join('.'):'v'+version;}
 refreshButton.querySelector('.release-label').textContent=releaseLabel(appVersion);
 let refreshRequested=false;
@@ -274,7 +275,7 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account',settings:'account',stats:'account',leaderboards:'home','friends-search':'home',collection:'account','club-profile':'home','friend-match':'home'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account','kit-creator':'account','badge-creator':'account',settings:'account',stats:'account',leaderboards:'home','friends-search':'home',collection:'account','club-profile':'home','friend-match':'home'};
 const pageScrollPositions=new Map();
 function changePage(next){
  if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,false);return;}
@@ -308,11 +309,12 @@ function changePage(next){
  if(next==='friends-search'&&previous!==next&&state)renderFriendSearch();
  else if(next==='leaderboards'&&previous!==next&&state)loadBoard(boardSelection);
  else if(next==='account'&&previous!==next&&state)renderSettings();
+ else if(APPEARANCE_PAGES.has(next)&&previous!==next&&state)renderAppearance(next);
  else if(next!=='home')renderPage();
  if(previous!==next){
   // Restore each screen's own scroll position. New screens start at the top.
   // Shorter screens clamp naturally instead of creating empty scroll space.
-  const y=next==='squad'&&previous!=='player-card'?0:(pageScrollPositions.get(next)??0);
+  const y=APPEARANCE_PAGES.has(next)||next==='squad'&&previous!=='player-card'?0:(pageScrollPositions.get(next)??0);
   scroller.scrollTop=Math.min(y,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
  }
 
@@ -415,7 +417,8 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  if(page==='player-card'){renderProfile();return;}
  if(page==='squad'){if(squadSignature===squadKey()&&root.querySelector('.formation-pitch'))return;renderSquad(disabled);return;}
  if(page==='collection'){renderCollection();return;}
- if(page==='account'){if(!root.querySelector('.settings-card'))renderSettings();return;}
+ if(page==='account'){if(!root.querySelector('.account-identity'))renderSettings();return;}
+ if(APPEARANCE_PAGES.has(page)){if(root.querySelector('#appearance-editor')?.dataset.editor!==page)renderAppearance(page);return;}
  if(page==='friends-search'){if(!root.querySelector('#career-friend-query'))renderFriendSearch();return;}
  if(page==='leaderboards'){renderBoard();return;}
  if(page==='club-profile'){renderClubProfile();refreshClubProfile();return;}
@@ -644,7 +647,7 @@ async function clubApi(action,payload={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
 }
-// Account: one stable single-column club menu with an explicitly labelled kit and badge creator.
+// Account: one stable single-column club menu; appearance edits use dedicated pages.
 let settingsRequest=0,settingsWrite=null;
 function applySavedClub(account){
  if(!account||state?.account?.id!==account.id)return;
@@ -658,20 +661,13 @@ function applySavedClub(account){
 async function renderSettings(){
  const request=++settingsRequest,current=()=>page==='account'&&request===settingsRequest;
  let me=null,loading=true,saving=false;
- let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
- const options=(items,selected)=>items.map((item,i)=>'<option value="'+i+'"'+(i===selected?' selected':'')+'>'+e(Array.isArray(item)?item[0]:item)+'</option>').join('');
- const select=(name,label,items)=>`<label class="appearance-field" for="appearance-${name}"><span>${label}</span><select id="appearance-${name}" data-badge-field="${name}" disabled>${options(items,draft[name])}</select></label>`;
- root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} / lvl. ${number(levelOf(state))}</p></div></div>
-  <details class="club-disclosure club-creator">
-   <summary>kit &amp; badge creator</summary>
-   <section class="settings-card appearance-editor" aria-label="Kit and badge creator">
-    <div class="club-creator-preview" id="appearance-preview" aria-label="Kit and badge preview"></div>
-    <div class="appearance-fields">${select('palette','Kit &amp; badge colour',PALETTES)}${select('shape','Badge shape',SHAPES)}${select('symbol','Badge symbol',SYMBOLS)}${select('pattern','Badge pattern',PATTERNS)}</div>
-    <button type="button" class="career-action wide settings-save" id="settings-save-appearance" disabled>save kit &amp; badge</button>
-    <p class="manage-status" id="colour-status" role="status" aria-live="polite"></p>
-   </section>
-  </details>
-  <div class="account-links">${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}</div>
+ const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
+ root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(badge,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} / lvl. ${number(levelOf(state))}</p></div></div>
+  <div class="account-links">
+   <button type="button" class="club-editor-link" id="open-kit-creator"><span class="club-editor-thumb" id="club-kit-thumb">${appearanceKit(badge,'ST',9)}</span><span>kit creator</span><span class="ui-chevron" aria-hidden="true"></span></button>
+   <button type="button" class="club-editor-link" id="open-badge-creator"><span class="club-editor-thumb" id="club-badge-thumb">${renderBadge(badge,38)}</span><span>badge creator</span><span class="ui-chevron" aria-hidden="true"></span></button>
+   ${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}
+  </div>
   <details class="club-disclosure account-settings"><summary>account settings</summary>
    <section class="settings-card settings-inline" data-setting="club" aria-label="Club details">
     <label for="settings-club">Club name</label>
@@ -688,18 +684,11 @@ async function renderSettings(){
    <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>
   </details>
   <p id="settings-message" class="manage-status" role="status" aria-live="polite"></p>`;
- const say=(message,appearance=false)=>{if(current())$(appearance?'colour-status':'settings-message').textContent=message;};
- const sameBadge=()=>validBadge(me?.badge)&&['shape','symbol','palette','pattern'].every(k=>me.badge[k]===draft[k]);
- function preview(){
-  const paint=careerPaint(draft)[0];
-  $('appearance-preview').innerHTML=`<div class="club-preview-row"><strong>badge</strong><span class="club-preview-art">${renderBadge(draft,52)}</span></div><div class="club-preview-row"><strong>match kit</strong><span class="club-preview-art">${playerKit({position:'ST',number:9},paint.colour,paint.ink,'preview')}</span></div>`;
-  root.querySelectorAll('[data-badge-field]').forEach(b=>b.value=String(draft[b.dataset.badgeField]));
- }
+ const say=message=>{if(current())$('settings-message').textContent=message;};
  function controls(){
   if(!current())return;
   const disabled=loading||saving||!!settingsWrite||!me;
-  root.querySelectorAll('[data-badge-field],.settings-inline input,.settings-inline button').forEach(b=>b.disabled=disabled);
-  $('settings-save-appearance').disabled=disabled||sameBadge();
+  root.querySelectorAll('.settings-inline input,.settings-inline button').forEach(b=>b.disabled=disabled);
   $('settings-username').readOnly=!!me?.isOwner;
   $('settings-password-label').textContent=me?.hasPassword?'New password':'Password';
   $('settings-save-password').textContent=me?.hasPassword?'change password':'set password';
@@ -708,28 +697,23 @@ async function renderSettings(){
   if(!current()||!me)return;
   root.querySelector('.account-identity h2').textContent=me.club;
   root.querySelector('.account-crest').innerHTML=renderBadge(me.badge,52);
+  $('club-kit-thumb').innerHTML=appearanceKit(me.badge,'ST',9);
+  $('club-badge-thumb').innerHTML=renderBadge(me.badge,38);
  }
- function editDraft(key,value){
-  if(loading||saving||!me)return;
-  const next={...draft,[key]:Number(value)};if(!validBadge(next))return;
-  draft=next;preview();controls();say(sameBadge()?'':'unsaved changes',true);
- }
- root.querySelectorAll('[data-badge-field]').forEach(b=>b.onchange=()=>editDraft(b.dataset.badgeField,b.value));
  async function save(action,payload,kind){
   if(!current()||!me||saving||settingsWrite)return;
-  saving=true;controls();say('saving…',kind==='appearance');
+  saving=true;controls();say('saving…');
   const pending=clubApi(action,payload);settingsWrite=pending;
   try{
    const result=await pending;
    applySavedClub(result.account);
    if(!current())return;
    me=result.account;
-   if(kind==='appearance'){draft={...me.badge};preview();say('Saved. Kit and badge updated.',true);}
-   else if(kind==='club'){$('settings-club').value=me.club;$('settings-username').value=me.username;say('Saved.');}
+   if(kind==='club'){$('settings-club').value=me.club;$('settings-username').value=me.username;say('Saved.');}
    else{$('settings-password').value='';say('Password saved.');}
    syncIdentity();
   }catch(error){
-   if(current())say(error.message||'Could not save. Try again.',kind==='appearance');
+   if(current())say(error.message||'Could not save. Try again.');
    // Fetch the current revision after a conflict, but retain the user's draft.
    if(error.status===409)try{const latest=(await clubApi('session')).account;if(current()&&latest){me=latest;syncIdentity();}}catch{}
   }finally{
@@ -738,7 +722,8 @@ async function renderSettings(){
    if(!busy)sync();
   }
  }
- $('settings-save-appearance').onclick=()=>save('save',{rev:me.rev,step:4,patch:{badge:{...draft}}},'appearance');
+ $('open-kit-creator').onclick=()=>changePage('kit-creator');
+ $('open-badge-creator').onclick=()=>changePage('badge-creator');
  $('settings-save-club').onclick=()=>{
   const club=$('settings-club').value.trim().replace(/\s+/g,' '),username=$('settings-username').value.trim().replace(/^@/,'');
   if(club.length<2){say('Use a club name of 2 to 28 characters.');return;}
@@ -758,16 +743,110 @@ async function renderSettings(){
   try{localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete');}catch{}
   location.href='./';
  });
- preview();controls();
+ controls();
  try{
   if(settingsWrite)try{await settingsWrite;}catch{}
   const account=(await clubApi('session')).account;
   if(!current())return;
   me=account;loading=false;
-  if(me){draft={...(validBadge(me.badge)?me.badge:PRESETS[0])};$('settings-club').value=me.club;$('settings-username').value=me.username;syncIdentity();preview();}
+  if(me){$('settings-club').value=me.club;$('settings-username').value=me.username;syncIdentity();}
   else say('Log in to edit your club.');
  }catch(error){if(current()){loading=false;say(error.message||'Could not load club. Reopen this page to retry.');}}
  controls();
+}
+
+const APPEARANCE_FIELDS={shape:SHAPES,symbol:SYMBOLS,pattern:PATTERNS,palette:PALETTES};
+const appearanceName=(field,index)=>{const item=APPEARANCE_FIELDS[field][index];return Array.isArray(item)?item[0]:item;};
+function appearanceKit(badge,position='ST',number=9){
+ const paint=careerPaint(badge)[0];
+ return playerKit({position,number},paint.colour,paint.ink,'preview');
+}
+// Both creators edit the existing account badge schema. The palette is intentionally
+// shared by the club crest and actual career kit, including the goalkeeper.
+async function renderAppearance(kind){
+ const request=++settingsRequest,current=()=>page===kind&&request===settingsRequest;
+ const kit=kind==='kit-creator',fields=kit?['palette']:['shape','symbol','pattern','palette'];
+ let field=fields[0],me=null,loading=true,saving=false;
+ let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
+ let baseline={...draft};
+ const dirty=()=>fields.filter(k=>draft[k]!==baseline[k]);
+ root.innerHTML=`<section id="appearance-editor" data-editor="${kind}" aria-label="${kit?'Kit creator':'Badge creator'}">
+  <div class="appearance-title"><h2>${kit?'kit creator':'badge creator'}</h2><button type="button" class="appearance-save" id="settings-save-appearance" disabled>save</button></div>
+  <div id="appearance-preview" class="creator-preview" aria-live="polite"></div>
+  <p class="creator-caption" id="appearance-caption" aria-live="polite"></p>
+  <p class="creator-note">kit and badge share club colours</p>
+  ${kit?'':`<nav class="creator-tabs" aria-label="Badge options">${fields.map(k=>`<button type="button" data-appearance-tab="${k}" aria-pressed="${k===field}">${k==='palette'?'colour':k}</button>`).join('')}</nav>`}
+  <h3 class="creator-choice-heading" id="appearance-options-heading">${kit?'choose colour':'choose shape'}</h3>
+  <div id="appearance-options" class="creator-options" role="group" aria-labelledby="appearance-options-heading"></div>
+  <p id="colour-status" class="manage-status" role="status" aria-live="polite"></p>
+  <button type="button" id="appearance-retry" class="appearance-save" hidden>try again</button>
+ </section>`;
+ const say=message=>{if(current())$('colour-status').textContent=message;};
+ function preview(){
+  if(!current())return;
+  $('appearance-preview').innerHTML=kit?`<div class="creator-kit-preview">${appearanceKit(draft,'ST',9)}<span>outfield</span></div><div class="creator-kit-preview">${appearanceKit(draft,'GK',1)}<span>goalkeeper</span></div>`:`<div class="creator-badge-preview">${renderBadge(draft,120)}</div>`;
+  $('appearance-caption').textContent=appearanceName(field,draft[field]);
+ }
+ function controls(){
+  if(!current())return;
+  const disabled=loading||saving||!!settingsWrite||!me;
+  root.querySelectorAll('[data-appearance-choice],[data-appearance-tab]').forEach(b=>b.disabled=disabled);
+  $('settings-save-appearance').disabled=disabled||!dirty().length;
+  $('settings-save-appearance').textContent=saving?'saving…':'save';
+ }
+ function drawOptions(){
+  if(!current())return;
+  $('appearance-options-heading').textContent='choose '+(field==='palette'?'colour':field);
+  root.querySelectorAll('[data-appearance-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.appearanceTab===field)));
+  $('appearance-options').innerHTML=APPEARANCE_FIELDS[field].map((_,i)=>{
+   const variant={...draft,[field]:i},name=appearanceName(field,i);
+   const art=kit?appearanceKit(variant,'ST',9):renderBadge(variant,48);
+   return `<button type="button" class="creator-choice" data-appearance-choice="${i}" aria-label="${e(name)}" aria-pressed="${draft[field]===i}"><span class="creator-choice-art">${art}</span><span>${e(name)}</span></button>`;
+  }).join('');
+  root.querySelectorAll('[data-appearance-choice]').forEach(b=>b.onclick=()=>{
+   if(loading||saving||!me||settingsWrite)return;
+   const next={...draft,[field]:Number(b.dataset.appearanceChoice)};
+   if(!validBadge(next))return;
+   draft=next;preview();
+   root.querySelectorAll('[data-appearance-choice]').forEach(choice=>choice.setAttribute('aria-pressed',String(Number(choice.dataset.appearanceChoice)===draft[field])));
+   controls();say(dirty().length?'unsaved changes':'');
+  });
+  preview();controls();
+ }
+ root.querySelectorAll('[data-appearance-tab]').forEach(b=>b.onclick=()=>{field=b.dataset.appearanceTab;drawOptions();});
+ $('settings-save-appearance').onclick=async()=>{
+  if(!current()||loading||saving||!me||settingsWrite||!dirty().length)return;
+  const changed=dirty(),edited={...draft};
+  saving=true;controls();say('saving…');
+  // Read the current revision, then apply only the fields changed on this page.
+  // A concurrent badge edit must never be silently overwritten by a kit save.
+  const pending=(async()=>{
+   const latest=(await clubApi('session')).account;
+   if(!latest||latest.id!==me.id)throw Error('Log in again to save your club.');
+   const badge={...(validBadge(latest.badge)?latest.badge:PRESETS[0])};
+   for(const key of changed)badge[key]=edited[key];
+   return clubApi('save',{rev:latest.rev,step:4,patch:{badge}});
+  })();
+  settingsWrite=pending;
+  try{
+   const result=await pending;applySavedClub(result.account);
+   if(!current())return;
+   me=result.account;baseline={...me.badge};draft={...baseline};drawOptions();say(kit?'saved. kit and club colours updated.':'saved. badge updated.');
+  }catch(error){if(current())say(error.message||'Could not save. Try again.');}
+  finally{if(settingsWrite===pending)settingsWrite=null;saving=false;if(current())controls();if(!busy)sync();}
+ };
+ async function load(){
+  loading=true;controls();$('appearance-retry').hidden=true;say('');
+  try{
+   if(settingsWrite)try{await settingsWrite;}catch{}
+   const latest=(await clubApi('session')).account;
+   if(!current())return;
+   if(!latest)throw Error('Log in to edit your club.');
+   me=latest;baseline={...(validBadge(me.badge)?me.badge:PRESETS[0])};draft={...baseline};loading=false;drawOptions();
+  }catch(error){if(current()){loading=false;say(error.message||'Could not load club. Try again.');$('appearance-retry').hidden=false;controls();}}
+ }
+ $('appearance-retry').onclick=load;
+ drawOptions();await load();
 }
 // Same three-letter code the club setup uses.
 function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}
@@ -1181,7 +1260,7 @@ root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
 });
-const BACK_TO={squad:'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home','friend-match':'home'};
+const BACK_TO={'kit-creator':'account','badge-creator':'account',squad:'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home','friend-match':'home'};
 const ROOT_PAGES=new Set(['home','shop','account']);
 const BACK_LABELS={home:'home',squad:'squad',shop:'shop',rewards:'rewards',collection:'collection',account:'club','friends-search':'friends','club-profile':'club profile','player-card':'player profile',match:'match',stats:'stats',leaderboards:'leaderboards'};
 function backDestination(){
@@ -1208,7 +1287,7 @@ document.querySelectorAll('button[data-page],a[data-page]').forEach(b=>b.onclick
 $('guide').addEventListener('close',()=>{if(state)try{localStorage.setItem(guideKey(),'1');}catch{}});
 // Manual refresh is a real cache-busted navigation, not a silent sync.
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const safeToReload=()=>!(busy&&!syncing)&&!lineupWanted&&!queuedCommand;
+const safeToReload=()=>!(busy&&!syncing)&&!lineupWanted&&!queuedCommand&&!settingsWrite;
 function refreshUrl(){
  const url=new URL('./career-preview.html',location.href);
  if(resumePages.has(page)&&page!=='home')url.searchParams.set('page',page);
@@ -1245,7 +1324,7 @@ async function refreshCareer(){
 }
 $('career-refresh').onclick=refreshCareer;
 let checkingVersion=false;
-const safeAutomaticRefresh=()=>!refreshRequested&&safeToReload()&&!pendingCommand&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open;
+const safeAutomaticRefresh=()=>!refreshRequested&&safeToReload()&&!pendingCommand&&!awayDialog.open&&page!=='account'&&!APPEARANCE_PAGES.has(page)&&!$('pack-moment').open;
 async function checkVersion(){
  if(checkingVersion||!safeAutomaticRefresh())return;
  checkingVersion=true;
