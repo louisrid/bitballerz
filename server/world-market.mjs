@@ -37,7 +37,7 @@ export const EUROPEAN_PLAYERS=Object.freeze(nations.flatMap(([country,countryNam
 const cache=new WeakMap(),legacyCache=new WeakMap();
 export function legacyRecruitmentPlayers(catalogue){
  let all=legacyCache.get(catalogue);
- if(!all){all=[...catalogue.clubs.flatMap(c=>c.players.map(p=>({...p,sourceLeague:c.division,sourceClub:c.name,sourceCountry:'England'}))),...EUROPEAN_PLAYERS];legacyCache.set(catalogue,all);}
+ if(!all){all=[...(catalogue.legacyClubs??catalogue.clubs).flatMap(c=>c.players.map(p=>({...p,sourceLeague:c.division,sourceClub:c.name,sourceCountry:'England'}))),...EUROPEAN_PLAYERS];legacyCache.set(catalogue,all);}
  return all;
 }
 export function recruitmentPlayers(catalogue){

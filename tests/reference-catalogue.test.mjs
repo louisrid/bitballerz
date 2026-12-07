@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {attachRecruitmentCatalogue,loadRecruitmentCatalogue} from '../src/vendor/match-sim/catalogue/recruitment.mjs';
 import {recruitmentPlayers,packPlayerPool,worldShopPreview,legacyRecruitmentPlayers} from '../server/world-market.mjs';
-import {newCareer,applyCommand,publicCareer,shopFor,ROLES} from '../server/career.mjs';
+import {newCareer,applyCommand,publicCareer,shopFor,ROLES,createFixture,fictionalRoster,repairLineup,DIVISIONS} from '../server/career.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 const cat=attachRecruitmentCatalogue(JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url)))));
 const {players,revision}=loadRecruitmentCatalogue();
@@ -23,9 +23,36 @@ test('new welcome pack produces 40 unique real-reference cards and two legal XIs
  assert.equal(receipt.players.length,40);assert.equal(new Set(receipt.players.map(p=>p.id)).size,40);
  assert(receipt.players.every(p=>p.id.startsWith('fc27:')));const xi=bestLineup(receipt.players,ROLES);assert(xi);assert(bestLineup(receipt.players.filter(p=>!xi.includes(p.id)),ROLES));
 });
-test('legacy owned ID survives while old shop offers refresh to new reference pool',()=>{
+test('legacy owned ID is replaced by a natural-position reference and old shop refreshes',()=>{
  const s=newCareer(account,cat,now),legacy=legacyRecruitmentPlayers(cat)[0];
  s.ownedIds.push(legacy.id);s.worldMarket={slot:Math.floor(now/7200000),ids:[legacy.id]};
- const v=publicCareer(s,account,cat,now);assert(v.inventory.some(p=>p.id===legacy.id));assert.equal(s.worldMarket.revision,revision);
+ const v=publicCareer(s,account,cat,now);assert.equal(v.inventory.length,1);assert(v.inventory[0].id.startsWith('fc27:'));assert.equal(v.inventory[0].position,legacy.primaryPosition??legacy.position);assert.equal(s.worldMarket.revision,revision);
  const shop=shopFor(cat,now,s);assert.equal(shop.poolSize,1000);assert(shop.players.every(p=>p.id.startsWith('fc27:')));
+});
+
+test('old generated starters are replaced with real cards in the same natural roles without resetting career',()=>{
+ const s=newCareer(account,cat,now);const old=fictionalRoster('old-generated',61);
+ s.starters=old;s.lineup=old.slice(0,11).map(p=>p.id);s.awaitingXI=false;
+ s.gold=12345;s.stats.played=23;
+ repairLineup(s,cat);
+ const byId=new Map(players.map(p=>[p.id,p]));
+ assert.equal(s.ownedIds.length,18);assert.equal(s.starters.length,0);assert.equal(new Set(s.ownedIds).size,18);
+ assert(s.lineup.every((id,i)=>byId.get(id)?.position===ROLES[i]));
+ assert.equal(s.gold,12345);assert.equal(s.stats.played,23);
+ const oldIds=[...s.ownedIds];repairLineup(s,cat);assert.deepEqual(s.ownedIds,oldIds);
+});
+test('all 92 club templates and every career division use only reference-player identities and natural positions',()=>{
+ const ids=new Set(players.map(p=>p.id)),byId=new Map(players.map(p=>[p.id,p]));
+ assert.equal(cat.clubs.length,92);
+ for(const club of cat.clubs){
+  assert.equal(club.players.filter(p=>p.squadRole==='starter').length,11);
+  assert.equal(new Set(club.players.map(p=>p.id)).size,club.players.length);
+  for(const p of club.players){assert(ids.has(p.id));assert.equal(p.position,byId.get(p.id).position);}
+ }
+ const s=newCareer(account,cat,now);const old=fictionalRoster('old-generated',61);s.starters=old;s.lineup=old.slice(0,11).map(p=>p.id);s.awaitingXI=false;repairLineup(s,cat);
+ for(let i=0;i<DIVISIONS.length;i++){
+  s.divisionIndex=i;
+  const active=createFixture(account,s,cat,Math.ceil(now/180000));
+  for(const team of active.fixture.teams){assert.equal(new Set(team.players.map(p=>p.id)).size,11);for(const p of team.players){assert(ids.has(p.id));assert.equal(p.role,byId.get(p.id).position);}}
+ }
 });

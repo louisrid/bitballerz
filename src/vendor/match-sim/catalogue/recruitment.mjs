@@ -1,6 +1,7 @@
 // Server-only compact recruitment catalogue. Never inline or log all records.
 import {readFileSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
+import {referenceClubRosters} from './reference-roster.mjs';
 const root=resolve(process.cwd(),'src/vendor/match-sim/catalogue/recruitment');
 const read=name=>JSON.parse(readFileSync(existsSync(join(root,name))?join(root,name):new URL('./recruitment/'+name,import.meta.url),'utf8'));
 const roles=new Set(['GK','RB','CB','LB','CM','CDM','CAM','RM','LM','RW','ST','LW']);
@@ -28,6 +29,7 @@ export function loadRecruitmentCatalogue(){
 }
 export function attachRecruitmentCatalogue(catalogue){
  const {revision,players}=loadRecruitmentCatalogue();
- Object.defineProperties(catalogue,{recruitment:{value:players},recruitmentRevision:{value:revision}});
+ Object.defineProperties(catalogue,{legacyClubs:{value:catalogue.clubs},recruitment:{value:players},recruitmentRevision:{value:revision}});
+ catalogue.clubs=referenceClubRosters(catalogue.clubs,players);
  return catalogue;
 }

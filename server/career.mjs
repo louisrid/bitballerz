@@ -3,6 +3,7 @@ import {createCareerMatch,managerRecipe,saveTactics,validatedTactics,DEFAULT_TAC
 import { randomInt } from 'node:crypto';
 import { FORMATIONS, SCHEDULE, createScheduledMatch, simulateToResult } from '../src/vendor/match-sim/integration/index.mjs';
 import { makeClub } from '../src/vendor/match-sim/catalogue/adapter.mjs';
+import {remapOwnedRoster,referenceOpponentRoster} from '../src/vendor/match-sim/catalogue/reference-roster.mjs';
 import { GAMEPLAY_BALANCE_START_MS, LIVE_GAMEPLAY_START_MS, gameplayRevisionAt } from '../src/vendor/match-sim/dist/schedule.js';
 import {saveLiveLineup} from '../src/live-lineup.mjs';
 import { codeFor, hash32, shopPreview, PAINT } from '../src/preview-fixtures.mjs';
@@ -98,10 +99,11 @@ function group(p){return ['RB','CB','LB','DEF'].includes(p)?'DEF':['CM','CDM','C
 export const compatible=fitsRole;
 // Repair future squad only; immutable in-flight recipes retain their kickoff XI.
 export function repairLineup(state,catalogue){
- if(state.awaitingXI)return false;
+ const remapped=catalogue.recruitment?remapOwnedRoster(state,catalogue.recruitment,legacyRecruitmentPlayers(catalogue)):false;
+ if(state.awaitingXI)return remapped;
  const players=inventory(state,catalogueIndex(catalogue)),byId=new Map(players.map(p=>[p.id,p]));
  const formation=state.formation??DEFAULT_FORMATION,roles=FORMATIONS[formation]?.map(([role])=>role);
- if(roles&&state.lineup?.length===11&&new Set(state.lineup).size===11&&state.lineup.every((id,i)=>fitsRole(byId.get(id),roles[i])))return false;
+ if(roles&&state.lineup?.length===11&&new Set(state.lineup).size===11&&state.lineup.every((id,i)=>fitsRole(byId.get(id),roles[i])))return remapped;
  const best=bestFormation(players,FORMATIONS,formation);if(!best)throw Error('No legal XI in owned roster');
  state.formation=best.formation;state.lineup=best.lineup;state.lineupRevision=(state.lineupRevision??0)+1;return true;
 }
@@ -133,13 +135,18 @@ export function friendlySquad(saved,account,catalogue){
 // of the same rating. From the revision-3 start, early divisions lose that edge
 // so they are easier to win and draw, and each division up is stronger.
 const NPC_EASE={500000:10,650000:8,800000:8};
-function npcTeam(division, index, assessment, relaxed = false, eased = false, modern = false, ladder = false) {
+function npcTeam(division, index, assessment, relaxed = false, eased = false, modern = false, ladder = false, catalogue=null) {
  const key=`npc:${division.min}:${index}`;
  const name=NPC_NAMES[index];
  // Ease regular early-division AI; retain assessment and progressively stronger opposition.
  const adjustment=relaxed&&!assessment?({500000:9,650000:6,800000:3}[division.min]??0):0;
  const rating=ladder&&!assessment?Math.round(opponentTarget(DIVISIONS.indexOf(division),index,NPC_NAMES.length)):division.ovr+variant(`${key}:ovr`,-2,2)-adjustment;
- const roster=fictionalRoster(key,rating);
+ const roster=catalogue?.recruitment?referenceOpponentRoster(catalogue.recruitment,ROLES,rating,key):fictionalRoster(key,rating);
+ if(catalogue?.recruitment){
+  // Retain division difficulty separately from the real reference card rating.
+  for(const p of roster){const shift=rating-p.ovr;for(const skill of Object.keys(p.attributes))p.attributes[skill]=clamp(p.attributes[skill]+shift);}
+  if(ladder&&!assessment)return {team:teamFromRoster(key,name,codeFor(name),roster),rating};
+ }
  if(ladder&&!assessment)return {team:teamFromRoster(key,name,codeFor(name),roster),rating:Math.round(roster.slice(0,11).reduce((sum,p)=>sum+p.ovr,0)/11*100)/100};
  for(const player of roster){
   if(['RW','LW','ST','CAM'].includes(player.position)){
@@ -174,7 +181,7 @@ function opponentLadder(catalogue, tier) {
 function tableKey(state,tier){return tier.min+':'+(state.season?.number??0);}
 function tableOpponents(catalogue,tier,slot){
  const ladder=slot*RULES.slotMs>=PROGRESSION_START_MS,division=DIVISIONS.indexOf(tier);
- if(tier.kind==='fictional')return NPC_NAMES.map((_,i)=>{const npc=npcTeam(tier,i,false,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS,false,false,ladder);return {id:npc.team.id,name:npc.team.name,rating:npc.rating};});
+ if(tier.kind==='fictional')return NPC_NAMES.map((_,i)=>{const npc=npcTeam(tier,i,false,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS,false,false,ladder,catalogue);return {id:npc.team.id,name:npc.team.name,rating:npc.rating};});
  const entries=opponentLadder(catalogue,tier);
  return entries.map((entry,i)=>({id:entry.team.id,name:entry.team.name,rating:ladder?opponentTarget(division,i,entries.length):entry.rating}));
 }
@@ -222,7 +229,7 @@ export function createFixture(account,state,catalogue,slot){
  let away,awayOvr,opponentEloMilli;
  const played=state.divisionTable?.key===tableKey(state,tier)?state.divisionTable.rows[0].played:(state.season?.played??state.journey?.qualified??0);
  const opponentIndex=count=>divisionOpponentIndex(played,count,`${account.id}:${tier.min}`,hash32);
- if(tier.kind==='fictional'){const assessment=gameplayRevision<7&&tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,ladder?opponentIndex(NPC_NAMES.length):choice%NPC_NAMES.length,assessment,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS,slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS,modern,ladder);away=npc.team;awayOvr=npc.rating;}
+ if(tier.kind==='fictional'){const assessment=gameplayRevision<7&&tier===DIVISIONS[0]&&state.journey?.stage===0&&strength.signings===0;const npc=npcTeam(tier,ladder?opponentIndex(NPC_NAMES.length):choice%NPC_NAMES.length,assessment,slot*RULES.slotMs>=GAMEPLAY_BALANCE_START_MS,slot*RULES.slotMs>=LIVE_GAMEPLAY_START_MS,modern,ladder,catalogue);away=npc.team;awayOvr=npc.rating;}
  else {
   // Clubs have stable strength-based Elo within their division. Choose one of the eight closest, not a forced result.
   const entries=opponentLadder(catalogue,tier);
@@ -450,7 +457,7 @@ export function publicCareer(state,account,catalogue,now){
  const current=state.active?.fixture?.lineupChanges?.at(-1);
  const matchPlayers=state.active?state.active.fixture.teams.map((team,i)=>(i===0&&current?current.players:team.players).map(p=>{
   const player=index.get(p.id)??state.starters.find(starter=>starter.id===p.id);
-  return {...playerSummary({...p,...player,position:player?.position??p.role,rarity:player?.rarity??'Base',attributes:p.attributes,...(i===1&&state.active.difficultyRevision===1&&Number.isFinite(p.ovr)?{ovr:p.ovr}:{})}),attributes:{...p.attributes}};
+  return {...playerSummary({...p,...player,position:player?.position??p.role,rarity:player?.rarity??'Base',attributes:p.attributes,...(i===1&&state.active.difficultyRevision===1&&Number.isFinite(p.ovr)&&!p.id.startsWith('fc27:')?{ovr:p.ovr}:{})}),attributes:{...p.attributes}};
  })):[[],[]];
  const premierOnly=now>=FINAL_RULES_START_MS,premierPrice=now>=ECONOMY_V8_START_MS?PREMIER_PACK_PRICE:null,balanced=now>=ECONOMY_V9_START_MS,modern=now>=ECONOMY_V10_START_MS;
  if(modern)unlockObjectives(state,DIVISIONS.indexOf(division),true,now>=COMPACT_OBJECTIVES_START_MS);
