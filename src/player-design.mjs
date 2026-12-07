@@ -42,10 +42,11 @@ export function playerKit(player, paint, trim, size = '') {
 
 /* The shared horizontal player row: kit left, full name and natural position
    in the middle, white OVR right. Used for market, collection and profiles. */
-export function playerMarkup(player, paint, trim, {position = true} = {}) {
-  const name = escapeText(displayPlayerName(player.name));
+export function playerMarkup(player, paint, trim, {position = true, singleLine = false} = {}) {
+  const fullName = displayPlayerName(player.name), name = escapeText(fullName);
+  const rows = singleLine ? nameLineMarkup(fullName) : playerNameRows(fullName);
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}" aria-label="${name}">${playerNameRows(player.name)}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}" aria-label="${name}">${rows}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
 
 /* Legacy tile entry point delegates to the one shared vertical card. */
@@ -97,8 +98,11 @@ function nameLineUnits(value){
  return Math.max(1,Math.ceil((width+.25)*100)/100);
 }
 /* Shared escaped name rows for every player name block, not just pack cards. */
+function nameLineMarkup(line){
+ return `<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`;
+}
 export function playerNameRows(value){
- return playerNameLines(value).map(line=>`<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`).join(' ');
+ return playerNameLines(value).map(nameLineMarkup).join(' ');
 }
 /* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){

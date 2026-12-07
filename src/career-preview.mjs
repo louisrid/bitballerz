@@ -263,7 +263,7 @@ function playerCard(player, paint=clubPaint()) {
 }
 function item(player, action='',market=false) {
  const {colour:paint,ink}=clubPaint();
- const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}">${playerMarkup(player,paint,ink)}</button>`;
+ const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}">${playerMarkup(player,paint,ink,{singleLine:market})}</button>`;
  return `<div class="player-line${market?' market-player':''}">${button}${action}</div>`;
 }
 function findPlayer(id){

@@ -3574,3 +3574,38 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="account"] #content .appearance-field select option{background:#000;color:#fff;}
 .career-app[data-page="account"] #content .account-settings>.settings-logout{width:calc(100% - 24px);margin:0 12px 12px;}
 .career-app[data-page="account"] #content .settings-inline label{font-size:var(--text-small);margin:0;}
+
+/* V194: shop names occupy one horizontal line, with natural position below.
+   Only the purchase control can dim when unavailable, never the player row. */
+.career-app[data-page="shop"] #content #shop-store .player-line.market-player{
+ opacity:1!important;filter:none!important;mix-blend-mode:normal;
+ grid-template-columns:minmax(0,1fr) auto;gap:6px;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-entry{
+ --player-row-kit:34px;grid-template-columns:var(--player-row-kit) minmax(0,1fr) auto;
+ gap:5px;opacity:1!important;filter:none!important;mix-blend-mode:normal;
+ background:transparent!important;box-shadow:none;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-entry::before,
+.career-app[data-page="shop"] #content #shop-store .market-player .player-entry::after{content:none;}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-info{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+ align-content:center;justify-items:start;gap:2px;min-width:0;opacity:1!important;filter:none!important;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-info .player-name{
+ container-type:inline-size;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+ width:100%;min-width:0;max-width:100%;min-height:0;max-height:none;
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;overflow:visible;text-overflow:clip;
+ align-items:center;justify-items:start;line-height:1.15;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-name>.player-name-line{
+ --text-player-name-fit:min(var(--text-subtitle),calc(100cqi / var(--name-units,1)));
+ font-size:var(--text-player-name-fit);line-height:1.15;white-space:nowrap;letter-spacing:0;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-entry :is(.player-info,.player-name,.player-name-line,.player-position,.player-rating){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;
+ filter:none!important;mix-blend-mode:normal;text-shadow:none!important;background:transparent!important;
+}
+.career-app[data-page="shop"] #content #shop-store .market-player .player-position{
+ display:block;text-align:left;line-height:1.1;white-space:nowrap;
+}

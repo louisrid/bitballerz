@@ -69,7 +69,7 @@ test('promotion progress strip opens the full promotion requirements',()=>{asser
 test('world market uses the same full-name player row without source club or league',()=>{
  const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');
  const row=js.slice(js.indexOf('function item('),js.indexOf('function findPlayer('));
- assert(row.includes('playerMarkup(player,paint,ink)'));assert(!row.includes('sourceClub'));assert(!row.includes('sourceLeague'));
+ assert(row.includes('playerMarkup(player,paint,ink,{singleLine:market})'));assert(!row.includes('sourceClub'));assert(!row.includes('sourceLeague'));
  assert(!player.includes('class="market-origin"'));assert(css.includes('.market-player'));
  assert(css.includes('grid-template-columns:minmax(0,1fr) auto'));
  assert(css.includes('#shop-store .player-entry .player-name{\n white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;'));
@@ -718,4 +718,21 @@ test('V194 club menu stacks white outlined actions with explicit kit and badge e
  assert(save.includes('Object.assign(team.club,careerPaint(account.badge)[i])'));
  assert(save.includes("squadSignature='';shopSignature='';rewardSignature=''"));
  assert(save.includes('renderClub()'));
+});
+
+test('V194 market names are one fitted white line with position below and no dimming',()=>{
+ const p={name:'Trent Alexander-Arnold',position:'RB',ovr:84,number:66};
+ const market=playerMarkup(p,'#ffffff','#000000',{singleLine:true});
+ assert.equal((market.match(/class="player-name-line"/g)||[]).length,1);
+ assert(market.includes('>Trent Alexander-Arnold</span>'));
+ assert(market.indexOf('class="player-name"')<market.indexOf('class="player-position"'));
+ assert(market.includes('class="player-position">RB</span>'));
+ assert.equal((playerMarkup(p).match(/class="player-name-line"/g)||[]).length,2);
+ const css=read('src/career-preview.css'),shop=css.slice(css.indexOf('/* V194: shop names'));
+ assert(shop.includes('grid-template-rows:auto auto'));
+ assert(shop.includes('grid-template-rows:auto;'));
+ assert(shop.includes('min(var(--text-subtitle),calc(100cqi / var(--name-units,1)))'));
+ assert(shop.includes('color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;'));
+ assert(shop.includes('filter:none!important;mix-blend-mode:normal;text-shadow:none!important;'));
+ assert(read('src/career-preview.mjs').includes('playerMarkup(player,paint,ink,{singleLine:market})'));
 });
