@@ -11,7 +11,7 @@ export function loadRecruitmentCatalogue(){
  const manifest=read('manifest.json'),players=[],ids=new Set(),names=new Set();
  if(!Number.isInteger(manifest.count)||manifest.count<1||manifest.count>1000)throw Error('Recruitment catalogue must contain 1–1000 players');
  for(const league of manifest.leagues){
-  if(!/^[a-z-]+\.json$/.test(league.file))throw Error('Invalid recruitment shard');
+  if(!/^[a-z0-9-]+\.json$/.test(league.file))throw Error('Invalid recruitment shard');
   const rows=read(league.file);
   if(rows.length!==league.count)throw Error('Recruitment shard count mismatch');
   for(const [sourceId,name,ovr,position,sourceClub,nationality,values] of rows){
