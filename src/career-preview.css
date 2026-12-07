@@ -3226,7 +3226,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app{
  --player-tile-width:clamp(50px,calc((min(100vw,var(--phone-width)) - 34px) / 5),92px);
  --player-tile-height:calc(var(--player-tile-width) * 1.5);
- --player-tile-kit:clamp(30px,calc(var(--player-tile-width) * .50),52px);
+ --player-tile-kit:clamp(25px,calc(var(--player-tile-width) * .50),52px);
  --player-row-kit:44px;
 }
 .career-app #pack-moment .pack-moment-inner{container-type:inline-size;}
@@ -3306,4 +3306,13 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app .player-kit .kit-number,
 .career-app #pack-moment .player-card-entry .player-kit .kit-number{
  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+
+/* Preserve a full text line even on the smallest five-across tactics row. */
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row .formation-player{
+ grid-template-rows:var(--player-tile-kit) minmax(0,1fr) 16px 12px;
+ gap:1px;padding:2px;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-rating{
+ font-size:var(--text-body);
 }
