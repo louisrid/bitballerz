@@ -444,13 +444,21 @@ with preview() as url, sync_playwright() as p:
         # Dedicated visual creators, no native select controls.
         page.locator('#open-kit-creator').click()
         expect(page.locator('#appearance-editor[data-editor="kit-creator"]')).to_be_visible()
-        expect(page.locator('[data-appearance-choice]')).to_have_count(20)
+        assert 1 <= page.locator('[data-appearance-choice]').count() <= 6
         assert page.locator('#appearance-editor select').count() == 0
         expect(page.locator('#appearance-preview .player-kit')).to_have_count(2)
         initial_badge = game_api(page, '/api/club', {'action': 'session'})['account']['badge']
-        palette_choice = page.locator('[data-appearance-choice="8"]')
-        expect(palette_choice).to_be_enabled()
-        palette_choice.click()
+        def choose_visual(index):
+            expect(page.locator('[data-appearance-choice]').first).to_be_enabled()
+            choice = page.locator(f'[data-appearance-choice="{index}"]')
+            for _ in range(4):
+                if choice.count():
+                    choice.click()
+                    expect(choice).to_have_attribute('aria-pressed', 'true')
+                    return
+                page.locator('#appearance-next').click()
+            raise AssertionError(f'Visual option {index} unavailable')
+        choose_visual(8)
         if initial_badge['palette'] != 8:
             page.locator('#settings-save-appearance').click()
             expect(page.locator('#colour-status')).to_contain_text('saved.')
@@ -459,12 +467,11 @@ with preview() as url, sync_playwright() as p:
         page.locator('#open-badge-creator').click()
         expect(page.locator('#appearance-editor[data-editor="badge-creator"]')).to_be_visible()
         assert page.locator('#appearance-editor select').count() == 0
-        expect(page.locator('[data-appearance-choice="2"]')).to_be_enabled()
-        page.locator('[data-appearance-choice="2"]').click()
+        choose_visual(2)
         page.locator('[data-appearance-tab="symbol"]').click()
-        page.locator('[data-appearance-choice="4"]').click()
+        choose_visual(4)
         page.locator('[data-appearance-tab="pattern"]').click()
-        page.locator('[data-appearance-choice="1"]').click()
+        choose_visual(1)
         if any(initial_badge[k] != v for k, v in {'shape': 2, 'symbol': 4, 'pattern': 1}.items()):
             page.locator('#settings-save-appearance').click()
             expect(page.locator('#colour-status')).to_contain_text('saved.')

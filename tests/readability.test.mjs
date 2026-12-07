@@ -165,7 +165,7 @@ test('v122 common control rhythm and balanced icon-label groups',()=>{
 
 test('v123 short fade and only one render-frame delay after font readiness',()=>{
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  const html=read(path);assert(html.includes('bb-reveal .32s ease-out both'));assert(html.includes('bb-reveal .08s ease-out'));
+  const html=read(path);assert(html.includes('bb-reveal .24s ease-out both'));assert(html.includes('bb-reveal .08s ease-out'));
   assert(!html.includes('requestAnimationFrame(()=>requestAnimationFrame'));
   assert(html.includes("document.fonts.load('700 16px Utendo')"));
  }
@@ -384,7 +384,7 @@ test('v142 home row geometry is identical and away modal fades only after manual
 
 test('v143 launch fades directly from black into an already settled away report',()=>{
  const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert(html.includes('html[data-launch="ready"] body{animation:bb-reveal .32s ease-out both}'));
+ assert(html.includes('html[data-launch="ready"] body{animation:bb-reveal .24s ease-out both}'));
  assert(css.includes('html[data-launch="ready"] .career-app #away-summary[open] .away-panel{animation:away-panel-in 340ms ease-out both;}'));
  const flush=js.split('function flushAwaySummary(){')[1].split('function updateAwaySummary')[0];
  assert(!flush.includes("dataset.launch!=='ready'"));assert(flush.includes("dataset.launch==='error'"));
@@ -729,7 +729,7 @@ test('V198 club menu stacks direct visual creator links and keeps white outlines
  assert(js.includes("const BACK_TO={'kit-creator':'account','badge-creator':'account'"));
  assert(js.includes("'kit-creator':'account','badge-creator':'account',settings:'account'"));
  assert(js.includes('...APPEARANCE_PAGES'));assert(js.includes('&&!settingsWrite;'));
- assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;'));
+ assert(css.includes('grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;'));
  assert(css.includes('.creator-choice[aria-pressed="true"]{border-color:var(--accent-light);background:#000;color:#fff;box-shadow:none;}'));
 });
 
@@ -792,4 +792,20 @@ test('V197 kit artwork stays flat and club navigation has consistent chevrons',(
  assert(css.includes('.account-links .ui-chevron{display:block;visibility:visible;opacity:1;filter:none;box-shadow:none;}'));
  assert(css.includes('.player-card-entry[aria-pressed="true"]{\n box-shadow:inset 0 0 0 2px #fff!important;outline:0;'));
  assert(css.includes('background:#00c9f8;border:0;'));
+});
+
+test('V198 visual galleries have six spacious choices per page and keep selected options visible on reopen',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
+ assert(js.includes('const APPEARANCE_PAGE_SIZE=6;'));
+ assert(js.includes('items.slice(first,first+APPEARANCE_PAGE_SIZE)'));
+ assert(js.includes('optionPages[field]=(optionPages[field]+delta+total)%total'));
+ assert(js.includes('for(const key of fields)optionPages[key]=Math.floor(draft[key]/APPEARANCE_PAGE_SIZE)'));
+ for(const id of ['appearance-prev','appearance-next','appearance-page-count'])assert(js.includes('id="'+id+'"'));
+ assert(css.includes('min-width:44px;min-height:44px;'));
+ assert(css.includes('min-height:96px;'));
+ assert(css.includes('.account-settings>summary{min-height:58px;}'));
+ for(const path of ['index.html','career-preview.html','match-preview.html','gallery.html']){
+  const html=read(path);assert(html.includes('bb-reveal .24s ease-out both'));assert(html.includes("document.fonts.load('700 16px Utendo')"));
+  assert(html.includes('prefers-reduced-motion:reduce'));
+ }
 });

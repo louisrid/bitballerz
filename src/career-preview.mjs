@@ -756,6 +756,7 @@ async function renderSettings(){
 }
 
 const APPEARANCE_FIELDS={shape:SHAPES,symbol:SYMBOLS,pattern:PATTERNS,palette:PALETTES};
+const APPEARANCE_PAGE_SIZE=6;
 const appearanceName=(field,index)=>{const item=APPEARANCE_FIELDS[field][index];return Array.isArray(item)?item[0]:item;};
 function appearanceKit(badge,position='ST',number=9){
  const paint=careerPaint(badge)[0];
@@ -769,6 +770,7 @@ async function renderAppearance(kind){
  let field=fields[0],me=null,loading=true,saving=false;
  let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
  let baseline={...draft};
+ const optionPages=Object.fromEntries(fields.map(k=>[k,Math.floor(draft[k]/APPEARANCE_PAGE_SIZE)]));
  const dirty=()=>fields.filter(k=>draft[k]!==baseline[k]);
  root.innerHTML=`<section id="appearance-editor" data-editor="${kind}" aria-label="${kit?'Kit creator':'Badge creator'}">
   <div class="appearance-title"><h2>${kit?'kit creator':'badge creator'}</h2><button type="button" class="appearance-save" id="settings-save-appearance" disabled>save</button></div>
@@ -778,7 +780,14 @@ async function renderAppearance(kind){
   <p id="colour-status" class="manage-status" role="status" aria-live="polite"></p>
   <button type="button" id="appearance-retry" class="appearance-save" hidden>try again</button>
   ${kit?'':`<nav class="creator-tabs" aria-label="Badge options">${fields.map(k=>`<button type="button" data-appearance-tab="${k}" aria-pressed="${k===field}">${k==='palette'?'colour':k}</button>`).join('')}</nav>`}
-  <h3 class="creator-choice-heading" id="appearance-options-heading">${kit?'choose colour':'choose shape'}</h3>
+  <div class="creator-choice-bar">
+   <h3 class="creator-choice-heading" id="appearance-options-heading">${kit?'choose colour':'choose shape'}</h3>
+   <div class="creator-pager" id="appearance-pager" aria-label="More options">
+    <button type="button" id="appearance-prev" aria-label="Previous options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span id="appearance-page-count" aria-live="polite"></span>
+    <button type="button" id="appearance-next" aria-label="Next options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   </div>
+  </div>
   <div id="appearance-options" class="creator-options" role="group" aria-labelledby="appearance-options-heading"></div>
  </section>`;
  const say=message=>{if(current())$('colour-status').textContent=message;};
@@ -791,6 +800,9 @@ async function renderAppearance(kind){
   if(!current())return;
   const disabled=loading||saving||!!settingsWrite||!me;
   root.querySelectorAll('[data-appearance-choice],[data-appearance-tab]').forEach(b=>b.disabled=disabled);
+  const total=Math.ceil(APPEARANCE_FIELDS[field].length/APPEARANCE_PAGE_SIZE);
+  $('appearance-prev').disabled=disabled||total<=1;
+  $('appearance-next').disabled=disabled||total<=1;
   $('settings-save-appearance').disabled=disabled||!dirty().length;
   $('settings-save-appearance').textContent=saving?'saving…':'save';
  }
@@ -798,9 +810,15 @@ async function renderAppearance(kind){
   if(!current())return;
   $('appearance-options-heading').textContent='choose '+(field==='palette'?'colour':field);
   root.querySelectorAll('[data-appearance-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.appearanceTab===field)));
-  $('appearance-options').innerHTML=APPEARANCE_FIELDS[field].map((_,i)=>{
-   const variant={...draft,[field]:i},name=appearanceName(field,i);
-   const art=kit?appearanceKit(variant,'ST',9):renderBadge(variant,48);
+  const items=APPEARANCE_FIELDS[field],total=Math.ceil(items.length/APPEARANCE_PAGE_SIZE);
+  const optionPage=Math.min(total-1,Math.max(0,optionPages[field]??0));
+  optionPages[field]=optionPage;
+  $('appearance-pager').hidden=total<=1;
+  $('appearance-page-count').textContent=(optionPage+1)+' / '+total;
+  const first=optionPage*APPEARANCE_PAGE_SIZE;
+  $('appearance-options').innerHTML=items.slice(first,first+APPEARANCE_PAGE_SIZE).map((_,offset)=>{
+   const i=first+offset,variant={...draft,[field]:i},name=appearanceName(field,i);
+   const art=kit?appearanceKit(variant,'ST',9):renderBadge(variant,54);
    return `<button type="button" class="creator-choice" data-appearance-choice="${i}" aria-label="${e(name)}" aria-pressed="${draft[field]===i}"><span class="creator-choice-art">${art}</span><span>${e(name)}</span></button>`;
   }).join('');
   root.querySelectorAll('[data-appearance-choice]').forEach(b=>b.onclick=()=>{
@@ -813,6 +831,13 @@ async function renderAppearance(kind){
   });
   preview();controls();
  }
+ function turnOptions(delta){
+  if(loading||saving||!me||settingsWrite)return;
+  const total=Math.ceil(APPEARANCE_FIELDS[field].length/APPEARANCE_PAGE_SIZE);
+  optionPages[field]=(optionPages[field]+delta+total)%total;drawOptions();
+ }
+ $('appearance-prev').onclick=()=>turnOptions(-1);
+ $('appearance-next').onclick=()=>turnOptions(1);
  root.querySelectorAll('[data-appearance-tab]').forEach(b=>b.onclick=()=>{field=b.dataset.appearanceTab;drawOptions();});
  $('settings-save-appearance').onclick=async()=>{
   if(!current()||loading||saving||!me||settingsWrite||!dirty().length)return;
@@ -831,7 +856,7 @@ async function renderAppearance(kind){
   try{
    const result=await pending;applySavedClub(result.account);
    if(!current())return;
-   me=result.account;baseline={...me.badge};draft={...baseline};drawOptions();say(kit?'saved. kit and club colours updated.':'saved. badge updated.');
+   me=result.account;baseline={...me.badge};draft={...baseline};for(const key of fields)optionPages[key]=Math.floor(draft[key]/APPEARANCE_PAGE_SIZE);drawOptions();say(kit?'saved. kit and club colours updated.':'saved. badge updated.');
   }catch(error){if(current())say(error.message||'Could not save. Try again.');}
   finally{if(settingsWrite===pending)settingsWrite=null;saving=false;if(current())controls();if(!busy)sync();}
  };
@@ -842,7 +867,9 @@ async function renderAppearance(kind){
    const latest=(await clubApi('session')).account;
    if(!current())return;
    if(!latest)throw Error('Log in to edit your club.');
-   me=latest;baseline={...(validBadge(me.badge)?me.badge:PRESETS[0])};draft={...baseline};loading=false;drawOptions();
+   me=latest;baseline={...(validBadge(me.badge)?me.badge:PRESETS[0])};draft={...baseline};
+   for(const key of fields)optionPages[key]=Math.floor(draft[key]/APPEARANCE_PAGE_SIZE);
+   loading=false;drawOptions();
   }catch(error){if(current()){loading=false;say(error.message||'Could not load club. Try again.');$('appearance-retry').hidden=false;controls();}}
  }
  $('appearance-retry').onclick=load;

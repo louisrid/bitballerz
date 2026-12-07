@@ -3621,6 +3621,8 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="account"] #content .account-links .ui-chevron{display:block;visibility:visible;opacity:1;filter:none;box-shadow:none;}
 
 /* V198: direct kit and badge pages, with native game buttons instead of OS pickers. */
+.career-app[data-page="account"] #content .account-links button,
+.career-app[data-page="account"] #content .account-settings>summary{min-height:58px;}
 .career-app[data-page="account"] #content .account-links .club-editor-link{
  min-height:58px;justify-content:flex-start;gap:12px;
 }
@@ -3646,7 +3648,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  padding:6px 14px;margin:0;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);
  background:#fff;color:#000;font-size:var(--text-small);box-shadow:none;filter:none;
 }
-.career-app #appearance-editor .appearance-save:disabled{background:#000;color:#fff;opacity:.5;}
+.career-app #appearance-editor .appearance-save:disabled{background:#000;color:#fff;opacity:1;}
 .career-app #appearance-editor .appearance-save[hidden]{display:none!important;}
 .career-app #appearance-editor .creator-preview{
  min-height:126px;padding:8px;display:flex;align-items:center;justify-content:center;gap:24px;
@@ -3670,26 +3672,35 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  font-size:var(--text-small);
 }
 .career-app #appearance-editor .creator-tabs button[aria-pressed="true"]{background:#fff;color:#000;}
+.career-app #appearance-editor .creator-choice-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;}
 .career-app #appearance-editor .creator-choice-heading{margin:0;font-size:var(--text-subheader);}
+.career-app #appearance-editor .creator-pager{display:flex;align-items:center;gap:6px;flex:none;}
+.career-app #appearance-editor .creator-pager[hidden]{display:none!important;}
+.career-app #appearance-editor .creator-pager button{
+ display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;margin:0;
+ color:#fff;background:#000;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);box-shadow:none;
+}
+.career-app #appearance-editor .creator-pager button svg{width:20px;height:20px;display:block;}
+.career-app #appearance-editor .creator-pager span{font-size:var(--text-small);min-width:32px;text-align:center;font-variant-numeric:tabular-nums;}
 .career-app #appearance-editor .creator-options{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:stretch;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;
 }
 .career-app #appearance-editor .creator-choice{
- box-sizing:border-box;display:grid;grid-template-rows:44px minmax(26px,auto);align-items:center;justify-items:center;
- gap:3px;min-width:0;min-height:78px;margin:0;padding:5px 3px;
+ box-sizing:border-box;display:grid;grid-template-rows:54px minmax(28px,auto);align-items:center;justify-items:center;
+ gap:4px;min-width:0;min-height:96px;margin:0;padding:6px 4px;
  background:#000;color:#fff;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);
- box-shadow:none;filter:none;font-size:var(--text-tiny);line-height:1.1;text-align:center;
+ box-shadow:none;filter:none;font-size:var(--text-small);line-height:1.15;text-align:center;
  white-space:normal;overflow-wrap:anywhere;
 }
 .career-app #appearance-editor .creator-choice[aria-pressed="true"]{border-color:var(--accent-light);background:#000;color:#fff;box-shadow:none;}
-.career-app #appearance-editor .creator-choice-art{display:grid;place-items:center;width:44px;height:44px;max-width:100%;}
+.career-app #appearance-editor .creator-choice-art{display:grid;place-items:center;width:54px;height:54px;max-width:100%;}
 .career-app #appearance-editor .creator-choice-art svg,
-.career-app #appearance-editor .creator-choice-art .player-kit{width:44px;height:44px;}
-.career-app #appearance-editor :is(.creator-choice,.creator-tabs button,.appearance-save):focus-visible{outline:2px solid #fff;outline-offset:2px;}
-.career-app #appearance-editor #colour-status{margin:0;font-size:var(--text-small);}
-.career-app #appearance-editor #colour-status:empty{display:none;}
+ .career-app #appearance-editor .creator-choice-art .player-kit{width:54px;height:54px;}
+.career-app #appearance-editor :is(.creator-choice,.creator-tabs button,.creator-pager button,.appearance-save):focus-visible{outline:2px solid #fff;outline-offset:2px;}
+ .career-app #appearance-editor #colour-status{margin:0;min-height:18px;font-size:var(--text-small);text-align:center;}
 @media(max-width:359px){
- .career-app #appearance-editor .creator-options{gap:5px;}
+ .career-app #appearance-editor .creator-options{gap:6px;}
+ .career-app #appearance-editor .creator-choice-heading{font-size:var(--text-body);}
  .career-app #appearance-editor .creator-preview{gap:16px;}
  .career-app #appearance-editor .creator-choice{padding-inline:2px;}
 }
