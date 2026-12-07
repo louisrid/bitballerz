@@ -3229,10 +3229,12 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  --player-row-kit:44px;
 }
 .career-app #pack-moment .pack-moment-inner,
-.career-app[data-page="squad"] #content .formation-pitch.team-sheet,
-.career-app[data-page="squad"] #content .bench-strip.club-roster{
+.career-app[data-page="squad"] #content,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet{
  container-type:inline-size;
 }
+.career-app[data-page="squad"] #content{width:100%;min-width:0;}
+.career-dashboard[data-page="squad"] .manage-top{padding-right:0;}
 .career-app #pack-moment .pack-reveal,
 .career-app #pack-moment.pack-large .pack-reveal{
  --player-tile-width:min(108px,calc((100cqi - 20px) / 3));
