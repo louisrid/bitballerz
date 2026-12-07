@@ -3488,17 +3488,37 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  text-align:center;text-transform:none!important;
 }
 
-/* V192: the same two name rows and per-line fitting in horizontal cards,
-   the transfer market, profiles, career records and live/club lineup tables.
-   Keep their existing columns and left alignment. */
+/* V194: a consistent, fitted single name line for horizontal cards,
+   profiles, records and lineup tables. The compact vertical cards above
+   keep their two equal rows. Dedicated stat columns remain in tables. */
 .career-app :is(.player-info .player-name,.live-player:not(.live-head) .live-name,.record-player,.club-profile-player:not(.club-profile-head) .player-name):has(>.player-name-line){
- display:grid!important;container-type:inline-size;
- grid-template-rows:repeat(2,calc(var(--text-tiny) * 1.08));
+ display:grid!important;container-type:inline-size;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
  align-content:center;align-items:center;justify-items:start;gap:0;
  width:100%;min-width:0;max-width:100%;min-height:0;max-height:none;
- white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:0;
+ white-space:nowrap;overflow:visible;overflow-wrap:normal;text-overflow:clip;letter-spacing:0;
 }
-.career-app :is(.player-info .player-name,.live-name,.record-player,.club-profile-player .player-name)>.player-name-line{text-align:left;}
+.career-app :is(.player-info .player-name,.live-name,.record-player,.club-profile-player .player-name)>.player-name-line{
+ --text-player-name-fit:min(var(--text-small),calc(100cqi / var(--name-units,1)));
+ text-align:left;line-height:1.15;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;
+}
+.career-app .player-info .player-name>.player-name-line{
+ --text-player-name-fit:min(var(--text-subtitle),calc(100cqi / var(--name-units,1)));
+}
+.career-app .player-hero .player-info .player-name>.player-name-line{
+ --text-player-name-fit:min(var(--text-body),calc(100cqi / var(--name-units,1)));
+}
+.career-app :is(.player-entry,.player-hero) .player-info{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+ align-content:center;justify-items:start;gap:2px;min-width:0;
+}
+.career-app :is(.player-entry,.player-hero) .player-info :is(.player-name,.player-name-line,.player-position){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;
+ filter:none!important;text-shadow:none!important;background:transparent!important;
+}
+.career-app :is(.player-entry,.player-hero) .player-info .player-position{
+ display:block;text-align:left;line-height:1.1;white-space:nowrap;
+}
 
 /* V193: real stored match-gem progress, rising from the bottom.
    Only the visual layer moves; the original button and hit area are unchanged. */

@@ -42,9 +42,9 @@ export function playerKit(player, paint, trim, size = '') {
 
 /* The shared horizontal player row: kit left, full name and natural position
    in the middle, white OVR right. Used for market, collection and profiles. */
-export function playerMarkup(player, paint, trim, {position = true, singleLine = false} = {}) {
-  const fullName = displayPlayerName(player.name), name = escapeText(fullName);
-  const rows = singleLine ? nameLineMarkup(fullName) : playerNameRows(fullName);
+export function playerMarkup(player, paint, trim, {position = true} = {}) {
+  const name = escapeText(displayPlayerName(player.name));
+  const rows = playerNameLine(player.name);
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
   return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}" aria-label="${name}">${rows}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
@@ -100,6 +100,10 @@ function nameLineUnits(value){
 /* Shared escaped name rows for every player name block, not just pack cards. */
 function nameLineMarkup(line){
  return `<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`;
+}
+/* Wide rows and stat tables use one fitted line; compact cards use two. */
+export function playerNameLine(value){
+ return nameLineMarkup(displayPlayerName(value));
 }
 export function playerNameRows(value){
  return playerNameLines(value).map(nameLineMarkup).join(' ');

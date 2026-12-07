@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameRows} from './player-design.mjs?v=194';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameLine} from './player-design.mjs?v=194';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -263,7 +263,7 @@ function playerCard(player, paint=clubPaint()) {
 }
 function item(player, action='',market=false) {
  const {colour:paint,ink}=clubPaint();
- const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}">${playerMarkup(player,paint,ink,{singleLine:market})}</button>`;
+ const button=`<button type="button" class="player-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}">${playerMarkup(player,paint,ink)}</button>`;
  return `<div class="player-line${market?' market-player':''}">${button}${action}</div>`;
 }
 function findPlayer(id){
@@ -342,7 +342,7 @@ function liveRows(){
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name" title="${e(displayPlayerName(r.p.name))}" aria-label="${e(displayPlayerName(r.p.name))}">${playerNameRows(r.p.name)}</span><strong class="live-ovr">${e(r.p.ovr??"")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name" title="${e(displayPlayerName(r.p.name))}" aria-label="${e(displayPlayerName(r.p.name))}">${playerNameLine(r.p.name)}</span><strong class="live-ovr">${e(r.p.ovr??"")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
  return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
   <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
   <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
@@ -359,7 +359,7 @@ function updateLive(){
   const nameCell=row.querySelector('.live-name'),fullName=displayPlayerName(r.p.name);
   if(nameCell&&nameCell.title!==fullName){
    nameCell.title=fullName;nameCell.setAttribute('aria-label',fullName);
-   nameCell.innerHTML=playerNameRows(r.p.name);
+   nameCell.innerHTML=playerNameLine(r.p.name);
   }
   for(const [selector,value] of [['.live-role',r.role],['.live-ovr',r.p.ovr??''],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
    const cell=row.querySelector(selector);if(cell&&cell.textContent!==String(value))cell.textContent=value;
@@ -775,7 +775,7 @@ function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=
 function clubHistoryMarkup(history,owned=false,played=0){
  const leaders=history?.leaders??[],tracked=history?.matchesTracked??0;
  const tile=r=>{
-  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' (joint)':''}</span><strong class="record-player" title="${e(displayPlayerName(r.player.name))}" aria-label="${e(displayPlayerName(r.player.name))}">${playerNameRows(r.player.name)}</strong><span class="record-position">${e(r.player.position)}</span>`;
+  const title=`<span class="record-label">${e(r.label)}${r.ties>1?' (joint)':''}</span><strong class="record-player" title="${e(displayPlayerName(r.player.name))}" aria-label="${e(displayPlayerName(r.player.name))}">${playerNameLine(r.player.name)}</strong><span class="record-position">${e(r.player.position)}</span>`;
   const val=`<strong class="record-value">${number(r.value)}</strong>`;
   return owned&&state.inventory.some(p=>p.id===r.player.id)?`<button type="button" class="record-leader record-${e(r.key)}" data-profile="${e(r.player.id)}">${title}${val}</button>`:`<div class="record-leader record-${e(r.key)}">${title}${val}</div>`;
  };
@@ -975,7 +975,7 @@ function renderClubProfile(){
  ${actions}
  ${p.started&&p.history?.leaders?.length?clubHistoryMarkup(p.history,false,played):''}
  ${p.isFriend?friendGames.listMarkup(a.id):''}
- ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong class="player-name" title="${e(displayPlayerName(x.name))}" aria-label="${e(displayPlayerName(x.name))}">${playerNameRows(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
+ ${p.started?`<section class="club-profile-xi"><h3>starting xi <small>${lineup.length}/11</small></h3>${lineup.length?`<div class="club-profile-squad"><div class="club-profile-player club-profile-head"><span>pos</span><span>player</span><span>ovr</span><span>g</span><span>a</span></div>${lineup.map(x=>`<div class="club-profile-player"><span>${e(x.position)}</span><strong class="player-name" title="${e(displayPlayerName(x.name))}" aria-label="${e(displayPlayerName(x.name))}">${playerNameLine(x.name)}</strong><span>${e(x.ovr)}</span><span>${number(x.goals??0)}</span><span>${number(x.assists??0)}</span></div>`).join('')}</div>`:'<p class="dim">lineup unavailable</p><button id="retry-club-profile" class="wide">refresh xi</button>'}</section>` :''}`;
  if(clubProfileSignature===markup&&root.querySelector('.club-profile-title'))return;
  clubProfileSignature=markup;root.innerHTML=markup;
  $('retry-club-profile')?.addEventListener('click',()=>refreshClubProfile(true));

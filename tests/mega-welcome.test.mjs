@@ -100,7 +100,8 @@ test('player display names use word capitals, preserve accents and mixed-case sp
  const cases=[['JAMES WARD','James Ward'],['james ward','James Ward'],['  joão   FÉLIX ','João Félix'],['Scott McTominay','Scott McTominay'],["O'NEILL","O'Neill"],['Jean-PIERRE','Jean-Pierre'],['virgil van dijk','Virgil Van Dijk'],['ÉDER','Éder']];
  for(const [input,expected] of cases)assert.equal(displayPlayerName(input),expected);
  const p={name:'JAMES WARD',position:'CB',ovr:78,number:4,rarity:'Rare'};
- for(const html of [packPlayerTile(p,'#fff','#000'),playerMarkup(p,'#fff','#000'),tacticsPlayerTile(p,'#fff','#000','CB')]){assert(html.includes('aria-label="James Ward"'));assert.match(html,/>James<\/span> /);assert.match(html,/>Ward<\/span>/);assert.equal((html.match(/class="player-name-line"/g)||[]).length,2);}
+ for(const html of [packPlayerTile(p,'#fff','#000'),tacticsPlayerTile(p,'#fff','#000','CB')]){assert(html.includes('aria-label="James Ward"'));assert.match(html,/>James<\/span> /);assert.match(html,/>Ward<\/span>/);assert.equal((html.match(/class="player-name-line"/g)||[]).length,2);}
+ const wide=playerMarkup(p,'#fff','#000');assert(wide.includes('aria-label="James Ward"'));assert.match(wide,/>James Ward<\/span>/);assert.equal((wide.match(/class="player-name-line"/g)||[]).length,1);
  assert.equal(tacticsPlayerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(playerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(p.name,'JAMES WARD');
