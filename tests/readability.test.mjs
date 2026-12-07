@@ -117,7 +117,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v='+read('sw.js').match(/const VERSION = '(\d+)'/)[1]));
  }
 });
-test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
+test('v120 dark rounded cards, straight dividers, green gems and flat white text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
  for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#00991b','gold-fill':'#00991b','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
@@ -127,9 +127,9 @@ test('v120 dark rounded cards, straight dividers, green gems and white accessibl
  const lum=hex=>hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  assert(lum('#00991b')>lum('#008a25'),'normal green is brighter than V194');
  assert(lum('#00c52b')>lum('#00991b'),'claim fill is lighter than the normal green');
- assert(1.05/(lum('#00350d')+.05)>=4.5,'white ink contrasts with the dark label edge');
- assert(css.includes('--gem-ink-edge: #00350d;'));assert(css.includes('--gem-progress-fill: #00c52b;'));
- assert(career.includes('text-shadow:var(--gem-ink-shadow)'));
+ assert(css.includes('--gem-progress-fill: #00c52b;'));
+ assert(css.includes('*,*::before,*::after{text-shadow:none!important;-webkit-text-stroke:0!important;}'));
+ assert(!career.includes('--gem-ink-shadow'));
  assert(career.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill));'));
 });
 
@@ -759,6 +759,20 @@ test('V195 shared vivid green and lighter claim fill use the palette tokens with
  assert(tokens.includes('--gem-progress-fill: #00c52b;'));
  assert(css.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill));transform-origin:bottom center;'));
  assert(css.includes('transition:transform 1100ms'));
- assert(css.includes('text-shadow:var(--gem-ink-shadow)'));
+ assert(!css.includes('--gem-ink-shadow'));
  for(const p of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#008a25\b|#00bb25\b/i.test(read(p)),p);
+});
+
+test('V196 text and generated labels have no shadows or outlines, and gems have no dark edge',()=>{
+ const tokens=read('src/typography.css'),career=read('src/career-preview.css');
+ assert(tokens.includes('*,*::before,*::after{text-shadow:none!important;-webkit-text-stroke:0!important;}'));
+ for(const path of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/viewport.css','index.html','career-preview.html','gallery.html','match-preview.html']){
+  const source=read(path);
+  for(const m of source.matchAll(/text-shadow\s*:\s*([^;}]+)/g))assert.match(m[1].trim(),/^none(?:\s*!important)?$/,path);
+  for(const m of source.matchAll(/(?:-webkit-)?text-stroke\s*:\s*([^;}]+)/g))assert.match(m[1].trim(),/^0(?:px)?(?:\s*!important)?$/,path);
+ }
+ assert(!/--gem-ink-(?:edge|shadow)/.test(tokens+career));
+ assert(career.includes('#claim-gold .action-icon svg{filter:none;}'));
+ assert(career.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill))'));
+ assert(tokens.includes('--edge-width: 2px;'));
 });

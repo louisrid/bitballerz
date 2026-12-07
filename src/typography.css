@@ -63,8 +63,6 @@
   --gold-deep: #00991b;
   --gold-fill: #00991b;
   --gem-progress-fill: #00c52b;
-  --gem-ink-edge: #00350d;
-  --gem-ink-shadow: -0.65px 0 var(--gem-ink-edge), 0.65px 0 var(--gem-ink-edge), 0 -0.65px var(--gem-ink-edge), 0 0.65px var(--gem-ink-edge);
   --diamond: #00cef8;
   --muted: #fff;
 
@@ -225,3 +223,6 @@ body,body *{text-decoration:none!important;}
 
 /* Player names retain their actual display casing even on the lowercase interface. */
 body :is(.player-name,.live-name,.record-player,.sheet-picked>strong,.club-profile-player:not(.club-profile-head)>strong,#ball-carrier,#goal-scorer,#defence-name,#friend-match-event,select[data-friend-slot],select[data-friend-slot] option){text-transform:none!important;}
+
+/* V196: clean flat typography, including generated labels. Keep panel and focus borders. */
+*,*::before,*::after{text-shadow:none!important;-webkit-text-stroke:0!important;}

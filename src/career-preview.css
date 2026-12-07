@@ -277,7 +277,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
   position:absolute; z-index:1; top:52%; left:50%; transform:translate(-50%,-50%); margin:0;
   font-size:var(--text-kit-number); font-family:var(--face); font-weight:var(--weight-bold);
   font-variant-numeric: tabular-nums; color:#fff; line-height:1; letter-spacing:0; white-space:nowrap;
-  text-shadow:0 0 .10em #000,0 .04em .08em #000;
+  text-shadow:none;
 }
 .player-kit.is-keeper::after {
   content: ''; position: absolute; inset: auto 28% 0; height: 2px; border-radius: 2px;
@@ -2837,7 +2837,7 @@ html[data-launch="ready"] .career-app #away-summary[open].closing .away-panel{an
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .player-kit-tile{width:34px;max-width:34px;}
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-name,
 .career-app[data-page="squad"] #content .club-roster .player-name{
- color:#fff!important;opacity:1!important;filter:none;text-shadow:0 1px 2px #000;
+ color:#fff!important;opacity:1!important;filter:none;text-shadow:none;
 }
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-name{font-size:var(--text-tiny);line-height:1.15;}
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet .tile-role{color:#fff;font-size:var(--text-tiny);}
@@ -3220,7 +3220,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app .dock .dock-tab[aria-current="false"] .dock-pill :is(svg,span){color:#fff;}
 .career-app #pack-anticipation svg{fill:currentColor;stroke:none;}
 .career-app[data-page="account"] #content .appearance-art svg{display:block;max-width:100%;}
-.career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{background:transparent;box-shadow:none;border:0;content:"✓";font-size:var(--text-body);font-weight:var(--weight-bold);width:auto;height:auto;line-height:1;color:#fff;text-shadow:0 1px 2px #000;transform:none;}
+.career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{background:transparent;box-shadow:none;border:0;content:"✓";font-size:var(--text-body);font-weight:var(--weight-bold);width:auto;height:auto;line-height:1;color:#fff;text-shadow:none;transform:none;}
 .career-app[data-page="account"] #content .appearance-field select{appearance:auto;}
 
 /* V181: one full-name player tile for packs, starting XI and club reserves.
@@ -3531,9 +3531,9 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  transition:transform 1100ms cubic-bezier(.2,.7,.25,1);
 }
 .career-app #home .primary-actions>#claim-gold>:is(.action-icon,#pending-gold,#claim-status){
- position:relative;z-index:1;text-shadow:var(--gem-ink-shadow);
+ position:relative;z-index:1;text-shadow:none;
 }
-.career-app #home .primary-actions>#claim-gold .action-icon svg{filter:drop-shadow(0 1px 1px var(--gem-ink-edge));}
+.career-app #home .primary-actions>#claim-gold .action-icon svg{filter:none;}
 @media(prefers-reduced-motion:reduce){.career-app #home .primary-actions>#claim-gold::before{transition:none;}}
 /* V194: one black, white-outlined, single-column club menu.
    The creator has one explicit entry, and every control is stacked. */
@@ -3630,39 +3630,3 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  display:block;text-align:left;line-height:1.1;white-space:nowrap;
 }
 
-/* V195: preserve white ink on the more vivid functional green.
-   A fine dark edge keeps labels legible without darkening the surfaces. */
-.career-app :is(.currency-cluster .currency-gold,.gem-flight-wallet,
- #away-summary .away-grid>.away-gold,.league-pyramid-tier.current,
- #tier-badge[data-division-tier="6"]:not([data-low-level="true"]),
- #league-table .table-row.is-you,#league-modal-table .table-row.is-you,
- .career-friend-result button:not(:disabled),
- button[data-armed]:not(:disabled),
- #reward-inbox button.reward-claim:not([data-unavailable]),
- .free-pack button.reward-claim:not([data-unavailable]),
- #shop-packs button[data-pack]:not([data-unavailable]),
- #shop-store button[data-buy]:not([data-unavailable]),
- #refresh-store){
- text-shadow:var(--gem-ink-shadow);
-}
-.career-app :is(.currency-cluster .currency-gold,.gem-flight-wallet,
- #away-summary .away-grid>.away-gold,.league-pyramid-tier.current,
- #tier-badge[data-division-tier="6"]:not([data-low-level="true"]),
- #league-table .table-row.is-you,#league-modal-table .table-row.is-you,
- .career-friend-result button:not(:disabled),
- button[data-armed]:not(:disabled),
- #reward-inbox button.reward-claim:not([data-unavailable]),
- .free-pack button.reward-claim:not([data-unavailable]),
- #shop-packs button[data-pack]:not([data-unavailable]),
- #shop-store button[data-buy]:not([data-unavailable]),
- #refresh-store) :is(strong,small,span){
- text-shadow:var(--gem-ink-shadow);
-}
-.career-app :is(.currency-cluster .currency-gold,.gem-flight-wallet,
- #reward-inbox button.reward-claim:not([data-unavailable]),
- .free-pack button.reward-claim:not([data-unavailable]),
- #shop-packs button[data-pack]:not([data-unavailable]),
- #shop-store button[data-buy]:not([data-unavailable]),
- #refresh-store,button[data-armed]:not(:disabled)) :is(.gem-face,.gem-sparkle){
- paint-order:stroke fill;stroke:var(--gem-ink-edge);stroke-width:.6px;
-}
