@@ -105,7 +105,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
   for(const m of content.matchAll(/font-weight:\s*(\d+)/g))assert(Number(m[1])===700||(path==='src/typography.css'&&Number(m[1])===300&&content.slice(Math.max(0,m.index-110),m.index).includes('body .release-label')),path+' '+m[1]);
  }
  for(const path of ['index.html','career-preview.html','gallery.html','match-preview.html']){
-  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v=176'));
+  assert(!read(path).includes('Utendo-Regular.ttf'));assert(read(path).includes('Utendo-Bold.ttf?v='+read('sw.js').match(/const VERSION = '(\d+)'/)[1]));
  }
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
@@ -459,7 +459,7 @@ test('manager badge has one centred number, red low levels and a matching red em
 
 test('home friend list has no enclosing frame and preserves separators between rows',()=>{const css=read('src/career-preview.css');assert(css.includes('#home #friends-card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;}'));assert(css.includes('#home #friends-card #friend-rows button.friend-row{background:transparent;border-radius:0;box-shadow:none;}'));assert(css.includes('#friends-card #friend-rows button.friend-row + button.friend-row{\n border-top:var(--separator-width) solid var(--section-rule);'));});
 
-test('black pack cards use exact rarity outlines with readable text and sorted results',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');assert(css.includes('background:#000!important;color:var(--pack-accent)'));assert(css.includes('border:var(--edge-width) solid var(--pack-accent)!important'));assert(!css.includes('data-pack-band'));for(const tier of ['base','uncommon','rare','super','diamond'])assert(css.includes('--pack-accent:var(--tier-'+tier+')'));assert(js.includes('players=sortPackPlayers(receipt.players??[])'));assert(js.includes("cards.scrollTo({top:0,behavior:skip?'auto':'smooth'})"));});
+test('black pack cards use exact rarity outlines with readable text and sorted results',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs');assert(css.includes('background:#000!important;color:#fff'));assert(css.includes('border:var(--edge-width) solid var(--pack-accent)!important'));assert(!css.includes('data-pack-band'));for(const tier of ['base','uncommon','rare','super','diamond'])assert(css.includes('--pack-accent:var(--tier-'+tier+')'));assert(js.includes('players=sortPackPlayers(receipt.players??[])'));assert(js.includes("cards.scrollTo({top:0,behavior:skip?'auto':'smooth'})"));});
 
 test('neon rarity palette is distinct from functional green and pack cards omit rarity captions',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');for(const [tier,colour] of Object.entries({uncommon:'#39ff14',rare:'#ffe600',super:'#d15cff',diamond:'#00efff'}))assert(tokens.includes('--tier-'+tier+': '+colour+';'));assert(!js.includes('class="pack-rarity"'));assert(!css.includes('.pack-rarity'));assert(css.includes('--pack-accent:var(--tier-base);'));assert(css.includes('.player-card-entry.rarity-uncommon{--pack-accent:var(--tier-uncommon);}'));});
 
@@ -502,3 +502,12 @@ test('every launch error and offline fallback uses the same centred refresh icon
 
 
 test('all shirt numbers share a white proportionally sized centred treatment',()=>{const css=read('src/career-preview.css');assert(css.includes('container-type:inline-size; --text-kit-number:40cqi;'));assert(css.includes('font-size:var(--text-kit-number)'));assert(css.includes('.career-app .player-kit .kit-number{color:#fff!important;}'));assert(css.includes('top:52%; left:50%; transform:translate(-50%,-50%)'));});
+
+test('pack and tactics share responsive card geometry, white numbers and compact labels',()=>{
+ const css=read('src/career-preview.css'),last=css.slice(css.indexOf('/* V179: one responsive'));
+ assert(last.includes('aspect-ratio:2/3'));assert(last.includes('grid-auto-rows:var(--player-tile-height)'));
+ assert(last.includes('width:var(--player-tile-width)'));assert(last.includes('grid-template-rows:var(--player-tile-kit)'));
+ assert(last.includes('font-size:var(--text-tiny)'));assert(last.includes('font-size:var(--text-version)'));
+ assert(last.includes('-webkit-text-fill-color:#fff!important'));
+ const js=read('src/career-preview.mjs');assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
+});

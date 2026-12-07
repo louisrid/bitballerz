@@ -340,7 +340,20 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
  if(pendingMatches(state,now)>0)throw err(409,'Wait for missed matches to finish.');
  const index=catalogueIndex(catalogue);
  const division=DIVISIONS.indexOf(careerDivision(state));
- if(body.action==='claim-daily')return claimDailyLogin(state,now,body.day,division);
+ // Claim and open in one server transaction. The original state is unchanged
+ // until all grants are resolved; receipt retries are handled by career-handler.
+ const claimAndOpen=claim=>{
+  const draft=structuredClone(state),before=draft.freePackTypes.length;
+  const claimed=claim(draft),keys=draft.freePackTypes.slice(before);
+  if(!keys.length){Object.assign(state,draft);return claimed;}
+  const receipts=keys.map(key=>applyCommand(draft,account,catalogue,{action:'open-pack',packKey:key,expectedPrice:0,focus:'auto'},now,{rng}));
+  const players=receipts.flatMap(r=>r.players??[]);
+  const exchangeGold=receipts.reduce((sum,r)=>sum+(r.gold??0),0);
+  const result=players.length?{...receipts.find(r=>r.type==='pack'),type:'pack',players,packName:receipts.find(r=>r.type==='pack').packName,upgrade:packImprovement(inventory(state,index),players,rolesFor(state.formation??DEFAULT_FORMATION)),...(exchangeGold?{gold:exchangeGold}:{})}:{type:'pack-exchange',gold:exchangeGold};
+  Object.assign(state,draft);
+  return {...result,rewardId:claimed.rewardId,rewardGold:claimed.gold??0};
+ };
+ if(body.action==='claim-daily')return catalogue.recruitment?claimAndOpen(draft=>claimDailyLogin(draft,now,body.day,division)):claimDailyLogin(state,now,body.day,division);
  if(body.action==='set-tactics'){
   if(state.awaitingXI){state.tactics=validatedTactics(body);return {type:'tactics',tactics:state.tactics,effectiveSlot:null,tick:0};}
   return saveTactics(state,body,now);
@@ -358,7 +371,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   state.active=createFixture(account,state,catalogue,slot);
   return {type:'career-start',effectiveSlot:slot};
  }
- if(body.action==='claim-reward')return claimReward(state,body.rewardId,now,division);
+ if(body.action==='claim-reward')return catalogue.recruitment||body.openImmediately===true?claimAndOpen(draft=>claimReward(draft,body.rewardId,now,division)):claimReward(state,body.rewardId,now,division);
  if(body.action==='set-lineup'){
   const revision=state.lineupRevision??0;
   if(body.expectedRevision!==undefined&&body.expectedRevision!==revision)throw err(409,'Lineup changed on another device.');

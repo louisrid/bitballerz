@@ -37,7 +37,7 @@ export function playerKit(player, paint, trim, size = '') {
   const kit = kitFor(player, paint, trim);
   const number = Number.isFinite(player?.number) ? player.number : null;
   return `<span class="player-kit${size ? ' player-kit-' + size : ''}${kit.keeper ? ' is-keeper' : ''}" style="--kit-number-ink:${shirtNumberInk(kit.shirt)}" aria-hidden="true">
-    ${shirt(kit.shirt, kit.trim)}${number === null ? '' : `<b class="kit-number">${number}</b>`}</span>`;
+    ${shirt(kit.shirt, kit.trim)}${number === null ? '' : `<b class="kit-number" style="color:#fff!important;-webkit-text-fill-color:#fff!important">${number}</b>`}</span>`;
 }
 
 /* Row density: kit left, white name, right-aligned OVR. Rarity colours the
@@ -45,12 +45,12 @@ export function playerKit(player, paint, trim, size = '') {
 export function playerMarkup(player, paint, trim, {position = true, origin = ''} = {}) {
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
   const source = origin ? `<small class="market-origin">${escapeText(origin)}</small>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(displayPlayerName(player.name))}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(displayPlayerName(player.name))}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
 
 /* Tile density: OVR above, number centred on the kit, surname below. */
 export function playerTile(player, paint, trim, role = '') {
-  return `${role ? `<span class="tile-role">${escapeText(role)}</span>` : ''}<strong class="player-rating">${escapeText(player.ovr ?? '–')}</strong>${playerKit(player, paint, trim, 'tile')}<span class="player-name">${escapeText(surname(player))}</span>`;
+  return `${role ? `<span class="tile-role">${escapeText(role)}</span>` : ''}<strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>${playerKit(player, paint, trim, 'tile')}<span class="player-name">${escapeText(surname(player))}</span>`;
 }
 
 const ATTRIBUTES={speed:'Pace',attacking:'Attacking',defensive:'Defending',crossing:'Crossing',passing:'Passing',longShots:'Long shots',finishing:'Finishing',headers:'Heading',strength:'Strength',interceptions:'Interceptions',tackling:'Tackling',positioning:'Positioning',dribbling:'Dribbling',saving:'Shot stopping',baseConfidence:'Keeper confidence'};
@@ -64,7 +64,7 @@ export function attributeBars(player) {
 
 /* Tactics and pack cards share the shirt, surname, rating, position order and bold type. */
 export function tacticsPlayerTile(player, paint, trim, role){
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'–')}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
+ return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'')}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
 }
 
 /* Pack results are ordered by actual rarity, then OVR, highest first. Do not mutate the receipt. */
@@ -76,6 +76,6 @@ export function sortPackPlayers(players){
 
 /* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
- const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'–');
+ const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'');
  return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}">${name}</strong><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
 }

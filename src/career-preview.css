@@ -3063,7 +3063,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 /* V174: pure black cards, vivid rarity outlines and lettering. */
 .career-app #pack-moment .player-card-entry{
  --pack-accent:var(--tier-base);
- box-sizing:border-box;background:#000!important;color:var(--pack-accent);
+ box-sizing:border-box;background:#000!important;color:#fff;
  border:var(--edge-width) solid var(--pack-accent)!important;box-shadow:none;opacity:1;
  position:relative;isolation:isolate;overflow:hidden;
 }
@@ -3071,7 +3071,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app #pack-moment .player-card-entry.rarity-rare{--pack-accent:var(--tier-rare);}
 .career-app #pack-moment .player-card-entry:is(.rarity-super,.rarity-legendary){--pack-accent:var(--tier-super);}
 .career-app #pack-moment .player-card-entry.rarity-diamond{--pack-accent:var(--tier-diamond);}
-.career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role){color:var(--pack-accent)!important;background:transparent;opacity:1;text-shadow:none;}
+.career-app #pack-moment .player-card-entry :is(.player-name,.player-rating,.tile-role){color:#fff!important;background:transparent;opacity:1;text-shadow:none;}
 .career-app #pack-moment .player-card-entry>*{position:relative;z-index:1;}
 /* Low-contrast points of light, behind the kit and lettering. No particles on lower tiers. */
 .career-app #pack-moment .player-card-entry.revealed:is(.rarity-rare,.rarity-super,.rarity-legendary,.rarity-diamond)::before{
@@ -3124,7 +3124,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 }
 .career-app #pack-moment .player-card-entry .player-rating{
  font-size:var(--text-display);font-weight:var(--weight-heavy);font-variant-numeric:tabular-nums;line-height:1;
- margin:0;color:var(--pack-accent)!important;
+ margin:0;color:#fff!important;
 }
 .career-app #pack-moment .player-card-entry .player-kit-tile{
  width:48px;height:48px;max-width:100%;margin:0;filter:drop-shadow(1px 0 0 #111) drop-shadow(-1px 0 0 #111) drop-shadow(0 1px 0 #111) drop-shadow(0 -1px 0 #111);
@@ -3220,3 +3220,72 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="account"] #content .appearance-art svg{display:block;max-width:100%;}
 .career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{background:transparent;box-shadow:none;border:0;content:"✓";font-size:var(--text-body);font-weight:var(--weight-bold);width:auto;height:auto;line-height:1;color:#fff;text-shadow:0 1px 2px #000;transform:none;}
 .career-app[data-page="account"] #content .appearance-field select{appearance:auto;}
+
+/* V179: one responsive player-card proportion, with fixed label tracks.
+   List rows retain their horizontal layout, but share the same typography and kit. */
+.career-app{
+ --player-tile-width:clamp(50px,calc((min(100vw, var(--phone-width)) - 64px) / 5),76px);
+ --player-tile-height:calc(var(--player-tile-width) * 1.5);
+ --player-tile-kit:clamp(23px,calc(var(--player-tile-width) * .45),34px);
+ --player-row-kit:36px;
+}
+.career-app #pack-moment .pack-reveal,
+.career-app #pack-moment.pack-large .pack-reveal{
+ grid-template-columns:repeat(3,var(--player-tile-width));
+ grid-auto-rows:var(--player-tile-height);gap:8px;justify-content:center;
+}
+.career-app #pack-moment .player-card-entry,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row .formation-player{
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:var(--player-tile-kit) minmax(0,1fr) 16px 11px;
+ align-content:center;align-items:center;justify-items:center;gap:2px;
+ width:var(--player-tile-width);min-width:0;max-width:var(--player-tile-width);
+ height:var(--player-tile-height);min-height:var(--player-tile-height);max-height:var(--player-tile-height);
+ aspect-ratio:2/3;flex:0 0 var(--player-tile-width);padding:3px 2px;
+ text-align:center;border-radius:var(--radius-s);
+}
+.career-app #pack-moment .player-card-entry .player-kit-tile,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-kit-tile,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .empty-player-box{
+ width:var(--player-tile-kit);height:var(--player-tile-kit);max-width:100%;margin:0;
+}
+.career-app #pack-moment .player-card-entry .player-name,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-name{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:normal;
+ width:100%;min-width:0;max-width:100%;min-height:0;max-height:100%;
+ font-size:var(--text-tiny);line-height:1.08;text-align:center;color:#fff!important;
+}
+.career-app #pack-moment .player-card-entry .player-rating,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .player-rating{
+ font-size:var(--text-body);line-height:1;color:#fff!important;margin:0;
+}
+.career-app #pack-moment .player-card-entry .tile-role,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-player .tile-role,
+.career-app[data-page="squad"] #content .club-roster .club-player .tile-role{
+ font-size:var(--text-version);line-height:1.1;color:#fff!important;letter-spacing:0;
+}
+.career-app #pack-moment.pack-large .player-card-entry:not(.revealed){display:none;}
+.career-app .player-entry,
+.career-app[data-page="squad"] #content .club-roster .club-player{
+ grid-template-columns:var(--player-row-kit) minmax(0,1fr) auto;
+ gap:9px;min-height:50px;padding-block:6px;
+}
+.career-app .player-entry .player-kit,
+.career-app[data-page="squad"] #content .club-roster .club-player .player-kit-tile,
+.career-app .player-hero .player-kit{
+ width:var(--player-row-kit);height:var(--player-row-kit);max-width:var(--player-row-kit);
+}
+.career-app .player-entry .player-name,
+.career-app[data-page="squad"] #content .club-roster .club-player .player-name{
+ font-size:var(--text-small);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.career-app .player-position{font-size:var(--text-version);line-height:1.1;}
+.career-app .player-hero{grid-template-columns:var(--player-row-kit) minmax(0,1fr) auto;gap:4px 9px;}
+.career-app .player-hero .player-name{font-size:var(--text-body);line-height:1.15;}
+.career-app :is(.player-entry,.player-hero,.club-player) .player-rating{font-size:var(--text-body);}
+.career-app .player-rating,.career-app .live-ovr,
+.career-app .player-kit .kit-number,
+.career-app #pack-moment .player-card-entry .player-kit .kit-number{
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}

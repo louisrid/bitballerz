@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=178';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=179';
 import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=178';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=179';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -340,7 +340,7 @@ function liveRows(){
 function matchDetails(){
  const [home,away]=state.active.fixture.teams,t=lastState;
  const [x,y]=t?.possession?.ticksByTeam||[0,0],pct=x+y?Math.round(x/(x+y)*100):50;
- const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(displayPlayerName(r.p.name))}</span><strong class="live-ovr">${e(r.p.ovr??"–")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
+ const rows=liveRows().map(r=>`<button type="button" class="live-player${r.live?' is-live':''}" data-profile="${e(r.p.id)}" data-live="${r.i}"><span class="live-role">${e(r.role)}</span><span class="live-name">${e(displayPlayerName(r.p.name))}</span><strong class="live-ovr">${e(r.p.ovr??"")}</strong><span data-k="apps">${r.apps}</span><span data-k="goals">${r.goals}</span><span data-k="assists">${r.assists}</span></button>`).join('');
  return `<div class="live-board"><div class="live-team">${e(home.name)}</div><div class="live-score"><strong id="live-score">${t?.score?.[0]??0} : ${t?.score?.[1]??0}</strong><span id="live-minute">${e($('minute').textContent)}</span></div><div class="live-team live-away">${e(away.name)}</div></div>
   <div class="live-poss"><small id="live-poss-home">${pct}%</small><span class="possession"><span class="possession-home" id="live-poss-bar" style="width:${pct}%"></span></span><small id="live-poss-away">${100-pct}%</small></div>
   <div class="live-table"><div class="live-player live-head"><span></span><span class="live-name">your xi</span><span>ovr</span><span>apps</span><span>g</span><span>a</span></div>${rows||'<p class="dim">lineup loading</p>'}</div>`;
@@ -354,7 +354,7 @@ function updateLive(){
  for(const r of liveRows()){
   const row=root.querySelector(`[data-live="${r.i}"]`);if(!row)continue;
   row.dataset.profile=r.p.id;row.classList.toggle('is-live',r.live);
-  for(const [selector,value] of [['.live-role',r.role],['.live-name',displayPlayerName(r.p.name)],['.live-ovr',r.p.ovr??'–'],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
+  for(const [selector,value] of [['.live-role',r.role],['.live-name',displayPlayerName(r.p.name)],['.live-ovr',r.p.ovr??''],...['apps','goals','assists'].map(k=>[`[data-k="${k}"]`,r[k]])]){
    const cell=row.querySelector(selector);if(cell&&cell.textContent!==String(value))cell.textContent=value;
   }
  }
@@ -364,7 +364,7 @@ function renderProfile(){
  const index=state.matchPlayers?.findIndex(team=>team.some(player=>player.id===p.id));
  const kit=clubPaint(index===1?1:0);
  const stats=state.performance?.players?.[p.id]||{};
- root.innerHTML=`<section class="player-hero ${colour(p)}">${playerKit(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(displayPlayerName(p.name))}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'–')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
+ root.innerHTML=`<section class="player-hero ${colour(p)}">${playerKit(p,kit.colour,kit.ink)}<span class="player-info"><span class="player-name">${e(displayPlayerName(p.name))}</span><span class="player-position">${e(playerPosition(p))}</span></span><strong class="player-rating">${e(p.ovr??'')}</strong><span class="player-tier">${e(p.rarity)}</span></section>
   ${p.sourceLeague?`<p class="player-origin">${e(p.sourceLeague)} • ${e(p.sourceClub??'')}</p>`:''}
   <div class="player-numbers">${[['matches',stats.appearances],['goals',stats.goals],['assists',stats.assists]].map(([label,value])=>`<div><strong>${number(value??0)}</strong><span>${label}</span></div>`).join('')}</div>
   ${profileSlot===null?'':'<button id="replace-player" class="wide career-action">swap player</button>'}`;
@@ -549,7 +549,6 @@ function finishPackReveal(skip=false){
  layer.classList.remove('pack-opening');layer.classList.toggle('pack-instant',skip);$('pack-anticipation').hidden=true;
  cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
  $('pack-moment-kicker').textContent=`${cards.children.length} players revealed${lastPack?.gold?` • ${number(lastPack.gold)} gems for unavailable players`:''}`;
- $('pack-moment-gain').hidden=!(lastPack?.upgrade?.delta>0);
  $('pack-moment-ok').disabled=false;
  $('pack-moment-ok').textContent='continue';
  if(layer.classList.contains('pack-large'))cards.scrollTo({top:0,behavior:skip?'auto':'smooth'});
@@ -563,7 +562,6 @@ function showPackMoment(receipt){
  layer.classList.toggle('pack-large',players.length>=20);
  cards.innerHTML=players.map(p=>playerCard(p)).join('');
  cards.scrollTop=0;
- const gain=receipt.upgrade?.delta>0;$('pack-moment-gain').hidden=true;if(gain)$('pack-moment-gain').textContent=`your best xi gets +${receipt.upgrade.delta} ovr`;
  const nodes=[...cards.querySelectorAll('.player-card-entry')];
  packRevealing=timing.end>0;layer.classList.remove('pack-instant');layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
  nodes.forEach(card=>{card.disabled=packRevealing;});
@@ -595,15 +593,15 @@ function renderRewards(){
   const reward=groups.activeRewards[o.rewardId],target=o.next.target,value=Math.min(o.value,target);
   return `<article data-objective-key="${e(o.key)}" class="objective-card${reward?' objective-ready':''}"><div class="objective-copy"><strong>${e(labels[o.key]||o.title)}</strong><small>${rewardSummary(reward||o.next)}</small></div><div class="objective-meta"><strong class="objective-progress">${number(value)} / ${number(target)}</strong>${reward?`<button type="button" class="career-action reward-claim" data-claim="${e(reward.id)}"${off}>claim</button>`:''}</div><progress value="${value}" max="${target}" aria-label="${e(o.title)} progress"></progress></article>`;
  }).join('');
- const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,[`${number(s.playerCount??3)} players`,s.baseRange&&!s.key.startsWith('welcome')?`${s.baseRange.join('–')} OVR`:'',s.count>1?`${number(s.count)} left`:'free'].filter(Boolean).join(' • '),`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>${s.available===false?'swap':'open'}</button>`,'free-pack');
+ const freeRow=(s,i)=>rewardTile(packArtKind(s.key),s.name,[`${number(s.playerCount??3)} players`,s.count>1?`${number(s.count)} left`:'free'].filter(Boolean).join(' • '),`<button type="button" class="career-action reward-claim" ${i===0?'id="open-free-pack" ':''}data-free-pack="${e(s.key)}"${off}>claim</button>`,'free-pack');
  replaceShopMarkup(`${shopNavigation("rewards")}<div id="reward-inbox">
-  ${stacks.length?`<h3 class="page-section-heading">Reward packs</h3><section class="reward-section" id="claim-pack-list" aria-label="Earned player packs">${stacks.map(freeRow).join('')}</section>`:''}
+  ${stacks.length?`<h3 class="page-section-heading">Available packs</h3><section class="reward-section" id="claim-pack-list" aria-label="Earned player packs">${stacks.map(freeRow).join('')}</section>`:''}
   ${objectives?`<h3 class="page-section-heading">Objectives</h3><section class="reward-section" id="active-objectives">${objectives}</section>`:''}
   ${groups.otherRewards.length?`<h3 class="page-section-heading">Earned rewards</h3><section class="reward-section" id="earned-rewards">${groups.otherRewards.map(r=>rewardTile('packs',r.title,rewardSummary(r),`<button type="button" class="career-action reward-claim" data-claim="${e(r.id)}"${off}>claim</button>`)).join('')}</section>`:''}
   ${!objectives?'<p class="dim">No active quests</p>':''}
  </div>`);
  syncShopControls();
- root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim}));
+ root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>command('claim-reward',{rewardId:b.dataset.claim,openImmediately:true}));
  root.querySelectorAll('[data-free-pack]').forEach(b=>b.onclick=()=>{if(canChange())command('open-pack',{packKey:b.dataset.freePack,expectedPrice:0,focus:'auto'});});
  if(guideStep()?.id==='packs')coach('#open-free-pack');
 }
@@ -614,7 +612,7 @@ function renderShop(){
  if(signature===shopSignature&&root.querySelector('#shop-packs')){syncShopControls();return;}
  shopSignature=signature;
  rememberShopDisclosures();
- const packRows=offers.map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${['squad','squad2'].includes(o.key)&&o.baseRange?`3 players • ${o.baseRange.join('–')} OVR`:'3 players'}</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy • ${number(o.price)}"${state.gold<o.price||o.odds?.available===false?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
+ const packRows=offers.map(o=>`<article class="store-pack store-${e(o.key)}">${rewardArt(packArtKind(o.key))}<div class="store-pack-copy"><strong>${e(o.name)}</strong><small>${number(o.playerCount??3)} players</small></div><button class="career-action" data-pack="${e(o.key)}" data-confirm="buy • ${number(o.price)}"${state.gold<o.price||o.odds?.available===false?' disabled data-unavailable':!ready?' disabled':''} aria-label="Buy ${e(o.name)} for ${number(o.price)} gems">${gold(o.price)}</button></article>`).join('');
  replaceShopMarkup(`${shopNavigation("shop")}
   <div class="store-packs" id="shop-packs">${packRows}</div>
   <details class="shop-disclosure" id="market-section" data-shop-disclosure="market"${opened('market')}><summary><strong>Market</strong><small id="store-countdown"></small></summary>
@@ -1124,7 +1122,7 @@ function renderSquad(disabled){
  const starterOpen=i=>!sheetPick||sheetPick.slot===i||(sheetPick.bench?canField(picked,roles[i]):(!byId.get(draftLineup[i])||canField(byId.get(draftLineup[i]),pickedRole))&&(!picked||canField(picked,roles[i])));
  const tile=i=>{
   const p=byId.get(draftLineup[i]),chosen=sheetPick?.slot===i;
-  if(!p)return `<button type="button" class="formation-player empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating">–</strong><span class="tile-role">${e(roles[i])}</span></button>`;
+  if(!p)return `<button type="button" class="formation-player empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating"></strong><span class="tile-role">${e(roles[i])}</span></button>`;
   const oop=!fitsRole(p,roles[i]),rating=effectiveOvr(p,roles[i]);
   return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(displayPlayerName(p.name))}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };
@@ -1147,7 +1145,7 @@ function renderSquad(disabled){
   ${bar}
   ${waiting?`<div class="setup-actions">${validXI?`<button type="button" class="career-action" id="start-career"${disabled}>start career</button>`:`<button type="button" class="career-action" id="get-players">open player packs</button>`}</div>`:''}
   <h3 class="page-section-heading club-roster-heading">Club</h3>
-  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${pickedRole&&!bench.length?'<p class="club-reserve-empty">No eligible reserves</p>':''}${waiting&&!pickedRole?Array.from({length:Math.max(0,7-bench.length)},()=>'<div class="empty-bench"><span class="empty-player-box" aria-hidden="true">+</span><span>empty</span><strong>–</strong></div>').join(''):''}</div>
+  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${pickedRole&&!bench.length?'<p class="club-reserve-empty">No eligible reserves</p>':''}${waiting&&!pickedRole?Array.from({length:Math.max(0,7-bench.length)},()=>'<div class="empty-bench"><span class="empty-player-box" aria-hidden="true">+</span><span>empty</span><strong></strong></div>').join(''):''}</div>
   `;
  const strip=$('formation');strip.scrollLeft=formationScroll;
  const selected=strip.querySelector('[aria-pressed="true"]');if(selected){const r=selected.getBoundingClientRect(),s=strip.getBoundingClientRect();if(r.right>s.right)strip.scrollLeft+=r.right-s.right;else if(r.left<s.left)strip.scrollLeft-=s.left-r.left;}

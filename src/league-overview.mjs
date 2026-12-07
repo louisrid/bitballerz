@@ -14,7 +14,7 @@ export function leagueStandingsMarkup(table,{crest=()=>''}={}){
  if(!table?.rows?.length)return '<p class="dim">league table unavailable</p>';
  const headers=['#','club','p','w','d','l','gd','pts'];
  const head='<span class="table-row table-head" role="row">'+headers.map((v,i)=>'<span role="columnheader"'+(i===1?' class="table-club"':'')+'>'+v+'</span>').join('')+'</span>';
- const cell=v=>'<span role="cell">'+e(String(v??'–'))+'</span>';
+ const cell=v=>'<span role="cell">'+e(String(v??''))+'</span>';
  return head+table.rows.map(r=>{
   const badge=crest(r),gd=r.goalDifference??((r.goalsFor??0)-(r.goalsAgainst??0));
   return '<span class="table-row'+(r.you?' is-you':'')+'" role="row"'+(r.you?' aria-label="Your club"':'')+'>'+cell(r.rank)+'<span class="table-club" role="cell">'+(badge?'<span class="table-crest">'+badge+'</span>':'')+'<span>'+e(r.name)+'</span></span>'+[r.played,r.won,r.drawn,r.lost,gd,r.points].map(cell).join('')+'</span>';
@@ -24,7 +24,7 @@ export function leagueOverviewMarkup(s,options={}){
  const d=leagueOverviewData(s),{current,divisions,level,promotion,mastery}=d;
  const form=[...Array(5-d.recent.length).fill(null),...d.recent].map(r=>{
   if(!r)return '<span class="league-result empty" aria-label="No match"><strong>·</strong></span>';
-  const code=({won:'w',drawn:'d',draw:'d',lost:'l'})[r.outcome]??(r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d'),score=Array.isArray(r.score)?r.score.join('–'):'',label=code==='w'?'win':code==='l'?'loss':'draw';
+  const code=({won:'w',drawn:'d',draw:'d',lost:'l'})[r.outcome]??(r.score?.[0]>r.score?.[1]?'w':r.score?.[0]<r.score?.[1]?'l':'d'),score=Array.isArray(r.score)?r.score.join(' : '):'',label=code==='w'?'win':code==='l'?'loss':'draw';
   return '<span class="league-result '+code+'" aria-label="'+e(label+' '+score+(r.opponent?' vs '+r.opponent:''))+'"><strong>'+code.toUpperCase()+'</strong><small>'+e(score)+'</small></span>';
  }).join('');
  const rows=divisions.map((v,i)=>({v,i})).reverse().map(({v,i},idx)=>{

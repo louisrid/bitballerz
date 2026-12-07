@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {attachRecruitmentCatalogue} from '../src/vendor/match-sim/catalogue/recruitment.mjs';
+import {newCareer,applyCommand} from '../server/career.mjs';
+const cat=attachRecruitmentCatalogue(JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url)))));
+const account={id:'19f663b4-4a4f-443c-8ed7-eaa41c72b511',club:'Reward test',abbreviation:'RWD',complete:true};
+const now=Date.UTC(2026,11,7,1);
+test('claiming an earned pack immediately opens it without adding to already banked packs',()=>{
+ const s=newCareer(account,cat,now),before=[...s.freePackTypes],gold=s.gold;
+ s.rewards.push({id:'instant-test',title:'Reward',gold:150,packs:2,packType:'progress0',claimed:false});
+ let seed=71;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ const receipt=applyCommand(s,account,cat,{action:'claim-reward',rewardId:'instant-test',openImmediately:true},now,{rng});
+ assert.equal(receipt.type,'pack');assert.equal(receipt.players.length,6);
+ assert.equal(new Set(receipt.players.map(p=>p.id)).size,6);
+ assert(receipt.players.every(p=>p.id.startsWith('fc27:')));
+ assert.equal(s.ownedIds.length,6);assert.deepEqual(s.freePackTypes,before);assert.equal(s.freePacks,before.length);
+ assert.equal(s.gold,gold+150);assert(s.rewards.find(r=>r.id==='instant-test').claimed);
+ assert.throws(()=>applyCommand(s,account,cat,{action:'claim-reward',rewardId:'instant-test',openImmediately:true},now,{rng}),/already claimed/);
+ assert.equal(s.ownedIds.length,6);
+});
