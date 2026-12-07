@@ -1,0 +1,4 @@
+# Active player catalogue
+The V177 reference snapshot is split by league into compact JSON shards. `manifest.json` defines the row schema and the attribute order. The server loader rejects duplicate IDs/names, invalid roles/ratings/attributes and counts over 1,000. The real-world provenance and snapshot date are inherited from the prior draft; this is not a new independent ratings verification.
+The active pool is shared by the live shop and all pack types. Existing owned cards retain their IDs, stats and legal lineups through a historical resolver; immutable past matches and existing English exhibition/opponent fixtures remain separate. No account reset or economic change is required.
+Use `npm run catalogue:summary` or `npm run catalogue:query -- "name"` from the repository root. Never output the raw catalogue to chat.

@@ -1,7 +1,7 @@
 // One-time developer-authorised production account rebalance. No client action.
 import {DIVISIONS,ROLES,careerDivision,applyCommand,pendingMatches,fictionalRoster} from './career.mjs';
 import {DIVISION_RULES,normalGoldReserve,rebuildSquadRating} from './progression-balance.mjs';
-import {recruitmentPlayers} from './world-market.mjs';
+import {recruitmentPlayers,legacyRecruitmentPlayers} from './world-market.mjs';
 import {cardPosition} from '../src/squad-tools.mjs';
 import {hash32} from '../src/preview-fixtures.mjs';
 export const REBALANCE_ISSUED_MS=1796525883552;
@@ -39,7 +39,7 @@ export async function applyRequestedRebalance(s,tx,a,catalogue,now){
  let roster=null;
  if(target==='louis'){
   previous.ownedIds=[...s.ownedIds];previous.starters=structuredClone(s.starters);previous.lineup=[...s.lineup];previous.formation=s.formation;
-  const old=new Map([...recruitmentPlayers(catalogue),...s.starters].map(p=>[p.id,p]));
+  const old=new Map([...legacyRecruitmentPlayers(catalogue),...recruitmentPlayers(catalogue),...s.starters].map(p=>[p.id,p]));
   for(const [id,row] of Object.entries(s.performance?.players??{})){const p=old.get(id);if(p){row.name??=p.name;row.position??=cardPosition(p);row.ovr??=p.ovr;}}
   s.signingsTotal=Math.max(s.signingsTotal??0,new Set(s.ownedIds).size);
   roster=replacementSquad(s,catalogue,d);s.starters=roster.starters;s.ownedIds=roster.ownedIds;

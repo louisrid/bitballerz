@@ -3,6 +3,7 @@ import {getDatabase} from '@netlify/database';
 import {readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {gunzipSync} from 'node:zlib';
+import {attachRecruitmentCatalogue} from '../../src/vendor/match-sim/catalogue/recruitment.mjs';
 import {renameCatalogue} from '../../src/vendor/match-sim/catalogue/aliases.mjs';
 import {postgresCareerStore} from '../../server/career-store.mjs';
 import {PREVIEW_SITE,PREVIEW_ACCOUNT_STORE,LIVE_ACCOUNT_STORE,isGamePreview} from './career-host.mjs';
@@ -15,7 +16,7 @@ function loadCatalogue(){
  if(!catalogue){
   const bundled=resolve(process.cwd(),'src/vendor/match-sim/catalogue/catalogue.json.gz');
   const source=new URL('../../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url);
-  catalogue=renameCatalogue(JSON.parse(gunzipSync(readFileSync(existsSync(bundled)?bundled:source)).toString('utf8')));
+  catalogue=attachRecruitmentCatalogue(renameCatalogue(JSON.parse(gunzipSync(readFileSync(existsSync(bundled)?bundled:source)).toString('utf8'))));
  }
  return catalogue;
 }

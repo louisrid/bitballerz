@@ -13,7 +13,7 @@ import { claimDailyLogin, claimMatchGold, dailyLoginOffer, initialiseWaveRewards
 import { ensureSeason } from './seasons.mjs';
 import {unlockObjectives,objectivesView,recordPremierPoints,unlockPremierMastery,premierMasteryView,COMPACT_OBJECTIVES_START_MS} from './objectives.mjs';
 import {buildClubHistory} from './club-history.mjs';
-import {recruitmentPlayers,worldShopPreview,packPlayerPool} from './world-market.mjs';
+import {recruitmentPlayers,legacyRecruitmentPlayers,worldShopPreview,packPlayerPool} from './world-market.mjs';
 import {PROGRESSION_START_MS,DIVISION_STRENGTH,CAREER_STORAGE,CAREER_EARNINGS,CAREER_GOAL_GOLD,CAREER_GOAL_CAP,opponentTarget,divisionOpponentIndex,upgradeOpponent} from './progression-balance.mjs';
 import {ECONOMY_V10_START_MS,V10_MATCH_EARNINGS,V10_GOAL_GOLD,V10_GOAL_CAP,V10_STORAGE,V10_NPC_EASE,V10_OPPONENT_BOOST,V10_SHOP_PRICES} from './economy-balance.mjs';
 import {newDivisionTable,recordDivisionRound,divisionTableView} from './division-table.mjs';
@@ -92,7 +92,7 @@ export function fictionalRoster(key,ovr){
  });
 }
 const catalogueIndexes=new WeakMap();
-function catalogueIndex(catalogue){let index=catalogueIndexes.get(catalogue);if(!index){index=new Map(recruitmentPlayers(catalogue).map(p=>[p.id,p]));catalogueIndexes.set(catalogue,index);}return index;}
+function catalogueIndex(catalogue){let index=catalogueIndexes.get(catalogue);if(!index){index=new Map((catalogue.recruitment?[...legacyRecruitmentPlayers(catalogue),...recruitmentPlayers(catalogue)]:recruitmentPlayers(catalogue)).map(p=>[p.id,p]));catalogueIndexes.set(catalogue,index);}return index;}
 function inventory(state,index){return [...state.starters,...state.ownedIds.map(id=>index.get(id)).filter(Boolean)]}
 function group(p){return ['RB','CB','LB','DEF'].includes(p)?'DEF':['CM','CDM','CAM','MID'].includes(p)?'MID':['RW','ST','LW','FWD'].includes(p)?'FWD':p}
 export const compatible=fitsRole;
@@ -307,7 +307,7 @@ export function shopFor(catalogue,now,state=null){
   const slot=Math.floor(now/SHOP_ROTATION_MS),owned=new Set(state?.ownedIds??[]);
   let offers;
   if(state){
-   if(state.worldMarket?.slot!==slot||!Array.isArray(state.worldMarket.ids))state.worldMarket={slot,ids:worldShopPreview(catalogue,slot,owned).map(p=>p.id)};
+   if(state.worldMarket?.slot!==slot||!Array.isArray(state.worldMarket.ids)||(catalogue.recruitmentRevision&&state.worldMarket.revision!==catalogue.recruitmentRevision))state.worldMarket={slot,ids:worldShopPreview(catalogue,slot,owned).map(p=>p.id),...(catalogue.recruitmentRevision?{revision:catalogue.recruitmentRevision}:{})};
    const index=catalogueIndex(catalogue),tiers=new Set();
    // Migrate existing 15-card slates without restocking previously purchased cards.
    state.worldMarket.ids=state.worldMarket.ids.filter(id=>{const p=index.get(id);if(!p||tiers.has(p.rarity))return false;tiers.add(p.rarity);return true;});
@@ -412,7 +412,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
   if(state.gold<offer.price)throw err(409,'Not enough gems.');
   const owned=inventory(state,index);
   const roles=['welcome','welcome40'].includes(offer.key)?ROLES:rolesFor(state.formation??DEFAULT_FORMATION);
-  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-packState.welcomePacksRemaining),preferredClubIds:new Set(catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},packPlayerPool(catalogue,offer,now>=PROGRESSION_START_MS),owned,roles,rng);
+  const players=drawPack({...offer,focus,welcomeIndex:Math.max(0,10-packState.welcomePacksRemaining),preferredClubIds:new Set(catalogue.recruitment?recruitmentPlayers(catalogue).filter(p=>p.sourceLeague==='Premier League').map(p=>p.clubId):catalogue.clubs.filter(c=>c.division==='Premier League').map(c=>c.id))},packPlayerPool(catalogue,offer,now>=PROGRESSION_START_MS),owned,roles,rng);
   if(offer.key==='welcome40'&&players.length!==40)throw err(409,'Welcome pack needs 40 available players. No pack was consumed.');
   if(!players.length&&!offer.free)throw err(409,'This pack has too few unowned players. No gems spent.');
   if(redeemWelcome)claimReward(state,'welcome',now,division);

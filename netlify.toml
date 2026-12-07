@@ -5,9 +5,9 @@
 [build.environment]
   NODE_VERSION = "22"
 [functions.career]
-  included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz"]
+  included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz", "src/vendor/match-sim/catalogue/recruitment/*.json"]
 [functions.offline-careers]
-  included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz"]
+  included_files = ["src/vendor/match-sim/catalogue/catalogue.json.gz", "src/vendor/match-sim/catalogue/recruitment/*.json"]
 [[headers]]
   for = "/sw.js"
   [headers.values]

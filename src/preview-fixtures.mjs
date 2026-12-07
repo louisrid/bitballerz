@@ -16,8 +16,8 @@ export function makePreview(catalogue, homeId, now=Date.now()) {
  return {fixture,home,away,kickoffMs:slot*SCHEDULE.slotMs};
 }
 export function shopPreview(catalogue, now=Date.now(), rotationMs=600000,seed,excluded=new Set(),balanced=false,modern=false) {
- const slot=seed??Math.floor(now/rotationMs); const players=catalogue.clubs.flatMap(c=>c.players);
- const premier=new Set(catalogue.clubs.filter(c=>c.division==='Premier League').flatMap(c=>c.players.map(p=>p.id)));
+ const slot=seed??Math.floor(now/rotationMs); const players=catalogue.recruitment??catalogue.clubs.flatMap(c=>c.players);
+ const premier=new Set(catalogue.recruitment?players.filter(p=>p.sourceLeague==='Premier League').map(p=>p.id):catalogue.clubs.filter(c=>c.division==='Premier League').flatMap(c=>c.players.map(p=>p.id)));
  const sorted=(rarity,count,preferredCount)=>{
   const pool=players.filter(p=>!excluded.has(p.id)&&p.rarity.toLowerCase()===rarity).map(p=>({p,k:hash32(`${slot}:${p.id}`)})).sort((a,b)=>a.k-b.k||a.p.id.localeCompare(b.p.id)).map(x=>x.p);
   const preferred=pool.filter(p=>premier.has(p.id)).slice(0,preferredCount),chosen=new Set(preferred.map(p=>p.id));

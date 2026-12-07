@@ -1,5 +1,5 @@
-// Fictional continental recruitment pool; not a current real-world roster.
-// Existing English fixture clubs, historical player IDs and ratings stay intact.
+// Historical continental cards: retained ONLY to resolve already-owned IDs and legacy test fixtures.
+// Production recruitment uses the bounded reference catalogue attached by the host.
 const nations=[
  ['es','Spain','La Liga','Mateo Álvaro Diego Hugo Pablo Iker Adrián Lucas Sergio Nicolás Javier Marco','Varela Soler Rivas Montiel Vidal Cano Llorente Salcedo Molina Aranda Lago Santos Mena Reyes Vega Sierra Cortés Ruiz Prieto Alba','Madrid Royals|Barcelona Azul|Sevilla Union|Valencia Coast|Bilbao Red|Vigo Atlantic|Girona City|Granada Athletic|Oviedo Blues|Elche Verde'],
  ['de','Germany','Bundesliga','Felix Jonas Leon Lukas Emil Noah Finn Julian Paul Anton Max Lennart','Keller Vogel Hahn Weber Brandt Sommer Kramer Bauer Fuchs Wolf Berger Koch Neumann Wagner Schulz Beck Roth Winter Klein Bergmann','Munich Reds|Dortmund Gold|Leipzig Union|Leverkusen Athletic|Frankfurt Eagles|Stuttgart City|Bremen Green|Mainz Red|Augsburg Union|Freiburg Forest'],
@@ -34,12 +34,16 @@ export const EUROPEAN_PLAYERS=Object.freeze(nations.flatMap(([country,countryNam
   return Object.freeze({id,clubId,name,number:i+1,position,primaryPosition:position,gamePositions:[position],secondaryPositions:[],ovr,rarity:rarity(ovr),attributes:Object.freeze(attributes),nationalityCode:country.toUpperCase(),attributeStatus:'continental-provisional',positionStatus:'fictional-role',sourceLeague:league,sourceClub:club,sourceCountry:countryName,squadRole:i<11?'starter':'bench'});
  }));
 }));
-const cache=new WeakMap();
+const cache=new WeakMap(),legacyCache=new WeakMap();
+export function legacyRecruitmentPlayers(catalogue){
+ let all=legacyCache.get(catalogue);
+ if(!all){all=[...catalogue.clubs.flatMap(c=>c.players.map(p=>({...p,sourceLeague:c.division,sourceClub:c.name,sourceCountry:'England'}))),...EUROPEAN_PLAYERS];legacyCache.set(catalogue,all);}
+ return all;
+}
 export function recruitmentPlayers(catalogue){
  let data=cache.get(catalogue);
  if(!data){
-  const english=catalogue.clubs.flatMap(c=>c.players.map(p=>({...p,sourceLeague:c.division,sourceClub:c.name,sourceCountry:'England'})));
-  const all=[...english,...EUROPEAN_PLAYERS],decks={};
+  const all=catalogue.recruitment??legacyRecruitmentPlayers(catalogue),decks={};
   for(const tier of ['Diamond','Super','Rare','Uncommon','Base']){
    const groups=new Map();
    for(const p of all)if(p.rarity===tier){const group=groups.get(p.sourceLeague)||[];group.push(p);groups.set(p.sourceLeague,group);}
@@ -67,5 +71,6 @@ export function worldShopPreview(catalogue,slot,excluded=new Set()){
 // Preserve legacy and specialist pack pools. New division and squad builder
 // packs gain more eligible cards, without changing prices, ranges or odds.
 export function packPlayerPool(catalogue,offer,world=false){
+ if(catalogue.recruitment)return recruitmentPlayers(catalogue);
  return world&&(/^(progress[0-6]|squad2|welcome40)$/.test(offer.baseKey??offer.key))?recruitmentPlayers(catalogue):catalogue.clubs.flatMap(c=>c.players);
 }

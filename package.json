@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "catalogue:summary": "node scripts/recruitment-catalogue.mjs",
+    "catalogue:query": "node scripts/recruitment-catalogue.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "11.1.12",

@@ -1,0 +1,97 @@
+{
+  "revision": "fc27-2026-09-12-1000",
+  "sourceSnapshot": "2026-09-12",
+  "source": "LakshmiKanth11/EA_FC_ANALYSIS (unofficial EA ratings snapshot; inherited from V177)",
+  "count": 1000,
+  "columns": [
+    "sourceId",
+    "name",
+    "ovr",
+    "position",
+    "sourceClub",
+    "nationality",
+    "attributes"
+  ],
+  "outfield": [
+    "speed",
+    "attacking",
+    "defensive",
+    "crossing",
+    "passing",
+    "longShots",
+    "finishing",
+    "headers",
+    "strength",
+    "interceptions",
+    "tackling",
+    "positioning",
+    "dribbling"
+  ],
+  "keepers": [
+    "saving",
+    "passing",
+    "baseConfidence"
+  ],
+  "leagues": [
+    {
+      "name": "Premier League",
+      "country": "England",
+      "file": "premier-league.json",
+      "count": 350
+    },
+    {
+      "name": "Championship",
+      "country": "England",
+      "file": "championship.json",
+      "count": 200
+    },
+    {
+      "name": "League One",
+      "country": "England",
+      "file": "league-one.json",
+      "count": 75
+    },
+    {
+      "name": "League Two",
+      "country": "England",
+      "file": "league-two.json",
+      "count": 75
+    },
+    {
+      "name": "La Liga",
+      "country": "Spain",
+      "file": "la-liga.json",
+      "count": 75
+    },
+    {
+      "name": "Bundesliga",
+      "country": "Germany",
+      "file": "bundesliga.json",
+      "count": 60
+    },
+    {
+      "name": "Serie A",
+      "country": "Italy",
+      "file": "serie-a.json",
+      "count": 60
+    },
+    {
+      "name": "Ligue 1",
+      "country": "France",
+      "file": "ligue-1.json",
+      "count": 45
+    },
+    {
+      "name": "Primeira Liga",
+      "country": "Portugal",
+      "file": "primeira-liga.json",
+      "count": 30
+    },
+    {
+      "name": "Eredivisie",
+      "country": "Netherlands",
+      "file": "eredivisie.json",
+      "count": 30
+    }
+  ]
+}
