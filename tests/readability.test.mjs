@@ -119,13 +119,18 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#008a25','gold-fill':'#008a25','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#00991b','gold-fill':'#00991b','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
  const lum=hex=>hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
- assert(1.05/(lum('#008a25')+.05)>=4.5,'white text on shared green must meet WCAG AA contrast');
+ assert(lum('#00991b')>lum('#008a25'),'normal green is brighter than V194');
+ assert(lum('#00c52b')>lum('#00991b'),'claim fill is lighter than the normal green');
+ assert(1.05/(lum('#00350d')+.05)>=4.5,'white ink contrasts with the dark label edge');
+ assert(css.includes('--gem-ink-edge: #00350d;'));assert(css.includes('--gem-progress-fill: #00c52b;'));
+ assert(career.includes('text-shadow:var(--gem-ink-shadow)'));
+ assert(career.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill));'));
 });
 
 test('v120 neutral outlines use one solid divider colour',()=>{
@@ -227,7 +232,7 @@ test('v126 white section rules and borderless pitch players',()=>{
 
 test('v128 shared deep green accents preserve contrast and pitch colours',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
- for(const key of ['gold','gold-mid','gold-deep','gold-fill'])assert(tokens.includes('--'+key+': #008a25;'));
+ for(const key of ['gold','gold-mid','gold-deep','gold-fill'])assert(tokens.includes('--'+key+': #00991b;'));
  assert(css.includes('.career-app .currency-cluster .currency-gold #gold-amount{color:#fff;}'));
  assert(css.includes('.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));
  assert(css.includes('background:#10291b;'));
@@ -746,4 +751,14 @@ test('V194 horizontal player rows and profiles share white fitted names and posi
  assert(layout.includes('grid-template-rows:auto;'));assert(layout.includes('grid-template-rows:auto auto;'));
  assert(layout.includes('.player-info :is(.player-name,.player-name-line,.player-position)'));
  assert(layout.includes('color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;'));
+});
+
+test('V195 shared vivid green and lighter claim fill use the palette tokens without changing movement',()=>{
+ const css=read('src/career-preview.css'),tokens=read('src/typography.css');
+ assert(tokens.includes('--gold-fill: #00991b;'));
+ assert(tokens.includes('--gem-progress-fill: #00c52b;'));
+ assert(css.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill));transform-origin:bottom center;'));
+ assert(css.includes('transition:transform 1100ms'));
+ assert(css.includes('text-shadow:var(--gem-ink-shadow)'));
+ for(const p of ['src/typography.css','src/career-preview.css','src/style.css','src/match-preview.css','src/career-preview.mjs'])assert(!/#008a25\b|#00bb25\b/i.test(read(p)),p);
 });
