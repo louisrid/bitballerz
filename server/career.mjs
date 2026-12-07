@@ -329,7 +329,13 @@ export function shopFor(catalogue,now,state=null){
  return {slot,nextRefresh:(day+1)*UTC_DAY_MS,refreshPrice:SHOP_REFRESH_PRICE,players:shopPreview(catalogue,now,UTC_DAY_MS,count?day+':'+state.accountId+':'+count:undefined,new Set(state?.ownedIds??[])).map(p=>offerSummary(p))};
 }
 export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}){
- prepareCareer(state);repairLineup(state,catalogue);if(body.action==='sync')return null;
+ prepareCareer(state);repairLineup(state,catalogue);
+ if(body.action==='sync'){
+  if(body.startWhenReady!==true||!state.awaitingXI||state.lineup?.filter(Boolean).length!==11)return null;
+  try{validateLineup(state,state.lineup,catalogueIndex(catalogue),state.formation??DEFAULT_FORMATION);}
+  catch(error){if(error.status===400)return null;throw error;}
+  return applyCommand(state,account,catalogue,{action:'start-career'},now,{rng});
+ }
  if(body.action==='claim-gold'){
   // Otherwise repeated claims while an old backlog is being settled turn one
   // offline bank into many banks. Wait for the authoritative ledger to catch up.
@@ -387,6 +393,7 @@ export function applyCommand(state,account,catalogue,body,now,{rng=randomInt}={}
    if(!Array.isArray(ids)||ids.length!==11||ids.some((id,i)=>id!==null&&(typeof id!=='string'||!canField(owned.get(id),roles[i]))))throw err(400,'Select owned players in their natural positions.');
    const filled=ids.filter(id=>id!==null);if(new Set(filled).size!==filled.length)throw err(400,'Select different players.');
    state.formation=formation;state.lineup=[...ids];state.lineupRevision=revision+1;
+   if(body.startWhenReady===true&&filled.length===11)return applyCommand(state,account,catalogue,{action:'start-career'},now,{rng});
    return {type:'lineup',effectiveSlot:null,tick:0};
   }
   const lineup=validateLineup(state,ids,index,formation);

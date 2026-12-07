@@ -53,6 +53,7 @@ export function createCareerHandler({authenticate,store,catalogue,clock=Date.now
     if(body.action==='sync'){
      settled=await settleCareer(state,tx,account,catalogue,clock(),settlementOptions);
      if(accountRebalance)adjustment=await applyRequestedRebalance(state,tx,account,catalogue,clock());
+     if(state.awaitingXI&&body.startWhenReady===true)receipt=applyCommand(state,account,catalogue,body,clock(),commandOptions);
     }else{
      const previous=await tx.receipt(body.commandId);
      if(previous){if(previous.action!==body.action)throw Object.assign(new Error('Command ID already used.'),{status:409});receipt=previous.receipt;}

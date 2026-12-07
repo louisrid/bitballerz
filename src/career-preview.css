@@ -3397,3 +3397,57 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  margin:0;padding:0;color:#fff!important;
 }
 .career-app .player-card-entry .player-kit{--text-kit-number:46cqi;}
+
+/* V187: compact squad board. The pack and reserve card sizes stay unchanged.
+   Fit the whole starting XI into the mobile viewport before the club section. */
+.career-app[data-page="squad"] #content{
+ background:#000;gap:6px;
+}
+.career-app[data-page="squad"] #detail{gap:4px;}
+.career-dashboard[data-page="squad"] .back{min-height:36px;}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet.setup-pitch:has(.empty-slot){
+ --squad-card-height:clamp(84px,calc((var(--career-viewport-height,100dvh) - 156px) / var(--formation-rows,4) - 5px),104px);
+ background:#000!important;background-image:none!important;
+ border:0!important;box-shadow:none!important;outline:0;
+ margin:0;padding:2px 0 0;gap:4px;
+ grid-auto-rows:auto;align-content:start;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row,
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet:not(:has(.formation-row > :nth-child(5))) .formation-row{
+ --player-tile-width:min(72px,calc((100cqi - 16px) / 5));
+ --player-tile-height:var(--squad-card-height);
+ --player-tile-kit:clamp(20px,calc(var(--squad-card-height) * .25),26px);
+ gap:4px;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row>.player-card-entry{
+ grid-template-rows:var(--player-tile-kit) minmax(min-content,1fr) auto;
+ min-height:var(--squad-card-height);height:auto;aspect-ratio:auto;
+ padding:2px;gap:1px;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row>.player-card-entry .player-name{
+ font-size:var(--text-tiny);line-height:1.05;white-space:normal;
+ overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row>.player-card-entry .player-card-meta{
+ min-height:0;padding:1px 2px 2px;gap:0;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row>.player-card-entry .player-card-meta .player-rating{
+ font-size:var(--text-subheader);line-height:1;padding:0;
+}
+.career-app[data-page="squad"] #content .formation-pitch.team-sheet .formation-row>.player-card-entry .player-card-meta .tile-role{
+ display:block;font-size:var(--text-version);line-height:1;
+}
+.career-app[data-page="squad"] #content .club-roster-heading{
+ margin:6px 0 0;padding:0;border:0;box-shadow:none;
+}
+.career-app[data-page="squad"] #content .bench-strip.club-roster{
+ border:0!important;box-shadow:none!important;padding:0;margin:0;
+}
+.career-app[data-page="squad"] #content .manage-controls{gap:8px;}
+.career-app[data-page="squad"] #content #auto-lineup{flex:1;min-width:0;width:auto;min-height:44px;padding:6px 10px;}
+.career-app[data-page="squad"] #content .squad-view-player{
+ flex:0 0 auto;min-height:44px;padding:6px 14px;
+ background:#171717;border:0;color:#fff;border-radius:var(--radius-s);
+ font-size:var(--text-small);
+}

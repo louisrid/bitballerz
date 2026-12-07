@@ -56,3 +56,21 @@ test('all 92 club templates and every career division use only reference-player 
   for(const team of active.fixture.teams){assert.equal(new Set(team.players.map(p=>p.id)).size,11);for(const p of team.players){assert(ids.has(p.id));assert.equal(p.role,byId.get(p.id).position);}}
  }
 });
+
+test('a complete best XI starts the new career without another button, partial XI does not',()=>{
+ const s=newCareer(account,cat,now);
+ const partial=applyCommand(s,account,cat,{action:'set-lineup',auto:true,startWhenReady:true},now);
+ assert.equal(partial.type,'lineup');assert.equal(s.awaitingXI,true);assert.equal(s.active,null);
+ let seed=13;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ applyCommand(s,account,cat,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng});
+ const started=applyCommand(s,account,cat,{action:'set-lineup',auto:true,startWhenReady:true},now);
+ assert.equal(started.type,'career-start');assert.equal(s.awaitingXI,false);assert(s.active);assert.equal(s.lineup.filter(Boolean).length,11);assert.equal(s.stats.played,0);
+ assert.equal(applyCommand(s,account,cat,{action:'sync',startWhenReady:true},now),null);
+});
+test('a previously saved complete XI starts on next opted-in sync',()=>{
+ const s=newCareer(account,cat,now);let seed=13;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ applyCommand(s,account,cat,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},now,{rng});
+ applyCommand(s,account,cat,{action:'set-lineup',auto:true},now);assert.equal(s.awaitingXI,true);
+ assert.equal(applyCommand(s,account,cat,{action:'sync',startWhenReady:true},now).type,'career-start');
+ assert.equal(s.awaitingXI,false);assert(s.active);
+});

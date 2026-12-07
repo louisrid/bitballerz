@@ -92,7 +92,7 @@ test('v101 shares the thinner black theme and keeps critical mobile controls',()
  assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
  assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerMarkup(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
- assert(js.indexOf('<div class="segmented manage-style"')<js.indexOf('<div class="formation-pitch team-sheet'));
+ assert(!js.includes('<div class="segmented manage-style"'));assert(html.includes('id="tactic-menu"'));
  assert(html.includes('id="claim-gold"'));assert(js.includes('data-shop-tab="rewards"'));
  for(const target of ['.player-hero','.league-full','.friend-lineup','.settings-card','.live-player','.objective-card','.team-sheet','.dock-pill'])assert(css.includes(target));
 });
@@ -433,7 +433,7 @@ test('v148 waiting screen has no simulation and a clean unmarked tactics board',
  const js=read('src/career-preview.mjs'),html=read('career-preview.html'),css=read('src/career-preview.css');
  assert(html.includes('id="match-locked"'));
  assert(js.includes('match=next.active?.fixture?createCareerMatch(next.active.fixture):null'));
- assert(js.includes('id="start-career"'));assert(js.includes('class="formation-player player-card-entry empty-slot'));
+ assert(!js.includes('id="start-career"'));assert(js.includes('class="formation-player player-card-entry empty-slot'));
  assert(css.includes('.formation-pitch.team-sheet::after{content:none;display:none;}'));
 });
 
@@ -535,7 +535,7 @@ test('packs, starting XI and club reserves use one full-name card layout',()=>{
  assert(squad.includes('formation-player player-card-entry'));
  assert(squad.includes('club-player player-card-entry'));
  assert(squad.includes('tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))'));
- assert(squad.includes("command('set-lineup',{auto:true})"));
+ assert(squad.includes("command('set-lineup',{auto:true,startWhenReady:true})"));
  assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
 });
 
@@ -581,4 +581,20 @@ test('vertical cards share a dark rating and position panel with larger white nu
  assert(panel.includes('font-size:var(--text-header);line-height:1;'));
  assert(panel.includes('--text-kit-number:46cqi;'));
  assert(panel.includes('color:#fff!important'));
+});
+
+test('V187 compact squad contains no secondary controls or instruction strip',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),html=read('career-preview.html');
+ const squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
+ for(const unwanted of ['manage-top','manage-status','xi-unit-ratings','manage-style','sheet-bar','sheet-hint','start-career','get-players','setup-actions','open player packs','data-tactic','best xi saved','formation-options'])assert(!squad.includes(unwanted),unwanted);
+ assert(squad.includes('class="career-action auto-xi"'));assert(squad.includes('aria-label="Starting XI"'));assert(squad.includes('aria-label="Top ten reserves"'));
+ assert(html.includes('id="tactic-menu"'));assert(js.includes("document.querySelectorAll('#tactic-menu [data-tactic]')"));
+ const layout=css.slice(css.indexOf('/* V187:'));
+ assert(layout.includes('border:0!important;box-shadow:none!important'));
+ assert(layout.includes('--player-tile-width:min(72px'));
+ assert(layout.includes('--squad-card-height:clamp(84px,calc((var(--career-viewport-height,100dvh) - 156px)'));
+ assert(layout.includes('min-height:var(--squad-card-height);height:auto;aspect-ratio:auto;'));
+ assert(js.includes("next==='squad'&&previous!=='player-card'?0:"));
+ assert(js.includes('startWhenReady:true'));assert(!js.includes('best xi saved'));
+ assert(read('server/career-handler.mjs').includes('state.awaitingXI&&body.startWhenReady===true'));
 });
