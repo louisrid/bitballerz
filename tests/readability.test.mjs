@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {playerNameLines,packPlayerTile} from '../src/player-design.mjs';
+import {playerNameLines,playerNameRows,playerMarkup,packPlayerTile} from '../src/player-design.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the approved semantic typography scale',()=>{
  const css=read('src/typography.css');
@@ -667,4 +667,20 @@ test('V191 vertical player names have two equal rows, preserve all name componen
  assert(css.includes('grid-template-rows:repeat(2,calc(var(--text-tiny) * 1.08))'));
  assert(css.includes('min(var(--text-tiny),calc(100cqi / var(--name-units,1)))'));
  assert(css.includes('white-space:nowrap;overflow-wrap:normal;word-break:normal;'));
+});
+
+test('V192 player name fitting is shared across cards, store, profiles, records and live lineups',()=>{
+ const player={name:'Trent Alexander-Arnold',ovr:84,position:'RB',number:66};
+ const rows=playerNameRows(player.name);
+ for(const markup of [playerMarkup(player),packPlayerTile(player)]){
+  assert(markup.includes(rows));assert.equal((markup.match(/class="player-name-line"/g)||[]).length,2);
+  assert(markup.includes('aria-label="Trent Alexander-Arnold"'));
+ }
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),preview=read('src/match-preview.mjs');
+ for(const use of ['playerNameRows(r.p.name)','playerNameRows(r.player.name)','playerNameRows(x.name)'])assert(js.includes(use),use);
+ assert(js.includes('nameCell.innerHTML=playerNameRows(r.p.name)'));
+ assert(!js.includes("['.live-name',displayPlayerName(r.p.name)]"));
+ assert(preview.includes('playerMarkup(p)'));
+ assert(css.includes('.live-player:not(.live-head) .live-name,.record-player,.club-profile-player:not(.club-profile-head) .player-name'));
+ assert(css.includes('.career-app :is(.player-name,.live-name,.record-player)>.player-name-line{'));
 });

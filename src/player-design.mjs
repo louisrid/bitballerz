@@ -45,7 +45,7 @@ export function playerKit(player, paint, trim, size = '') {
 export function playerMarkup(player, paint, trim, {position = true} = {}) {
   const name = escapeText(displayPlayerName(player.name));
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}">${name}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}" aria-label="${name}">${playerNameRows(player.name)}</span>${role}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
 
 /* Legacy tile entry point delegates to the one shared vertical card. */
@@ -96,9 +96,13 @@ function nameLineUnits(value){
  }
  return Math.max(1,Math.ceil((width+.25)*100)/100);
 }
+/* Shared escaped name rows for every player name block, not just pack cards. */
+export function playerNameRows(value){
+ return playerNameLines(value).map(line=>`<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`).join(' ');
+}
 /* Pack cards mirror the tactics order, with the complete available player name. */
 export function packPlayerTile(player,paint,trim,role=primaryPosition(player)){
  const name=escapeText(displayPlayerName(player.name)),rating=escapeText(player.ovr??'');
- const lines=playerNameLines(player.name).map(line=>`<span class="player-name-line" style="--name-units:${nameLineUnits(line)}">${escapeText(line)}</span>`).join(' ');
+ const lines=playerNameRows(player.name);
  return `${playerKit(player,paint,trim,'tile')}<strong class="player-name" title="${name}" aria-label="${name}">${lines}</strong><span class="player-card-meta"><strong class="player-rating">${rating}</strong><strong class="tile-role">${escapeText(role)}</strong></span>`;
 }

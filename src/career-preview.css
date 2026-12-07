@@ -3481,9 +3481,21 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  align-content:center;align-items:center;justify-items:center;gap:0;
  width:100%;min-width:0;max-width:100%;margin:0;letter-spacing:0;
 }
-.career-app .player-card-entry .player-name>.player-name-line{
+.career-app :is(.player-name,.live-name,.record-player)>.player-name-line{
  --text-player-name-fit:min(var(--text-tiny),calc(100cqi / var(--name-units,1)));
  font-size:var(--text-player-name-fit);line-height:1;letter-spacing:0;
  display:block;max-width:100%;white-space:nowrap;overflow-wrap:normal;word-break:normal;
  text-align:center;text-transform:none!important;
 }
+
+/* V192: the same two name rows and per-line fitting in horizontal cards,
+   the transfer market, profiles, career records and live/club lineup tables.
+   Keep their existing columns and left alignment. */
+.career-app :is(.player-info .player-name,.live-player:not(.live-head) .live-name,.record-player,.club-profile-player:not(.club-profile-head) .player-name):has(>.player-name-line){
+ display:grid!important;container-type:inline-size;
+ grid-template-rows:repeat(2,calc(var(--text-tiny) * 1.08));
+ align-content:center;align-items:center;justify-items:start;gap:0;
+ width:100%;min-width:0;max-width:100%;min-height:0;max-height:none;
+ white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:0;
+}
+.career-app :is(.player-info .player-name,.live-name,.record-player,.club-profile-player .player-name)>.player-name-line{text-align:left;}
