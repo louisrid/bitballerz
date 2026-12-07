@@ -3,7 +3,7 @@ let matchFocus=null;
 import { createScheduledMatch, createPitchPlayback, readState, Pitch, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
 import { makePreview, divisionClubs } from './preview-fixtures.mjs';
 const $=id=>document.getElementById(id);
-import {escapeText as e, rarityClass, playerMarkup, attributeBars,displayPlayerName} from './player-design.mjs?v=187';
+import {escapeText as e, rarityClass, playerMarkup, attributeBars,displayPlayerName} from './player-design.mjs?v=188';
 const catalogueURL=new URL('./vendor/match-sim/catalogue/catalogue.json',import.meta.url);
 const advancePitch=createPitchPlayback();
 let catalogue,fixtureInfo,match,pitch,lastState,frameId,selectedClub,page='home',previewClock=null,detailSecond=-1,activePlayer=null,profileBack='squad';
@@ -19,6 +19,7 @@ function view(next){
  if(next!=='home')matchFocus?.close();
  if(page!==next)document.querySelector('.phone').scrollTop=0;
  page=next;$('home').hidden=next!=='home';$('detail').hidden=next==='home';
+ $('preview-back-row').hidden=$('back').hidden=next==='home';$('back').setAttribute('aria-label',next==='profile'?'Back to previous screen':'Back to home');
  if(next==='home')return;
  const club=catalogue.clubs.find(c=>c.id===selectedClub);
  if(next==='match'){matchDetails();return;}

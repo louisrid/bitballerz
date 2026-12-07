@@ -39,12 +39,12 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
     />
     <meta name="theme-color" content="#000000" />
     <title>bitballerz | Exhibition</title>
-    <link rel="stylesheet" href="./src/viewport.css?v=187" />
+    <link rel="stylesheet" href="./src/viewport.css?v=188" />
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=187" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=187" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=187" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=187" />
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=188" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=188" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=188" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=188" />
   </head>
   <body class="career-app exhibition-app">
     <main class="phone phone-frame">
@@ -92,27 +92,29 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
         </nav>
       </section>
       <section id="detail" hidden>
-        <button id="back" class="back">Back</button>
         <div id="content"></div>
       </section>
-      <footer><a href="./?club=1" id="exit">Club</a></footer>
       <div role="status" id="error" hidden></div>
       <dialog id="match-focus" aria-labelledby="match-focus-title">
         <div id="match-focus-surface">
           <div class="focus-toolbar">
             <h2 id="match-focus-title">Live match</h2>
-            <button id="match-focus-close" type="button">Back</button>
           </div>
           <div id="match-focus-mount"></div>
-          <div class="focus-toolbar">
+          <div class="focus-toolbar focus-actions">
             <button id="match-focus-stats" type="button">Match stats</button
             ><button id="match-device-fullscreen" type="button" hidden>
               Device full screen
             </button>
           </div>
+          <div class="nav-back-row focus-back-row" id="focus-back-row"><button type="button" id="match-focus-close" class="nav-back" aria-label="Return to match dashboard"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         </div>
       </dialog>
     </main>
-    <script type="module" src="./src/match-preview.mjs?v=187"></script>
+    <nav class="preview-bottom-nav phone-frame" aria-label="Preview navigation">
+      <div class="nav-back-row" id="preview-back-row" hidden><button type="button" id="back" class="nav-back" aria-label="Go back" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <a href="./?club=1" id="exit">Club</a>
+    </nav>
+    <script type="module" src="./src/match-preview.mjs?v=188"></script>
   </body>
 </html>

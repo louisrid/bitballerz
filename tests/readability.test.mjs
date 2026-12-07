@@ -592,9 +592,29 @@ test('V187 compact squad contains no secondary controls or instruction strip',()
  const layout=css.slice(css.indexOf('/* V187:'));
  assert(layout.includes('border:0!important;box-shadow:none!important'));
  assert(layout.includes('--player-tile-width:min(72px'));
- assert(layout.includes('--squad-card-height:clamp(84px,calc((var(--career-viewport-height,100dvh) - 156px)'));
+ assert(layout.includes('--squad-card-height:clamp(76px,calc((var(--career-viewport-height,100dvh) - 200px)'));
  assert(layout.includes('min-height:var(--squad-card-height);height:auto;aspect-ratio:auto;'));
  assert(js.includes("next==='squad'&&previous!=='player-card'?0:"));
  assert(js.includes('startWhenReady:true'));assert(!js.includes('best xi saved'));
  assert(read('server/career-handler.mjs').includes('state.awaitingXI&&body.startWhenReady===true'));
+});
+
+test('V188 back navigation is icon only and has a dedicated bottom row',()=>{
+ const html=read('career-preview.html'),js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),viewport=read('src/viewport.css');
+ const detail=html.slice(html.indexOf('<section id="detail"'),html.indexOf('</section>',html.indexOf('<section id="detail"')));
+ assert(!detail.includes('id="back"'));
+ const row=html.slice(html.indexOf('id="back-row"'),html.indexOf('class="dock-inner"'));
+ assert(row.includes('id="back" class="nav-back"'));assert(row.includes('<svg'));assert(!/>\s*back\s*</i.test(row));
+ assert.equal((html.match(/id="back"/g)||[]).length,1);
+ assert(js.includes("const ROOT_PAGES=new Set(['home','shop','account'])"));
+ assert(js.includes("$('back-row').hidden=button.hidden=!target"));
+ assert(js.includes("page==='player-card'?profileBack"));
+ assert(!css.includes('.back{position:absolute;top:0;right:0'));
+ assert(css.includes('.career-app .dock>#back-row'));
+ assert(viewport.includes('width:52px;min-width:52px'));assert(viewport.includes('height:44px;min-height:44px'));
+ assert(read('index.html').includes('id="game-back-row"'));assert(!read('src/game.js').includes("header.innerHTML=ib('arrow-left','Back'"));
+ assert(!read('src/game.js').includes("primary('backhome'"));
+ for(const path of ['career-preview.html','match-preview.html'])assert(read(path).includes('id="focus-back-row"'));
+ assert(read('match-preview.html').includes('id="preview-back-row"'));
+ assert(read('gallery.html').includes('gallery-back-row'));
 });

@@ -187,3 +187,9 @@ body:not(.career-app) footer{border-top:var(--separator-width) solid var(--secti
 
 /* V146: gem and rarity colours remain in art, not green text. */
 .rarity-uncommon .ovr{color:#fff;}
+
+/* Preview navigation follows the same separate bottom-left row. */
+.exhibition-app .preview-bottom-nav{
+ grid-row:2;display:grid;gap:4px;padding:2px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#000;
+}
+.exhibition-app .preview-bottom-nav>a{display:flex;align-items:center;min-height:44px;width:fit-content;text-decoration:none;}

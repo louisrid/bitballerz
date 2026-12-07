@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=187';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=187';
-import {mountFriendGames} from './friend-ui.mjs?v=187';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=188';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=188';
+import {mountFriendGames} from './friend-ui.mjs?v=188';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=187';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName} from './player-design.mjs?v=188';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -294,6 +294,7 @@ function changePage(next){
  $('home').hidden=next!=='home';
  $('detail').hidden=next==='home';
  document.body.dataset.page=next;
+ renderBackNavigation();
  const tab=DOCK_TABS[next]||(['squad','match'].includes(next)?'home':DOCK_TABS[previous])||document.querySelector('.dock-tab[aria-current="true"]')?.dataset.tab||'home';
  document.querySelectorAll('.dock-tab').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
  if(state)renderGuide();
@@ -1177,8 +1178,20 @@ root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
 });
-const BACK_TO={'player-card':null,'friends-search':'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home'};
-$('back').onclick=()=>changePage(page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home');
+const BACK_TO={squad:'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home','friend-match':'home'};
+const ROOT_PAGES=new Set(['home','shop','account']);
+const BACK_LABELS={home:'home',squad:'squad',shop:'shop',rewards:'rewards',collection:'collection',account:'club','friends-search':'friends','club-profile':'club profile','player-card':'player profile',match:'match',stats:'stats',leaderboards:'leaderboards'};
+function backDestination(){
+ if(ROOT_PAGES.has(page))return null;
+ const target=page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home';
+ return target&&target!==page?target:'home';
+}
+function renderBackNavigation(){
+ const target=backDestination(),button=$('back');
+ $('back-row').hidden=button.hidden=!target;
+ button.setAttribute('aria-label',target?'Back to '+(BACK_LABELS[target]??target):'Go back');
+}
+$('back').onclick=()=>{const target=backDestination();if(target)changePage(target);};
 
 $('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>{if(!packRevealing)hidePackMoment();};$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(!packRevealing)hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('match-locked-go').onclick=()=>changePage(state?.inventory.length?'squad':shopFreePacks(state??{}).length?'rewards':'shop');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};

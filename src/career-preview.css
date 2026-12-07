@@ -607,7 +607,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app #match-focus.is-landscape .team { max-width: 100%; }
 .career-app #match-focus.is-landscape .ball-carrier { grid-column: 2; grid-row: 3; }
 .career-app #match-focus.is-landscape .live-row { grid-column: 2; grid-row: 4; flex-wrap: wrap; }
-.career-app #match-focus.is-landscape .focus-toolbar:last-child { grid-column: 2; grid-row: 6; align-self: end; }
+.career-app #match-focus.is-landscape .focus-toolbar.focus-actions { grid-column: 2; grid-row: 6; align-self: end; }
 .career-app #match-focus.is-landscape .focus-toolbar button { flex: 1 1 auto; min-height: 44px; }
 /* Undo the older exhibition-page landscape rules (match-preview.css) here. */
 .career-app #match-focus.is-landscape #pitch { width: 100%; max-height: none; margin: 0; grid-column: auto; grid-row: auto; }
@@ -1438,8 +1438,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .collection-filters{margin:8px 0 20px;}
 .career-app #collection-more{min-height:44px;margin:12px 0;}
 
-/* The squad header shares a row with Back. */
-.career-dashboard[data-page="squad"] .back{position:absolute;top:0;right:0;z-index:1;margin:0;}
+/* Squad navigation lives in the bottom dock, outside the scrolling content. */
 .career-dashboard[data-page="squad"] .manage-top{min-height:44px;padding-right:96px;}
 .career-dashboard[data-page="squad"] .sheet-hint{min-height:28px;}
 @media(min-height:700px) and (max-height:800px){
@@ -1672,8 +1671,7 @@ body.career-app{--dock:var(--control-nav);}
 .career-app :is(.store-pack,.reward-tile,#shop-store .player-line,.career-friend-result){align-items:center;gap:var(--space-3);}
 .career-app .settings-collapse summary{min-height:var(--control-standard);}
 .career-app .back{margin-bottom:var(--space-2);}
-.career-app[data-page="squad"] #detail{padding-top:var(--header-clearance);}
-.career-app[data-page="squad"] .back{top:var(--header-clearance);}
+.career-app[data-page="squad"] #detail{padding-top:0;}
 .career-app .shop-navigation button[aria-pressed="true"],
 .career-app #shop-packs button[data-pack]:not(:disabled),
 .career-app #shop-store button[data-buy]:not(:disabled),
@@ -3404,10 +3402,9 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  background:#000;gap:6px;
 }
 .career-app[data-page="squad"] #detail{gap:4px;}
-.career-dashboard[data-page="squad"] .back{min-height:36px;}
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet,
 .career-app[data-page="squad"] #content .formation-pitch.team-sheet.setup-pitch:has(.empty-slot){
- --squad-card-height:clamp(84px,calc((var(--career-viewport-height,100dvh) - 156px) / var(--formation-rows,4) - 5px),104px);
+ --squad-card-height:clamp(76px,calc((var(--career-viewport-height,100dvh) - 200px) / var(--formation-rows,4) - 4px),104px);
  background:#000!important;background-image:none!important;
  border:0!important;box-shadow:none!important;outline:0;
  margin:0;padding:2px 0 0;gap:4px;
@@ -3451,3 +3448,17 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  background:#171717;border:0;color:#fff;border-radius:var(--radius-s);
  font-size:var(--text-small);
 }
+
+/* V188: Back occupies a dedicated row above Home, outside the scroll surface. */
+.career-app .dock>#back-row{
+ padding:2px max(14px,env(safe-area-inset-right)) 2px max(14px,env(safe-area-inset-left));
+ background:#000;
+}
+.career-app .dock:has(>#back-row:not([hidden])){border-top:0;}
+.career-app[data-page="squad"] #detail{padding-top:0;}
+.career-app #match-focus.is-landscape #match-focus-surface{
+ grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;
+}
+.career-app #match-focus.is-landscape .pitch-wrap{grid-row:1 / 7;width:min(100%,calc((100cqh - 54px) * 124 / 81));}
+.career-app #match-focus.is-landscape .focus-back-row{grid-column:1 / -1;grid-row:7;align-self:end;}
+.career-app .focus-back-row{flex:0 0 auto;}

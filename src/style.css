@@ -832,3 +832,14 @@ html[data-screen="error"] #game .page{padding:0;}
 html[data-screen="error"] #game .error-content{display:grid;place-items:center;align-content:center;flex:1;padding:0;min-height:0;}
 html[data-screen="error"] #game .error-retry{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:96px;min-height:96px;padding:12px;background:transparent;color:#fff;border:0;border-radius:0;box-shadow:none;font-size:var(--text-subheader);line-height:1.15;}
 html[data-screen="error"] #game .error-retry svg{display:block;width:64px;height:64px;}
+
+/* V188: onboarding and account screens reserve a real bottom back row. */
+#game[data-has-back="true"] .screen{
+ height:max(0px,calc(var(--app-height) - var(--safe-top) - var(--header) - 52px));
+}
+#game #game-back-row{
+ position:absolute;z-index:3;left:var(--left);right:var(--right);
+ top:calc(var(--app-top) + var(--app-height) - var(--bottom) - 44px);
+ height:44px;background:#000;
+}
+#game[data-has-back="true"] .footer{padding-bottom:6px;}

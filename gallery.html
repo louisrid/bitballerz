@@ -36,10 +36,10 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/viewport.css?v=187">
+<link rel="stylesheet" href="./src/viewport.css?v=188">
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=187" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=187">
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=188" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=188">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html { background: #000; color-scheme: dark; }
@@ -61,16 +61,20 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
   article, .size-row > div { display: grid; justify-items: center; gap: 5px; text-align: center; overflow-wrap: anywhere; }
   svg { display: block; max-width: 100%; height: auto; }
   .size-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+  body { display:grid; grid-template-rows:minmax(0,1fr) auto; height:100dvh; overflow:hidden; }
+  .gallery { min-height:0; overflow-y:auto; }
+  .gallery-back-row { padding:4px max(16px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:#000; }
 </style>
 </head>
 <body>
 <main class="gallery phone-frame">
-  <nav class="gallery-nav" aria-label="Game navigation"><a class="paper" href="./">Back to game</a><span class="gallery-brand">bitballerz</span></nav>
+  <header class="gallery-nav"><span class="gallery-brand">bitballerz</span></header>
   <h1>Badge gallery</h1>
   <div id="gallery"></div>
 </main>
+<nav class="nav-back-row gallery-back-row phone-frame" aria-label="Game navigation"><a class="nav-back" href="./" aria-label="Back to game"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></nav>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=187';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=188';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];
