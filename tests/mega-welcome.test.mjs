@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {newCareer,publicCareer,applyCommand,ROLES,RULES,pendingMatches} from '../server/career.mjs';
 import {MEGA_WELCOME_START_MS, WELCOME_COMPOSITION, packOffer, packOdds, drawPack} from '../server/pack-balance.mjs';
 import {recruitmentPlayers} from '../server/world-market.mjs';
-import {sortPackPlayers,packPlayerTile,displayPlayerName,playerMarkup,tacticsPlayerTile} from '../src/player-design.mjs';
+import {sortPackPlayers,packPlayerTile,displayPlayerName,playerMarkup,tacticsPlayerTile,playerTile} from '../src/player-design.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 import {shopFreePacks} from '../src/shop-ui.mjs';
 import {packRevealTiming} from '../src/league-overview.mjs';
@@ -104,6 +104,7 @@ test('player display names use word capitals, preserve accents and mixed-case sp
  assert(playerMarkup(p,'#fff','#000').includes('>James Ward</span>'));
  assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>James Ward</strong>'));
  assert.equal(tacticsPlayerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
+ assert.equal(playerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(p.name,'JAMES WARD');
 });
 

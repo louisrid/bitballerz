@@ -40,17 +40,18 @@ export function playerKit(player, paint, trim, size = '') {
     ${shirt(kit.shirt, kit.trim)}${number === null ? '' : `<b class="kit-number" style="color:#fff!important;-webkit-text-fill-color:#fff!important">${number}</b>`}</span>`;
 }
 
-/* Row density: kit left, white name, right-aligned OVR. Rarity colours the
-   OVR only; the name, kit and every other label stay white. */
+/* The shared horizontal player row: kit left, full name and natural position
+   in the middle, white OVR right. Used for market, collection and profiles. */
 export function playerMarkup(player, paint, trim, {position = true, origin = ''} = {}) {
+  const name = escapeText(displayPlayerName(player.name));
   const role = position ? `<span class="player-position">${escapeText(primaryPosition(player))}</span>` : '';
   const source = origin ? `<small class="market-origin">${escapeText(origin)}</small>` : '';
-  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name">${escapeText(displayPlayerName(player.name))}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
+  return `${playerKit(player, paint, trim)}<span class="player-info"><span class="player-name" title="${name}">${name}</span>${role}${source}</span><strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>`;
 }
 
-/* Tile density: OVR above, number centred on the kit, surname below. */
-export function playerTile(player, paint, trim, role = '') {
-  return `${role ? `<span class="tile-role">${escapeText(role)}</span>` : ''}<strong class="player-rating">${escapeText(player.ovr ?? '')}</strong>${playerKit(player, paint, trim, 'tile')}<span class="player-name">${escapeText(surname(player))}</span>`;
+/* Legacy tile entry point delegates to the one shared vertical card. */
+export function playerTile(player,paint,trim,role=primaryPosition(player)){
+ return packPlayerTile(player,paint,trim,role||primaryPosition(player));
 }
 
 const ATTRIBUTES={speed:'Pace',attacking:'Attacking',defensive:'Defending',crossing:'Crossing',passing:'Passing',longShots:'Long shots',finishing:'Finishing',headers:'Heading',strength:'Strength',interceptions:'Interceptions',tackling:'Tackling',positioning:'Positioning',dribbling:'Dribbling',saving:'Shot stopping',baseConfidence:'Keeper confidence'};

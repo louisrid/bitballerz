@@ -512,7 +512,9 @@ test('packs, starting XI and club reserves use one full-name card layout',()=>{
  assert(last.includes('overflow:visible;text-overflow:clip;-webkit-line-clamp:unset'));
  assert(last.includes('background:#000!important;border-color:#fff!important'));
  assert(last.includes('background:#000!important;background-image:none!important'));
- assert(last.includes('grid-template-columns:repeat(4,var(--player-tile-width))'));
+ assert(last.includes('grid-template-columns:repeat(3,var(--player-tile-width))'));
+ assert(last.includes('.career-app #pack-moment.pack-large .pack-reveal,\n.career-app[data-page="squad"] #content .bench-strip.club-roster{'));
+ assert(last.includes('--player-tile-width:min(108px,calc((100cqi - 20px) / 3))'));
  assert(last.includes('background:var(--gem-button)!important'));
  assert(last.includes('-webkit-text-fill-color:#fff!important'));
  const js=read('src/career-preview.mjs'),squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
@@ -544,4 +546,12 @@ test('refresh rotates, always reloads safely and restores the current squad page
  assert(js.includes('!(busy&&!syncing)'));
  assert(css.includes('animation:career-refresh-spin .65s linear infinite!important;'));
  assert(css.includes('@keyframes career-refresh-spin{to{transform:rotate(360deg)}}'));
+});
+
+test('player displays use the shared vertical card and full-name horizontal row',()=>{
+ const js=read('src/career-preview.mjs'),player=read('src/player-design.mjs'),css=read('src/career-preview.css');
+ assert(js.includes('playerMarkup(p,kit.colour,kit.ink)'));
+ assert(player.includes('return packPlayerTile(player,paint,trim,role||primaryPosition(player));'));
+ assert(player.includes('return packPlayerTile(player,paint,trim,role);'));
+ assert(css.includes('.career-app .player-entry .player-info .player-name{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}'));
 });

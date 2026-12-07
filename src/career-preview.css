@@ -3236,7 +3236,8 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app[data-page="squad"] #content{width:100%;min-width:0;}
 .career-dashboard[data-page="squad"] .manage-top{padding-right:0;}
 .career-app #pack-moment .pack-reveal,
-.career-app #pack-moment.pack-large .pack-reveal{
+.career-app #pack-moment.pack-large .pack-reveal,
+.career-app[data-page="squad"] #content .bench-strip.club-roster{
  --player-tile-width:min(108px,calc((100cqi - 20px) / 3));
  --player-tile-height:max(126px,calc(var(--player-tile-width) * 1.5));
  --player-tile-kit:clamp(26px,calc(var(--player-tile-width) * .42),46px);
@@ -3259,12 +3260,8 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
  --player-tile-width:min(92px,calc((100cqi - 12px) / 4));
 }
 .career-app[data-page="squad"] #content .bench-strip.club-roster{
- --player-tile-width:min(92px,calc((100cqi - 18px) / 4));
- --player-tile-height:max(126px,calc(var(--player-tile-width) * 1.5));
- --player-tile-kit:clamp(26px,calc(var(--player-tile-width) * .42),46px);
- display:grid;grid-template-columns:repeat(4,var(--player-tile-width));
- grid-auto-rows:minmax(var(--player-tile-height),auto);justify-content:center;
- align-items:stretch;gap:6px;overflow:visible;border:0;margin:0;padding:0;
+ display:grid;overflow:visible;border:0;margin:0;padding:0;
+ scroll-snap-type:none;max-height:none;
 }
 .career-app[data-page="squad"] #content .club-roster .club-reserve-empty{
  grid-column:1/-1;text-align:center;
@@ -3325,8 +3322,12 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app .player-entry .player-kit,.career-app .player-hero .player-kit{
  width:var(--player-row-kit);height:var(--player-row-kit);max-width:var(--player-row-kit);
 }
-.career-app .player-entry .player-name{
- font-size:var(--text-subtitle);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.career-app :is(.player-entry,.player-hero) .player-info{
+ min-width:0;display:grid;gap:3px;
+}
+.career-app :is(.player-entry,.player-hero) .player-name{
+ font-size:var(--text-subtitle);line-height:1.15;
+ white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;
 }
 .career-app .player-position{font-size:var(--text-tiny);line-height:1.1;}
 .career-app .player-hero{--player-row-kit:52px;grid-template-columns:var(--player-row-kit) minmax(0,1fr) auto;gap:6px 10px;}
@@ -3347,3 +3348,10 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 @media(prefers-reduced-motion:reduce){
  .career-app .app-header>#career-refresh[aria-busy="true"] svg{animation:none!important;opacity:.55;}
 }
+
+/* V184: identical pack and reserve card sizing. The three-column grid adapts
+   to available screen width; no horizontal reserve rows or separate renderer. */
+.career-app[data-page="squad"] #content .club-roster>.player-card-entry{
+ align-self:stretch;scroll-snap-align:none;
+}
+.career-app .player-entry .player-info .player-name{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
