@@ -776,3 +776,12 @@ test('V196 text and generated labels have no shadows or outlines, and gems have 
  assert(career.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill))'));
  assert(tokens.includes('--edge-width: 2px;'));
 });
+
+test('V197 kit artwork stays flat and club navigation has consistent chevrons',()=>{
+ const css=read('src/career-preview.css');
+ assert(css.includes('.career-app :is(.player-kit,.player-shirt,.kit-number){filter:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;}'));
+ assert(!css.includes('.account-links .ui-chevron{display:none;}'));
+ assert(css.includes('.account-links .ui-chevron{display:block;visibility:visible;opacity:1;filter:none;box-shadow:none;}'));
+ assert(css.includes('.player-card-entry[aria-pressed="true"]{\n box-shadow:inset 0 0 0 2px #fff!important;outline:0;'));
+ assert(css.includes('background:#00c9f8;border:0;'));
+});
