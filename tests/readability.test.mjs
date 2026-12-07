@@ -476,7 +476,7 @@ test('pack opening has a pure black frameless surface and readable consistent pl
 
 test('pack cards are narrower and match the tactics order with a larger shirt and bold typography',()=>{const css=read('src/career-preview.css'),pack=css.slice(css.indexOf('/* V170: slim neon cards'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,96px))'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,82px))'));assert(pack.includes('width:48px;height:48px;'));assert(pack.includes('font-size:var(--text-display);font-weight:var(--weight-heavy);'));assert(pack.includes('font-size:var(--text-subtitle);font-weight:var(--weight-bold);'));assert(pack.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(!pack.includes('font-weight:normal'));});
 
-test('account appearance is a compact unified editor with optional advanced settings',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');const account=js.slice(js.indexOf('// Account: one stable'),js.indexOf('// Same three-letter code'));assert(account.includes('<details class="club-disclosure"><summary>badge options</summary>'));assert(account.includes('<details class="club-disclosure account-settings"><summary>account settings</summary>'));assert(!account.includes('view=badge'));assert(account.includes('id="settings-save-appearance"'));assert(account.includes('id="appearance-preview"'));assert(account.includes("select('pattern','Badge pattern',PATTERNS)"));assert(account.includes('patch:{badge:{...draft}}'));assert(account.includes('applySavedClub(result.account)'));assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));assert(!css.includes('linear-gradient(100deg, var(--shirt)'));assert(player.includes('shirtNumberInk(kit.shirt)'));});
+test('account appearance is a compact unified editor with optional advanced settings',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');const account=js.slice(js.indexOf('// Account: one stable'),js.indexOf('// Same three-letter code'));assert(account.includes('<details class="club-disclosure club-creator">'));assert(account.includes('<summary>kit &amp; badge creator</summary>'));assert(account.includes('<details class="club-disclosure account-settings"><summary>account settings</summary>'));assert(!account.includes('view=badge'));assert(account.includes('id="settings-save-appearance"'));assert(account.includes('id="appearance-preview"'));assert(account.includes("select('pattern','Badge pattern',PATTERNS)"));assert(account.includes('patch:{badge:{...draft}}'));assert(account.includes('applySavedClub(result.account)'));assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));assert(!css.includes('linear-gradient(100deg, var(--shirt)'));assert(player.includes('shirtNumberInk(kit.shirt)'));});
 
 test('tactics and pack player labels and shirt numbers share one bold font',()=>{const css=read('src/career-preview.css'),player=read('src/player-design.mjs');const shared=css.slice(css.indexOf('/* V172: the same bold'));assert(shared.includes('.formation-player :is(.player-name,.player-rating,.tile-role,.kit-number)'));assert(shared.includes('.player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}'));assert(!css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny)'));assert(player.includes('<strong class="tile-role">'));});
 
@@ -696,12 +696,26 @@ test('V193 claim gems fills upward according to confirmed storage and respects r
  assert(css.includes('transition:transform 1100ms'));
  assert(css.includes('prefers-reduced-motion:reduce){.career-app #home .primary-actions>#claim-gold::before{transition:none;}'));
 });
-test('V193 club page defaults to compact identity and actions, retaining all advanced saves',()=>{
+test('V194 club menu stacks white outlined actions with explicit kit and badge editor',()=>{
  const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
  const account=js.slice(js.indexOf('async function renderSettings()'),js.indexOf('// Same three-letter code'));
- assert(account.includes("select('palette','Club colour',PALETTES)"));
- assert(account.includes('id="appearance-preview" class="compact-kit"'));
- assert(!account.includes('class="appearance-sample"'));
+ assert(account.includes('<summary>kit &amp; badge creator</summary>'));
+ assert(account.includes("select('palette','Kit &amp; badge colour',PALETTES)"));
+ assert(account.includes('id="appearance-preview" aria-label="Kit and badge preview"'));
+ assert(account.includes('save kit &amp; badge'));
  for(const id of ['settings-save-appearance','settings-save-club','settings-save-password','settings-logout','open-collection','open-player-stats'])assert(account.includes(id),id);
- assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;'));
+ const layout=css.slice(css.indexOf('/* V194:'));
+ assert(layout.includes('grid-template-columns:minmax(0,1fr)'));
+ assert(layout.includes('background:#000;color:#fff'));
+ assert(layout.includes('border:var(--edge-width) solid #fff'));
+ assert(!/#(?:171717|242424)/.test(layout));
+ assert(account.includes("const paint=careerPaint(draft)[0]"));
+ assert(account.includes('playerKit({position:\'ST\',number:9},paint.colour,paint.ink'));
+ assert(account.includes('renderBadge(draft,52)'));
+ assert(account.includes('applySavedClub(result.account)'));
+ const save=js.slice(js.indexOf('function applySavedClub('),js.indexOf('async function renderSettings()'));
+ assert(save.includes('paintClub(state)'));
+ assert(save.includes('Object.assign(team.club,careerPaint(account.badge)[i])'));
+ assert(save.includes("squadSignature='';shopSignature='';rewardSignature=''"));
+ assert(save.includes('renderClub()'));
 });

@@ -1,7 +1,7 @@
 import {createGemFlight,gemClaimOrigin,claimFillRatio} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=193';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=193';
-import {mountFriendGames} from './friend-ui.mjs?v=193';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=194';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=194';
+import {mountFriendGames} from './friend-ui.mjs?v=194';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameRows} from './player-design.mjs?v=193';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameRows} from './player-design.mjs?v=194';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
@@ -644,7 +644,7 @@ async function clubApi(action,payload={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(Error(data.error||'Try again.'),{status:res.status});return data;
 }
-// Account: one stable compact club screen; advanced settings expand only on demand.
+// Account: one stable single-column club menu with an explicitly labelled kit and badge creator.
 let settingsRequest=0,settingsWrite=null;
 function applySavedClub(account){
  if(!account||state?.account?.id!==account.id)return;
@@ -661,14 +661,17 @@ async function renderSettings(){
  let draft={...(validBadge(state.account.badge)?state.account.badge:PRESETS[0])};
  const options=(items,selected)=>items.map((item,i)=>'<option value="'+i+'"'+(i===selected?' selected':'')+'>'+e(Array.isArray(item)?item[0]:item)+'</option>').join('');
  const select=(name,label,items)=>`<label class="appearance-field" for="appearance-${name}"><span>${label}</span><select id="appearance-${name}" data-badge-field="${name}" disabled>${options(items,draft[name])}</select></label>`;
- root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} / lvl. ${number(levelOf(state))}</p></div><span id="appearance-preview" class="compact-kit" aria-label="Home kit preview"></span></div>
-  <div class="account-links">${link('players','id="open-collection"')}${link('club history','id="open-player-stats"')}</div>
-  <section class="settings-card appearance-editor" aria-label="Club appearance">
-   ${select('palette','Club colour',PALETTES)}
-   <details class="club-disclosure"><summary>badge options</summary><div class="appearance-fields">${select('shape','Badge shape',SHAPES)}${select('symbol','Badge symbol',SYMBOLS)}${select('pattern','Badge pattern',PATTERNS)}</div></details>
-   <button type="button" class="career-action wide settings-save" id="settings-save-appearance" disabled>save appearance</button>
-   <p class="manage-status" id="colour-status" role="status" aria-live="polite"></p>
-  </section>
+ root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(draft,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} / lvl. ${number(levelOf(state))}</p></div></div>
+  <details class="club-disclosure club-creator">
+   <summary>kit &amp; badge creator</summary>
+   <section class="settings-card appearance-editor" aria-label="Kit and badge creator">
+    <div class="club-creator-preview" id="appearance-preview" aria-label="Kit and badge preview"></div>
+    <div class="appearance-fields">${select('palette','Kit &amp; badge colour',PALETTES)}${select('shape','Badge shape',SHAPES)}${select('symbol','Badge symbol',SYMBOLS)}${select('pattern','Badge pattern',PATTERNS)}</div>
+    <button type="button" class="career-action wide settings-save" id="settings-save-appearance" disabled>save kit &amp; badge</button>
+    <p class="manage-status" id="colour-status" role="status" aria-live="polite"></p>
+   </section>
+  </details>
+  <div class="account-links">${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}</div>
   <details class="club-disclosure account-settings"><summary>account settings</summary>
    <section class="settings-card settings-inline" data-setting="club" aria-label="Club details">
     <label for="settings-club">Club name</label>
@@ -689,8 +692,7 @@ async function renderSettings(){
  const sameBadge=()=>validBadge(me?.badge)&&['shape','symbol','palette','pattern'].every(k=>me.badge[k]===draft[k]);
  function preview(){
   const paint=careerPaint(draft)[0];
-  $('appearance-preview').innerHTML=playerKit({position:'ST',number:9},paint.colour,paint.ink,'preview');
-  root.querySelector('.account-crest').innerHTML=renderBadge(draft,52);
+  $('appearance-preview').innerHTML=`<div class="club-preview-row"><strong>badge</strong><span class="club-preview-art">${renderBadge(draft,52)}</span></div><div class="club-preview-row"><strong>match kit</strong><span class="club-preview-art">${playerKit({position:'ST',number:9},paint.colour,paint.ink,'preview')}</span></div>`;
   root.querySelectorAll('[data-badge-field]').forEach(b=>b.value=String(draft[b.dataset.badgeField]));
  }
  function controls(){
@@ -705,7 +707,7 @@ async function renderSettings(){
  function syncIdentity(){
   if(!current()||!me)return;
   root.querySelector('.account-identity h2').textContent=me.club;
-  root.querySelector('.account-crest').innerHTML=renderBadge(draft,52);
+  root.querySelector('.account-crest').innerHTML=renderBadge(me.badge,52);
  }
  function editDraft(key,value){
   if(loading||saving||!me)return;
@@ -722,7 +724,7 @@ async function renderSettings(){
    applySavedClub(result.account);
    if(!current())return;
    me=result.account;
-   if(kind==='appearance'){draft={...me.badge};preview();say('Saved.',true);}
+   if(kind==='appearance'){draft={...me.badge};preview();say('Saved. Kit and badge updated.',true);}
    else if(kind==='club'){$('settings-club').value=me.club;$('settings-username').value=me.username;say('Saved.');}
    else{$('settings-password').value='';say('Password saved.');}
    syncIdentity();

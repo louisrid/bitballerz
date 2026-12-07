@@ -3515,33 +3515,62 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 }
 .career-app #home .primary-actions>#claim-gold .action-icon svg{filter:drop-shadow(0 1px 1px #00350d);}
 @media(prefers-reduced-motion:reduce){.career-app #home .primary-actions>#claim-gold::before{transition:none;}}
-/* V193: compact club identity, two direct actions, one colour control.
-   Badge and account forms are available without cluttering the default screen. */
-.career-app[data-page="account"] #content{gap:12px;}
-.career-app[data-page="account"] #content .account-identity{gap:10px;min-height:60px;}
+/* V194: one black, white-outlined, single-column club menu.
+   The creator has one explicit entry, and every control is stacked. */
+.career-app[data-page="account"] #content{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;}
+.career-app[data-page="account"] #content .account-identity{
+ box-sizing:border-box;min-width:0;min-height:74px;margin:0;padding:10px 12px;gap:12px;
+ background:#000;border:var(--edge-width) solid #fff;border-radius:var(--radius-m);box-shadow:none;
+}
 .career-app[data-page="account"] #content .account-identity h2{font-size:var(--text-header);line-height:1.1;}
-.career-app[data-page="account"] #content .account-identity p{font-size:var(--text-tiny);}
-.career-app[data-page="account"] #content .compact-kit{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;}
-.career-app[data-page="account"] #content .compact-kit .player-kit{width:52px;height:52px;}
-.career-app[data-page="account"] #content .account-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;}
+.career-app[data-page="account"] #content .account-identity p{font-size:var(--text-tiny);margin:4px 0 0;}
+.career-app[data-page="account"] #content .account-links{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;}
+.career-app[data-page="account"] #content .club-disclosure{
+ box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;
+ border:var(--edge-width) solid #fff;border-radius:var(--radius-m);background:#000;box-shadow:none;
+}
+.career-app[data-page="account"] #content .club-disclosure>summary,
 .career-app[data-page="account"] #content .account-links :is(a,button){
- justify-content:center;text-align:center;background:#171717;min-height:44px;padding:8px;
- border:0;border-radius:var(--radius-s);font-size:var(--text-small);
+ box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;
+ background:#000;color:#fff;box-shadow:none;font-size:var(--text-body);text-align:left;list-style:none;
+ border-radius:var(--radius-m);cursor:pointer;
 }
-.career-app[data-page="account"] #content .appearance-editor{gap:8px;}
-.career-app[data-page="account"] #content .appearance-field{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;}
-.career-app[data-page="account"] #content .club-disclosure{margin:0;padding:0;border:0;background:#000;}
-.career-app[data-page="account"] #content .club-disclosure>summary{
- display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
- padding:8px 12px;border:0;border-radius:var(--radius-s);background:#171717;
- font-size:var(--text-small);cursor:pointer;list-style:none;
-}
+.career-app[data-page="account"] #content .club-disclosure>summary{border:0;}
+.career-app[data-page="account"] #content .account-links :is(a,button){border:var(--edge-width) solid #fff;}
 .career-app[data-page="account"] #content .club-disclosure>summary::-webkit-details-marker{display:none;}
-.career-app[data-page="account"] #content .club-disclosure>summary::after{
- content:"";width:8px;height:8px;border-right:2px solid #fff;border-bottom:2px solid #fff;
- transform:rotate(-45deg);flex:none;margin-right:3px;
+.career-app[data-page="account"] #content .club-disclosure>summary::after,
+.career-app[data-page="account"] #content .account-links .ui-chevron{
+ content:"";display:block;width:8px;height:8px;border:0;border-right:2px solid #fff;border-bottom:2px solid #fff;
+ transform:rotate(-45deg);flex:none;margin-right:3px;background:transparent;
 }
 .career-app[data-page="account"] #content .club-disclosure[open]>summary::after{transform:rotate(45deg);}
-.career-app[data-page="account"] #content .club-disclosure[open]>.appearance-fields{padding-top:8px;}
-.career-app[data-page="account"] #content .account-settings[open]>.settings-card{padding-top:12px;}
-.career-app[data-page="account"] #content .account-settings .settings-logout{margin:12px 0 0;}
+.career-app[data-page="account"] #content .club-disclosure[open]>summary{border-bottom:var(--edge-width) solid #fff;border-radius:0;}
+.career-app[data-page="account"] #content .club-disclosure>.settings-card{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;margin:0;background:#000;border:0;box-shadow:none;
+}
+.career-app[data-page="account"] #content .club-creator-preview{display:grid;gap:8px;}
+.career-app[data-page="account"] #content .club-preview-row{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:64px;padding:6px 10px;border:var(--edge-width) solid #fff;border-radius:var(--radius-s);background:#000;
+}
+.career-app[data-page="account"] #content .club-preview-row strong{font-size:var(--text-small);}
+.career-app[data-page="account"] #content .club-preview-art{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;}
+.career-app[data-page="account"] #content .club-preview-art svg,
+.career-app[data-page="account"] #content .club-preview-art .player-kit{width:52px;height:52px;}
+.career-app[data-page="account"] #content .appearance-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+.career-app[data-page="account"] #content .appearance-field{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0;font-size:var(--text-small);
+}
+.career-app[data-page="account"] #content :is(.appearance-field select,.career-input,.settings-save,.settings-logout){
+ box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;
+ background:#000!important;color:#fff!important;border:var(--edge-width) solid #fff!important;
+ border-radius:var(--radius-s);box-shadow:none;font-size:var(--text-body);
+}
+.career-app[data-page="account"] #content :is(.appearance-field select,.career-input,.settings-save):disabled{
+ background:#000!important;color:#fff!important;opacity:.55;
+}
+.career-app[data-page="account"] #content :is(.appearance-field select,.career-input):focus-visible{outline:2px solid #fff;outline-offset:2px;}
+.career-app[data-page="account"] #content .appearance-field select option{background:#000;color:#fff;}
+.career-app[data-page="account"] #content .account-settings>.settings-logout{width:calc(100% - 24px);margin:0 12px 12px;}
+.career-app[data-page="account"] #content .settings-inline label{font-size:var(--text-small);margin:0;}
