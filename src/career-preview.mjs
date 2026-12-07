@@ -775,11 +775,11 @@ async function renderAppearance(kind){
   <div id="appearance-preview" class="creator-preview" aria-live="polite"></div>
   <p class="creator-caption" id="appearance-caption" aria-live="polite"></p>
   <p class="creator-note">kit and badge share club colours</p>
+  <p id="colour-status" class="manage-status" role="status" aria-live="polite"></p>
+  <button type="button" id="appearance-retry" class="appearance-save" hidden>try again</button>
   ${kit?'':`<nav class="creator-tabs" aria-label="Badge options">${fields.map(k=>`<button type="button" data-appearance-tab="${k}" aria-pressed="${k===field}">${k==='palette'?'colour':k}</button>`).join('')}</nav>`}
   <h3 class="creator-choice-heading" id="appearance-options-heading">${kit?'choose colour':'choose shape'}</h3>
   <div id="appearance-options" class="creator-options" role="group" aria-labelledby="appearance-options-heading"></div>
-  <p id="colour-status" class="manage-status" role="status" aria-live="polite"></p>
-  <button type="button" id="appearance-retry" class="appearance-save" hidden>try again</button>
  </section>`;
  const say=message=>{if(current())$('colour-status').textContent=message;};
  function preview(){

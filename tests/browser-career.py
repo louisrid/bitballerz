@@ -441,15 +441,36 @@ with preview() as url, sync_playwright() as p:
         page.locator('#back').click()
         expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
         assert page.locator('#content .account-links a').count() == 0
-        assert page.locator('#content details').count() == 0
-        assert page.locator('[data-colour]').count() == 20
-        page.locator('[data-colour="8"]').click()
-        page.locator('#appearance-shape').select_option('2')
-        page.locator('#appearance-symbol').select_option('4')
-        page.locator('#appearance-pattern').select_option('1')
-        page.locator('#settings-save-appearance').click()
-        expect(page.locator('#colour-status')).to_have_text('Saved.')
+        # Dedicated visual creators, no native select controls.
+        page.locator('#open-kit-creator').click()
+        expect(page.locator('#appearance-editor[data-editor="kit-creator"]')).to_be_visible()
+        expect(page.locator('[data-appearance-choice]')).to_have_count(20)
+        assert page.locator('#appearance-editor select').count() == 0
+        expect(page.locator('#appearance-preview .player-kit')).to_have_count(2)
+        initial_badge = game_api(page, '/api/club', {'action': 'session'})['account']['badge']
+        palette_choice = page.locator('[data-appearance-choice="8"]')
+        expect(palette_choice).to_be_enabled()
+        palette_choice.click()
+        if initial_badge['palette'] != 8:
+            page.locator('#settings-save-appearance').click()
+            expect(page.locator('#colour-status')).to_contain_text('saved.')
+        assert game_api(page, '/api/club', {'action': 'session'})['account']['badge'] == {**initial_badge, 'palette': 8}
+        page.locator('#back').click()
+        page.locator('#open-badge-creator').click()
+        expect(page.locator('#appearance-editor[data-editor="badge-creator"]')).to_be_visible()
+        assert page.locator('#appearance-editor select').count() == 0
+        expect(page.locator('[data-appearance-choice="2"]')).to_be_enabled()
+        page.locator('[data-appearance-choice="2"]').click()
+        page.locator('[data-appearance-tab="symbol"]').click()
+        page.locator('[data-appearance-choice="4"]').click()
+        page.locator('[data-appearance-tab="pattern"]').click()
+        page.locator('[data-appearance-choice="1"]').click()
+        if any(initial_badge[k] != v for k, v in {'shape': 2, 'symbol': 4, 'pattern': 1}.items()):
+            page.locator('#settings-save-appearance').click()
+            expect(page.locator('#colour-status')).to_contain_text('saved.')
         assert game_api(page, '/api/club', {'action': 'session'})['account']['badge'] == {'shape': 2, 'symbol': 4, 'palette': 8, 'pattern': 1}
+        page.locator('#back').click()
+        page.locator('.account-settings > summary').click()
         page.locator('#settings-club').fill(f'Career Renamed {suffix}')
         page.locator('#settings-save-club').click()
         expect(page.locator('#settings-message')).to_have_text('Saved.')
@@ -477,6 +498,7 @@ with preview() as url, sync_playwright() as p:
         if recovery.locator('#guide').is_visible():
             recovery.locator('#guide-close').click()
         recovery.locator('.dock-tab[data-tab=account]').click()
+        recovery.locator('.account-settings > summary').click()
         recovery.locator('#settings-logout').click()
         expect(recovery.locator('#settings-logout')).to_have_text('tap again to log out')
         recovery.locator('#settings-logout').click()
