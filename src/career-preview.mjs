@@ -165,7 +165,7 @@ function accept(next,claimOrigin=null){tidyNames(next);paintClub(next);const pre
  else if(['reward','daily-login','supply'].includes(next.receipt?.type))inform('Reward claimed');
  else if(next.receipt?.type==='match-gold')inform(`${number(next.receipt.gold)} gems claimed`);
  else if(!pendingCommand&&noticePersistent)inform('');
- nextSync=state.pendingMatches?serverTime()+500:Math.min(state.active?(state.active.slot+1)*SCHEDULE.slotMs+300:Infinity,state.shop.nextRefresh+300,serverTime()+15000);
+ nextSync=state.pendingMatches?serverTime()+500:Math.min(state.active?state.active.kickoffMs+SCHEDULE.slotMs+300:Infinity,state.shop.nextRefresh+300,serverTime()+15000);
  if(pendingCommand)setError('Tap Retry to finish your last action.');
  if(!previous&&page==='leaderboards')loadBoard(boardSelection);
  else if(page!=='home'&&!root.contains(document.activeElement))renderPage();

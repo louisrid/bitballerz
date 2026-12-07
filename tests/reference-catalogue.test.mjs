@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {attachRecruitmentCatalogue,loadRecruitmentCatalogue} from '../src/vendor/match-sim/catalogue/recruitment.mjs';
 import {recruitmentPlayers,packPlayerPool,worldShopPreview,legacyRecruitmentPlayers} from '../server/world-market.mjs';
-import {newCareer,applyCommand,publicCareer,shopFor,ROLES,createFixture,fictionalRoster,repairLineup,DIVISIONS} from '../server/career.mjs';
+import {newCareer,applyCommand,publicCareer,shopFor,ROLES,createFixture,fictionalRoster,repairLineup,DIVISIONS,RULES,pendingMatches,settleDue} from '../server/career.mjs';
 import {bestLineup} from '../src/squad-tools.mjs';
 const cat=attachRecruitmentCatalogue(JSON.parse(gunzipSync(readFileSync(new URL('../src/vendor/match-sim/catalogue/catalogue.json.gz',import.meta.url)))));
 const {players,revision}=loadRecruitmentCatalogue();
@@ -73,4 +73,19 @@ test('a previously saved complete XI starts on next opted-in sync',()=>{
  applyCommand(s,account,cat,{action:'set-lineup',auto:true},now);assert.equal(s.awaitingXI,true);
  assert.equal(applyCommand(s,account,cat,{action:'sync',startWhenReady:true},now).type,'career-start');
  assert.equal(s.awaitingXI,false);assert(s.active);
+});
+
+test('first kickoff is immediate off the global boundary and subsequent matches last three minutes',()=>{
+ const start=now+45000,s=newCareer(account,cat,start);
+ let seed=13;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ applyCommand(s,account,cat,{action:'open-pack',packKey:'welcome40',expectedPrice:0,focus:'auto'},start,{rng});
+ applyCommand(s,account,cat,{action:'set-lineup',auto:true,startWhenReady:true},start);
+ assert.equal(s.active.kickoffMs,start);assert.equal(pendingMatches(s,start),0);
+ assert.equal(pendingMatches(s,start+RULES.slotMs-1),0);
+ assert.equal(settleDue(s,account,cat,start+RULES.slotMs-1).length,0);
+ assert.equal(pendingMatches(s,start+RULES.slotMs),1);
+ const records=settleDue(s,account,cat,start+RULES.slotMs);
+ assert.equal(records.length,1);assert.equal(s.active.kickoffMs,start+RULES.slotMs);
+ assert.equal(pendingMatches(s,start+2*RULES.slotMs-1),0);
+ assert.equal(pendingMatches(s,start+2*RULES.slotMs),1);
 });
