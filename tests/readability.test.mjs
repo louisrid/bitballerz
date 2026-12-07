@@ -450,7 +450,7 @@ test('compact tactic control and symmetric bottom navigation preserve touch and 
 test('pack reveal cannot be skipped and text underlines are removed gamewide',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');assert(!js.includes('skip reveal'));assert(js.includes("$('pack-moment-ok').disabled=packRevealing;"));assert(css.includes('#pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}'));assert(!/text-decoration:\s*underline/.test(css));assert(tokens.includes('body,body *{text-decoration:none!important;}'));});
 test('earned packs and welcome packs appear only on Claim with no More packs disclosure',()=>{const js=read('src/career-preview.mjs'),claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){')),store=js.slice(js.indexOf('function renderShop(){'),js.indexOf('\nconst link='));assert(claim.includes('id="claim-pack-list"'));assert(claim.includes('data-free-pack'));assert(!store.includes('data-free-pack'));assert(!store.includes('More packs'));assert(store.includes('offers.map(o=>'));assert(js.includes("id:'packs',page:'rewards'"));});
 
-test('tactics cards are 90 percent dark with name, rating and position in order and only ten reserves',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),player=read('src/player-design.mjs'),ui=read('src/career-ui.mjs');const tile=player.slice(player.indexOf('export function tacticsPlayerTile'));assert(tile.indexOf('class="player-name"')<tile.indexOf('class="player-rating"'));assert(tile.indexOf('class="player-rating"')<tile.indexOf('class="tile-role"'));assert(css.includes('background:rgb(0 0 0 / .9)!important'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(css.includes('.bench-strip.club-roster{border:0;gap:2px;}'));assert(js.includes('aria-label="Top ten reserves"'));assert(!js.includes('data-roster-starter'));assert(ui.includes('.slice(0,10)'));});
+test('tactics cards use full names, rating and position in order and only ten reserves',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),player=read('src/player-design.mjs'),ui=read('src/career-ui.mjs');const tile=player.slice(player.indexOf('export function packPlayerTile'));assert(tile.indexOf('class="player-name"')<tile.indexOf('class="player-rating"'));assert(tile.indexOf('class="player-rating"')<tile.indexOf('class="tile-role"'));assert(css.includes('background:rgb(0 0 0 / .9)!important'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(css.includes('.bench-strip.club-roster{border:0;gap:2px;}'));assert(js.includes('aria-label="Top ten reserves"'));assert(!js.includes('data-roster-starter'));assert(ui.includes('.slice(0,10)'));});
 
 test('navigation handlers only attach to navigation links and buttons, not the body',()=>{const js=read('src/career-preview.mjs');assert(js.includes("querySelectorAll('button[data-page],a[data-page]')"));assert(!js.includes("querySelectorAll('[data-page]').forEach(b=>b.onclick"));assert(js.includes('pageScrollPositions.get(next)??0'));});
 test('tactics positions share the bold font; optional long sections remain accessible',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),league=read('src/league-overview.mjs');assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important'));assert(js.includes('records.slice(0,statLimit)'));assert(js.includes('statLimit+=20'));assert(league.includes('<details class="league-pyramid" id="league-pyramid-details">'));assert(!league.includes('class="league-current-name"'));assert(js.includes('pyramid.open=pyramidOpen'));});
@@ -503,13 +503,24 @@ test('every launch error and offline fallback uses the same centred refresh icon
 
 test('all shirt numbers share a white proportionally sized centred treatment',()=>{const css=read('src/career-preview.css');assert(css.includes('container-type:inline-size; --text-kit-number:40cqi;'));assert(css.includes('font-size:var(--text-kit-number)'));assert(css.includes('.career-app .player-kit .kit-number{color:#fff!important;}'));assert(css.includes('top:52%; left:50%; transform:translate(-50%,-50%)'));});
 
-test('pack and tactics share responsive card geometry, white numbers and compact labels',()=>{
- const css=read('src/career-preview.css'),last=css.slice(css.indexOf('/* V180: shared 2:3'));
- assert(last.includes('aspect-ratio:2/3'));assert(last.includes('grid-auto-rows:var(--player-tile-height)'));
- assert(last.includes('width:var(--player-tile-width)'));assert(last.includes('grid-template-rows:var(--player-tile-kit)'));
- assert(last.includes('font-size:var(--text-tiny)'));assert(last.includes('font-size:var(--text-small)'));
- assert(last.includes('--player-tile-width:min(108px,calc((100cqi - 20px) / 3))'));assert(last.includes('calc((100cqi - 16px) / 5)'));assert(last.includes('calc((100cqi - 12px) / 4)'));
- assert(last.includes('--player-row-kit:44px;'));assert(last.includes('.player-card-entry.rarity-base{\n background:#000!important;border-color:#fff!important;color:#fff;'));assert(last.includes('.formation-player.rarity-base{\n background:#000!important;'));
+test('packs, starting XI and club reserves use one full-name card layout',()=>{
+ const css=read('src/career-preview.css'),last=css.slice(css.indexOf('/* V181: one full-name'));
+ assert(last.includes('aspect-ratio:2/3'));
+ assert(last.includes('grid-auto-rows:minmax(var(--player-tile-height),auto)'));
+ assert(last.includes('width:var(--player-tile-width)!important'));
+ assert(last.includes('grid-template-rows:var(--player-tile-kit)'));
+ assert(last.includes('overflow:visible;text-overflow:clip;-webkit-line-clamp:unset'));
+ assert(last.includes('background:#000!important;border-color:#fff!important'));
+ assert(last.includes('background:#000!important;background-image:none!important'));
+ assert(last.includes('grid-template-columns:repeat(4,var(--player-tile-width))'));
+ assert(last.includes('background:var(--gem-button)!important'));
  assert(last.includes('-webkit-text-fill-color:#fff!important'));
- const js=read('src/career-preview.mjs');assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
+ const js=read('src/career-preview.mjs'),squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
+ assert(!squad.includes('data-formation='));
+ assert(!squad.includes("const strip=$('formation')"));
+ assert(squad.includes('formation-player player-card-entry'));
+ assert(squad.includes('club-player player-card-entry'));
+ assert(squad.includes('tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))'));
+ assert(squad.includes("command('set-lineup',{auto:true})"));
+ assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
 });

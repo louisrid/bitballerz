@@ -62,9 +62,9 @@ export function attributeBars(player) {
  }).join('')}</div>`;
 }
 
-/* Tactics and pack cards share the shirt, surname, rating, position order and bold type. */
-export function tacticsPlayerTile(player, paint, trim, role){
- return `${playerKit(player,paint,trim,'tile')}<strong class="player-name">${escapeText(surname(player))}</strong><strong class="player-rating">${escapeText(player.ovr??'')}</strong><strong class="tile-role">${escapeText(role)}</strong>`;
+/* One renderer for packs, the starting XI and reserve cards. Preserve every name component. */
+export function tacticsPlayerTile(player, paint, trim, role=primaryPosition(player)){
+ return packPlayerTile(player,paint,trim,role);
 }
 
 /* Pack results are ordered by actual rarity, then OVR, highest first. Do not mutate the receipt. */

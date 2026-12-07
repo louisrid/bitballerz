@@ -102,7 +102,8 @@ test('player display names use word capitals, preserve accents and mixed-case sp
  const p={name:'JAMES WARD',position:'CB',ovr:78,number:4,rarity:'Rare'};
  assert(packPlayerTile(p,'#fff','#000').includes('>James Ward</strong>'));
  assert(playerMarkup(p,'#fff','#000').includes('>James Ward</span>'));
- assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>Ward</strong>'));
+ assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>James Ward</strong>'));
+ assert.equal(tacticsPlayerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(p.name,'JAMES WARD');
 });
 

@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=180';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=181';
 import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
@@ -10,8 +10,8 @@ import {createCareerMatch,TACTIC_MODES} from './manager-tactics.mjs';
 import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
-import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=180';
+import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=181';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});
@@ -253,9 +253,7 @@ function showNoClub(){
 // A background sync does not lock the controls: a tap during one is queued.
 let syncing=false,queuedCommand=null;
 function canChange(){return !!state&&!(busy&&!syncing)&&!state.pendingMatches&&!pendingCommand;}
-/* Card density for narrow grids such as the pack reveal: rating on top, kit
-   and number in the middle, surname underneath. The full name stays in the
-   accessible label. */
+/* Shared vertical player card, with the complete name, shirt, OVR and position. */
 function playerCard(player, paint=clubPaint()) {
  return `<button type="button" class="player-card-entry ${colour(player)}" data-profile="${e(player.id)}" aria-label="View ${e(displayPlayerName(player.name))}, ${e(playerPosition(player))}, ${e(player.ovr)} OVR">${packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))}</button>`;
 }
@@ -1122,40 +1120,28 @@ function renderSquad(disabled){
  const starterOpen=i=>!sheetPick||sheetPick.slot===i||(sheetPick.bench?canField(picked,roles[i]):(!byId.get(draftLineup[i])||canField(byId.get(draftLineup[i]),pickedRole))&&(!picked||canField(picked,roles[i])));
  const tile=i=>{
   const p=byId.get(draftLineup[i]),chosen=sheetPick?.slot===i;
-  if(!p)return `<button type="button" class="formation-player empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating"></strong><span class="tile-role">${e(roles[i])}</span></button>`;
+  if(!p)return `<button type="button" class="formation-player player-card-entry empty-slot${starterOpen(i)?'':' sheet-dim'}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, empty"${disabled}><span class="empty-player-box" aria-hidden="true">+</span><strong class="player-name">empty</strong><strong class="player-rating"></strong><span class="tile-role">${e(roles[i])}</span></button>`;
   const oop=!fitsRole(p,roles[i]),rating=effectiveOvr(p,roles[i]);
-  return `<button type="button" class="formation-player ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(displayPlayerName(p.name))}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
+  return `<button type="button" class="formation-player player-card-entry ${colour(p)}${starterOpen(i)?'':' sheet-dim'}${oop?' out-of-position':''}" data-slot="${i}" aria-pressed="${chosen}" aria-label="${e(roles[i])}, ${e(displayPlayerName(p.name))}, ${rating} effective OVR${oop?', out of position':''}"${disabled}>${tacticsPlayerTile({...p,ovr:rating},kit.colour,kit.ink,roles[i])}</button>`;
  };
  const bench=topClubReserves(state.inventory,draftLineup,pickedRole);
  const benchTile=p=>{
   const selected=sheetPick?.bench===p.id,legal=!pickedRole||canField(p,pickedRole);
-  return `<button type="button" class="formation-player bench-player club-player ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(displayPlayerName(p.name))}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${playerKit(p,kit.colour,kit.ink,'tile')}<span class="club-player-info"><strong class="player-name">${e(displayPlayerName(p.name))}</strong><small class="tile-role">${e(playerPosition(p))}</small></span><strong class="player-rating">${p.ovr}</strong></button>`;
+  return `<button type="button" class="formation-player bench-player club-player player-card-entry ${colour(p)}${legal?'':' sheet-dim'}" data-bench="${e(p.id)}" aria-pressed="${selected}" aria-label="Substitute ${e(displayPlayerName(p.name))}, ${e(playerPosition(p))}, ${p.ovr} OVR"${disabled}>${tacticsPlayerTile(p,kit.colour,kit.ink,playerPosition(p))}</button>`;
  };
  const bar=picked?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(displayPlayerName(picked.name))}</strong><span>${e(pickedRole||playerPosition(picked))} • ${picked.ovr} ovr • ${sheetPick.bench?'tap a starter':'choose replacement'}</span></div><button type="button" id="sheet-view">view</button><button type="button" id="sheet-cancel">cancel</button></div>`
   :sheetPick?.slot!==undefined?`<div class="sheet-bar" id="sheet-bar"><div class="sheet-picked"><strong>${e(pickedRole)} · empty</strong><span>choose a player below</span></div><button type="button" id="sheet-cancel">cancel</button></div>`
   :`<p class="sheet-hint" id="sheet-bar">${e(manageMessage||(waiting?'tap a slot, then a player':'tap two players to swap'))}</p>`;
- // Keep the formation strip's scroll position while re-rendering the team sheet.
- const formationScroll=$('formation')?.scrollLeft??0;
- const legalFormations=new Set(Object.keys(FORMATIONS).filter(name=>bestLineup(state.inventory,FORMATIONS[name].map(([role])=>role))));
- root.innerHTML=`<div class="manage-top"><strong>${waiting?`${filled}/11 players`:`${rating} ovr`}</strong><span id="manage-status" role="status">${e(saving?'saving…':'saved')}</span></div>
-  <div class="manage-controls" role="group" aria-label="Formation"><div class="formation-options" id="formation" role="group" aria-label="Choose formation">${Object.keys(FORMATIONS).map(name=>`<button type="button" data-formation="${e(name)}" aria-pressed="${draftFormation===name}"${disabled||(!waiting&&!legalFormations.has(name)?' disabled':'')}>${e(name)}</button>`).join('')}</div><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled||(!state.inventory.length?' disabled':'')}>best xi</button></div>
+ root.innerHTML=`<div class="manage-top"><strong>${waiting?`${filled}/11 players`:`${rating} ovr`}</strong><span id="manage-status" role="status">${e(draftFormation)} • ${e(saving?'saving…':'saved')}</span></div>
+  <div class="manage-controls" role="group" aria-label="Squad actions"><button type="button" class="career-action auto-xi" id="auto-lineup"${disabled||(!state.inventory.length?' disabled':'')}>best xi</button></div>
   ${unitRatings?`<div class="xi-unit-ratings" aria-label="Unit ratings">${[['atk','FWD'],['mid','MID'],['def','DEF'],['gk','GK']].map(([label,key])=>`<span>${label} <strong>${Math.round(unitRatings[key])}</strong></span>`).join('')}</div>`:''}
   <div class="segmented manage-style" role="group" aria-label="Team style">${TACTIC_MODES.map(mode=>`<button type="button" data-tactic="${mode}" aria-pressed="${t.mode===mode}"${disabled}>${mode}</button>`).join('')}</div>
   <div class="formation-pitch team-sheet${waiting?' setup-pitch':''}" aria-label="${e(draftFormation)} formation" data-formation-shape="${e(draftFormation)}" style="--formation-rows:${FORMATIONS_ON_PITCH[draftFormation].length}">${FORMATIONS_ON_PITCH[draftFormation].map(row=>`<div class="formation-row">${row.map(tile).join('')}</div>`).join('')}</div>
   ${bar}
   ${waiting?`<div class="setup-actions">${validXI?`<button type="button" class="career-action" id="start-career"${disabled}>start career</button>`:`<button type="button" class="career-action" id="get-players">open player packs</button>`}</div>`:''}
   <h3 class="page-section-heading club-roster-heading">Club</h3>
-  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${pickedRole&&!bench.length?'<p class="club-reserve-empty">No eligible reserves</p>':''}${waiting&&!pickedRole?Array.from({length:Math.max(0,7-bench.length)},()=>'<div class="empty-bench"><span class="empty-player-box" aria-hidden="true">+</span><span>empty</span><strong></strong></div>').join(''):''}</div>
+  <div class="bench-strip club-roster" aria-label="Top ten reserves">${bench.map(benchTile).join('')}${!bench.length?`<p class="club-reserve-empty">${pickedRole?'No eligible reserves':'No reserves'}</p>`:''}</div>
   `;
- const strip=$('formation');strip.scrollLeft=formationScroll;
- const selected=strip.querySelector('[aria-pressed="true"]');if(selected){const r=selected.getBoundingClientRect(),s=strip.getBoundingClientRect();if(r.right>s.right)strip.scrollLeft+=r.right-s.right;else if(r.left<s.left)strip.scrollLeft-=s.left-r.left;}
- root.querySelectorAll('[data-formation]').forEach(b=>b.onclick=()=>{
-  const formation=b.dataset.formation;if(formation===draftFormation||!canChange())return;
-  const roles=FORMATIONS[formation].map(([role])=>role);
-  const xi=waiting?bestPartialLineup(state.inventory,roles):bestLineup(state.inventory,roles);
-  if(!xi)return sheetSay('not enough eligible players');
-  changeLineup(xi,formation,`formation • ${formation}`);
- });
  root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(canChange())tapStarter(Number(b.dataset.slot));});
  root.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>{if(canChange())tapBench(b.dataset.bench);});
  root.querySelectorAll('#content [data-tactic]').forEach(b=>b.onclick=()=>chooseTactic(b.dataset.tactic));
