@@ -629,3 +629,17 @@ test('V189 retry spins and retries with fresh network navigation',()=>{
  for(const p of ['index.html','career-preview.html','match-preview.html','gallery.html']){const html=read(p);assert(html.includes('animation:retry-spin .65s linear infinite'));assert(html.includes("b.setAttribute('aria-busy','true')"));assert(html.includes('setTimeout(()=>location.replace(url.href),450)'));}
  assert(read('src/style.css').includes('.error-retry[aria-busy="true"] svg'));assert(read('src/game.js').includes('const minimum=new Promise(resolve=>setTimeout(resolve,450))'));assert(read('sw.js').includes('animation:retry-spin .65s linear infinite'));
 });
+
+
+test('V190 blue active dock slides behind transparent tabs and retains reduced-motion support',()=>{
+ const css=read('src/career-preview.css');
+ assert(!css.includes('.dock-tab[aria-current="true"] .dock-pill{background:#202020;}'));
+ const indicator=css.slice(css.indexOf('.career-app .dock-inner::before{'),css.indexOf('.career-app .dock-inner:has('));
+ assert(indicator.includes('background:#00c9f8;border:0;'));
+ assert(indicator.includes('pointer-events:none;z-index:0'));
+ assert(indicator.includes('transition:transform 280ms'));
+ assert(css.includes('.dock-tab{position:relative;z-index:1;background:transparent;}'));
+ assert(css.includes('.dock-tab[aria-current="true"] .dock-pill :is(svg,span){color:#000;}'));
+ assert(css.includes('.dock-tab[aria-current="false"] .dock-pill :is(svg,span){color:#fff;}'));
+ assert(css.includes('@media(prefers-reduced-motion:reduce){.career-app .dock-inner::before{transition:none;}}'));
+});

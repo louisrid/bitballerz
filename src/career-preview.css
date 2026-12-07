@@ -2543,7 +2543,7 @@ body.career-app{--dock:var(--control-nav);}
 
 /* One sliding dock indicator and centred navigation. */
 .career-app .dock-inner{
- position:relative;
+ position:relative;isolation:isolate;
  --dock-gap:var(--card-gap);
  --dock-left:max(var(--page-gutter),env(safe-area-inset-left));
  --dock-right:max(var(--page-gutter),env(safe-area-inset-right));
@@ -2554,10 +2554,10 @@ body.career-app{--dock:var(--control-nav);}
  align-items:center;
 }
 .career-app .dock-inner::before{
- content:"";position:absolute;pointer-events:none;z-index:2;box-sizing:border-box;
+ content:"";position:absolute;pointer-events:none;z-index:0;box-sizing:border-box;
  left:var(--dock-left);top:var(--dock-top);bottom:var(--dock-bottom);
  width:calc((100% - var(--dock-left) - var(--dock-right) - var(--dock-gap) - var(--dock-gap)) / 3);
- border:var(--edge-width) solid var(--divider);border-radius:var(--radius-l);
+ background:#00c9f8;border:0;border-radius:var(--radius-m);
  transform:translateX(0);transition:transform 280ms cubic-bezier(.25,.8,.25,1);
 }
 .career-app .dock-inner:has(.dock-tab[data-tab="shop"][aria-current="true"])::before{transform:translateX(calc(100% + var(--dock-gap)));}
@@ -3212,8 +3212,12 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 /* V173: filled navigation and action icons; no surrounding decorative frames. */
 .career-app .dock .dock-tab .dock-pill{border:0;box-shadow:none;}
 .career-app .dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}
-.career-app .dock .dock-tab[aria-current="true"] .dock-pill{background:#202020;}
+/* V190: one blue sliding selection behind the filled icons; no grey per-tab pill. */
+.career-app .dock .dock-tab{position:relative;z-index:1;background:transparent;}
+.career-app .dock .dock-tab[aria-current="true"] .dock-pill,
 .career-app .dock .dock-tab[aria-current="false"] .dock-pill{background:transparent;}
+.career-app .dock .dock-tab[aria-current="true"] .dock-pill :is(svg,span){color:#000;}
+.career-app .dock .dock-tab[aria-current="false"] .dock-pill :is(svg,span){color:#fff;}
 .career-app #pack-anticipation svg{fill:currentColor;stroke:none;}
 .career-app[data-page="account"] #content .appearance-art svg{display:block;max-width:100%;}
 .career-app[data-page="account"] #content .club-swatch[aria-pressed="true"]::after{background:transparent;box-shadow:none;border:0;content:"✓";font-size:var(--text-body);font-weight:var(--weight-bold);width:auto;height:auto;line-height:1;color:#fff;text-shadow:0 1px 2px #000;transform:none;}
