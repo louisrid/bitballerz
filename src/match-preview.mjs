@@ -3,7 +3,7 @@ let matchFocus=null;
 import { createScheduledMatch, createPitchPlayback, readState, Pitch, SCHEDULE } from './vendor/match-sim/integration/index.mjs';
 import { makePreview, divisionClubs } from './preview-fixtures.mjs';
 const $=id=>document.getElementById(id);
-import {escapeText as e, rarityClass, playerMarkup, attributeBars,displayPlayerName} from './player-design.mjs?v=179';
+import {escapeText as e, rarityClass, playerMarkup, attributeBars,displayPlayerName} from './player-design.mjs?v=180';
 const catalogueURL=new URL('./vendor/match-sim/catalogue/catalogue.json',import.meta.url);
 const advancePitch=createPitchPlayback();
 let catalogue,fixtureInfo,match,pitch,lastState,frameId,selectedClub,page='home',previewClock=null,detailSecond=-1,activePlayer=null,profileBack='squad';

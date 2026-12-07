@@ -1,6 +1,6 @@
 import {createGemFlight,gemClaimOrigin} from './gem-effects.mjs';
 import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=166';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=179';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=180';
 import {mountFriendGames} from './friend-ui.mjs?v=174';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
 import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
@@ -11,7 +11,7 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestLineup,bestPartialLineup,bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=179';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, surname} from './player-design.mjs?v=180';
 const $=id=>document.getElementById(id);
 const number=n=>Number(n).toLocaleString('en-GB');
 const compactNumber=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1});

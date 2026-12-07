@@ -504,10 +504,12 @@ test('every launch error and offline fallback uses the same centred refresh icon
 test('all shirt numbers share a white proportionally sized centred treatment',()=>{const css=read('src/career-preview.css');assert(css.includes('container-type:inline-size; --text-kit-number:40cqi;'));assert(css.includes('font-size:var(--text-kit-number)'));assert(css.includes('.career-app .player-kit .kit-number{color:#fff!important;}'));assert(css.includes('top:52%; left:50%; transform:translate(-50%,-50%)'));});
 
 test('pack and tactics share responsive card geometry, white numbers and compact labels',()=>{
- const css=read('src/career-preview.css'),last=css.slice(css.indexOf('/* V179: one responsive'));
+ const css=read('src/career-preview.css'),last=css.slice(css.indexOf('/* V180: shared 2:3'));
  assert(last.includes('aspect-ratio:2/3'));assert(last.includes('grid-auto-rows:var(--player-tile-height)'));
  assert(last.includes('width:var(--player-tile-width)'));assert(last.includes('grid-template-rows:var(--player-tile-kit)'));
- assert(last.includes('font-size:var(--text-tiny)'));assert(last.includes('font-size:var(--text-version)'));
+ assert(last.includes('font-size:var(--text-tiny)'));assert(last.includes('font-size:var(--text-small)'));
+ assert(last.includes('--player-tile-width:min(108px,calc((100cqi - 20px) / 3))'));assert(last.includes('calc((100cqi - 16px) / 5)'));assert(last.includes('calc((100cqi - 12px) / 4)'));
+ assert(last.includes('--player-row-kit:44px;'));assert(last.includes('.player-card-entry.rarity-base{\n background:#000!important;border-color:#fff!important;color:#fff;'));assert(last.includes('.formation-player.rarity-base{\n background:#000!important;'));
  assert(last.includes('-webkit-text-fill-color:#fff!important'));
  const js=read('src/career-preview.mjs');assert(js.includes('openImmediately:true'));assert(!js.includes("baseRange.join("));assert(!js.includes('pack-moment-gain'));
 });
