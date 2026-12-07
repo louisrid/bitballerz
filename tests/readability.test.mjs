@@ -330,7 +330,7 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(!js.includes("awayDialog.addEventListener('touchmove'"));
  assert(!js.includes("awayDialog.addEventListener('wheel'"));
  assert(!js.includes('awayTimer='));
- assert(js.includes("&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open)location.replace"));
+ assert(js.includes("&&!awayDialog.open&&page!=='account'&&!$('pack-moment').open"));assert(js.includes('version!==appVersion&&safeAutomaticRefresh())location.replace(refreshUrl())'));
 });
 
 test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench outlines',()=>{
@@ -471,7 +471,7 @@ test('account appearance is a flat unified editor with a single save and no setu
 
 test('tactics and pack player labels and shirt numbers share one bold font',()=>{const css=read('src/career-preview.css'),player=read('src/player-design.mjs');const shared=css.slice(css.indexOf('/* V172: the same bold'));assert(shared.includes('.formation-player :is(.player-name,.player-rating,.tile-role,.kit-number)'));assert(shared.includes('.player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}'));assert(!css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny)'));assert(player.includes('<strong class="tile-role">'));});
 
-test('legacy club appearance links return to the unified editor and decorative navigation icons are filled',()=>{const js=read('src/career-preview.mjs'),game=read('src/game.js'),css=read('src/career-preview.css');assert(game.includes("location.replace('./career-preview.html?page='"));assert(js.includes("params.get('page')==='account'"));assert(js.includes("page==='account'||$('pack-moment').open"));assert(css.includes('.dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}'));assert(css.includes('.dock .dock-tab .dock-pill{border:0;box-shadow:none;}'));});
+test('legacy club appearance links return to the unified editor and decorative navigation icons are filled',()=>{const js=read('src/career-preview.mjs'),game=read('src/game.js'),css=read('src/career-preview.css');assert(game.includes("location.replace('./career-preview.html?page='"));assert(js.includes("'rewards','account','stats'"));assert(js.includes("resumePages.has(params.get('page'))"));assert(js.includes("page!=='account'&&!$('pack-moment').open"));assert(css.includes('.dock .dock-tab .dock-pill>svg,.career-app #manage-action .action-icon svg{fill:currentColor;stroke:none;}'));assert(css.includes('.dock .dock-tab .dock-pill{border:0;box-shadow:none;}'));});
 
 test('player display casing is independent of UI lowercase and subtle sparkle is limited to revealed Rare and higher cards',()=>{
  const css=read('src/career-preview.css'),tokens=read('src/typography.css'),js=read('src/career-preview.mjs');
