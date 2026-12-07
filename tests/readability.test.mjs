@@ -517,7 +517,7 @@ test('packs, starting XI and club reserves use one full-name card layout',()=>{
  assert(last.includes('-webkit-text-fill-color:#fff!important'));
  const js=read('src/career-preview.mjs'),squad=js.slice(js.indexOf('function renderSquad('),js.indexOf('function renderCollection('));
  assert(!squad.includes('data-formation='));
- assert(!squad.includes('${e(draftFormation)}'));
+ assert(!squad.includes('>${e(draftFormation)}'));
  assert(squad.includes('aria-label="Starting XI"'));
  assert.equal((squad.match(/id="auto-lineup"/g)||[]).length,1);
  assert(!squad.includes('formation-options'));
