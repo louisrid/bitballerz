@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {playerNameLines,playerNameRows,playerMarkup,packPlayerTile} from '../src/player-design.mjs';
+import {claimFillRatio} from '../src/gem-effects.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('all game screens share the approved semantic typography scale',()=>{
  const css=read('src/typography.css');
@@ -118,13 +119,13 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
 });
 test('v120 dark rounded cards, straight dividers, green gems and white accessible text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#008a10','gold-fill':'#008a10','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#008a25','gold-fill':'#008a25','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
  assert(career.includes('background:var(--gem-button);color:#fff'));
  const lum=hex=>hex.match(/[a-f0-9]{2}/gi).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
- assert(1.05/(lum('#008a10')+.05)>=4.5,'white text on shared green must meet WCAG AA contrast');
+ assert(1.05/(lum('#008a25')+.05)>=4.5,'white text on shared green must meet WCAG AA contrast');
 });
 
 test('v120 neutral outlines use one solid divider colour',()=>{
@@ -226,7 +227,7 @@ test('v126 white section rules and borderless pitch players',()=>{
 
 test('v128 shared deep green accents preserve contrast and pitch colours',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
- for(const key of ['gold','gold-mid','gold-deep','gold-fill'])assert(tokens.includes('--'+key+': #008a10;'));
+ for(const key of ['gold','gold-mid','gold-deep','gold-fill'])assert(tokens.includes('--'+key+': #008a25;'));
  assert(css.includes('.career-app .currency-cluster .currency-gold #gold-amount{color:#fff;}'));
  assert(css.includes('.career-app .currency-cluster .currency-gold :is(.gem-face,.gem-sparkle){fill:#fff;}'));
  assert(css.includes('background:#10291b;'));
@@ -475,7 +476,7 @@ test('pack opening has a pure black frameless surface and readable consistent pl
 
 test('pack cards are narrower and match the tactics order with a larger shirt and bold typography',()=>{const css=read('src/career-preview.css'),pack=css.slice(css.indexOf('/* V170: slim neon cards'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,96px))'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,82px))'));assert(pack.includes('width:48px;height:48px;'));assert(pack.includes('font-size:var(--text-display);font-weight:var(--weight-heavy);'));assert(pack.includes('font-size:var(--text-subtitle);font-weight:var(--weight-bold);'));assert(pack.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(!pack.includes('font-weight:normal'));});
 
-test('account appearance is a flat unified editor with a single save and no setup link',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');const account=js.slice(js.indexOf('// Account: one stable'),js.indexOf('// Same three-letter code'));assert(!account.includes('<details'));assert(!account.includes('view=badge'));assert(account.includes('id="settings-save-appearance"'));assert(account.includes('id="appearance-preview"'));assert(account.includes("select('pattern','Badge pattern',PATTERNS)"));assert(account.includes('patch:{badge:{...draft}}'));assert(account.includes('applySavedClub(result.account)'));assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));assert(!css.includes('linear-gradient(100deg, var(--shirt)'));assert(player.includes('shirtNumberInk(kit.shirt)'));});
+test('account appearance is a compact unified editor with optional advanced settings',()=>{const js=read('src/career-preview.mjs'),css=read('src/career-preview.css'),player=read('src/player-design.mjs');const account=js.slice(js.indexOf('// Account: one stable'),js.indexOf('// Same three-letter code'));assert(account.includes('<details class="club-disclosure"><summary>badge options</summary>'));assert(account.includes('<details class="club-disclosure account-settings"><summary>account settings</summary>'));assert(!account.includes('view=badge'));assert(account.includes('id="settings-save-appearance"'));assert(account.includes('id="appearance-preview"'));assert(account.includes("select('pattern','Badge pattern',PATTERNS)"));assert(account.includes('patch:{badge:{...draft}}'));assert(account.includes('applySavedClub(result.account)'));assert(js.includes('identityEpoch!==clubIdentityEpoch'));assert(css.includes('.player-kit .player-shirt{background:var(--shirt);background-image:none;}'));assert(!css.includes('linear-gradient(100deg, var(--shirt)'));assert(player.includes('shirtNumberInk(kit.shirt)'));});
 
 test('tactics and pack player labels and shirt numbers share one bold font',()=>{const css=read('src/career-preview.css'),player=read('src/player-design.mjs');const shared=css.slice(css.indexOf('/* V172: the same bold'));assert(shared.includes('.formation-player :is(.player-name,.player-rating,.tile-role,.kit-number)'));assert(shared.includes('.player-card-entry :is(.player-name,.player-rating,.tile-role,.kit-number){font-family:var(--face)!important;font-weight:var(--weight-bold)!important;}'));assert(!css.includes('font-family:Arial,sans-serif!important;font-weight:normal!important;font-size:var(--text-tiny)'));assert(player.includes('<strong class="tile-role">'));});
 
@@ -620,9 +621,9 @@ test('V188 back navigation is icon only and has a dedicated bottom row',()=>{
  assert(read('gallery.html').includes('gallery-back-row'));
 });
 
-test('V189 centred white back and no top league divider',()=>{
+test('V193 right-aligned white back and no top league divider',()=>{
  const v=read('src/viewport.css'),c=read('src/career-preview.css');
- assert(v.includes('align-items:center;justify-content:center;'));assert(v.includes('background:#fff!important;color:#000!important;border:1px solid #fff!important'));
+ assert(v.includes('align-items:center;justify-content:flex-end;'));assert(v.includes('background:#fff!important;color:#000!important;border:1px solid #fff!important'));
  assert(c.includes('.career-app #home>#home-links,.career-app #home>#home-links>#league-card{border-top:0!important'));
 });
 
@@ -683,4 +684,24 @@ test('V192 player name fitting is shared across cards, store, profiles, records 
  assert(preview.includes('playerMarkup(p)'));
  assert(css.includes('.live-player:not(.live-head) .live-name,.record-player,.club-profile-player:not(.club-profile-head) .player-name'));
  assert(css.includes('.career-app :is(.player-name,.live-name,.record-player)>.player-name-line{'));
+});
+
+test('V193 claim gems fills upward according to confirmed storage and respects reduced motion',()=>{
+ assert.equal(claimFillRatio(0,1000),0);assert.equal(claimFillRatio(250,1000),.25);
+ assert.equal(claimFillRatio(1000,1000),1);assert.equal(claimFillRatio(1200,1000),1);
+ assert.equal(claimFillRatio(-1,1000),0);assert.equal(claimFillRatio(50,null),0);
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
+ assert(js.includes("button.style.setProperty('--claim-fill',String(claimFillRatio(amount,state?.goldStorage)))"));
+ assert(css.includes('transform:scaleY(var(--claim-fill));transform-origin:bottom center;'));
+ assert(css.includes('transition:transform 1100ms'));
+ assert(css.includes('prefers-reduced-motion:reduce){.career-app #home .primary-actions>#claim-gold::before{transition:none;}'));
+});
+test('V193 club page defaults to compact identity and actions, retaining all advanced saves',()=>{
+ const js=read('src/career-preview.mjs'),css=read('src/career-preview.css');
+ const account=js.slice(js.indexOf('async function renderSettings()'),js.indexOf('// Same three-letter code'));
+ assert(account.includes("select('palette','Club colour',PALETTES)"));
+ assert(account.includes('id="appearance-preview" class="compact-kit"'));
+ assert(!account.includes('class="appearance-sample"'));
+ for(const id of ['settings-save-appearance','settings-save-club','settings-save-password','settings-logout','open-collection','open-player-stats'])assert(account.includes(id),id);
+ assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;'));
 });

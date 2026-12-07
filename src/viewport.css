@@ -19,9 +19,9 @@ html::-webkit-scrollbar,
   display: none;
 }
 
-/* One centred, icon-only back control in a dedicated lower navigation row. */
+/* One right-aligned, icon-only back control in a dedicated lower navigation row. */
 .nav-back-row{
- box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+ box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;
  width:100%;min-width:0;flex-shrink:0;gap:0;border:0;box-shadow:none;
 }
 .nav-back-row[hidden],.nav-back[hidden]{display:none!important;}

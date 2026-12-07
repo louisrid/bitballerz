@@ -1,4 +1,9 @@
 // Presentation only: animate a confirmed credit, never infer or change the wallet.
+// A display-only fraction of the server-confirmed claimable balance and storage cap.
+export function claimFillRatio(amount,capacity){
+ if(!Number.isFinite(amount)||!Number.isFinite(capacity)||capacity<=0)return 0;
+ return Math.max(0,Math.min(1,amount/capacity));
+}
 const CLAIM_TYPES=new Set(['match-gold','daily-login','supply','reward','pack-exchange']);
 export function gemClaimDelta(previous,next){
  const credited=Number(next?.receipt?.gold),before=Number(previous?.gold),after=Number(next?.gold);
