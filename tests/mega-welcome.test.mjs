@@ -77,7 +77,7 @@ test('pack-specific player card markup retains rating, kit number, name and posi
  assert(html.indexOf('class="player-kit')<html.indexOf('class="player-name"'));
  assert(html.indexOf('class="player-name"')<html.indexOf('class="player-rating"'));
  assert(html.indexOf('class="player-rating"')<html.indexOf('class="tile-role"'));assert(html.includes('<strong class="tile-role">'));
- assert.match(html,/<span class="player-card-meta"><strong class="player-rating">78<\/strong><strong class="tile-role">CB<\/strong><\/span>/);assert.match(html,/>78</);assert.match(html,/>Example Long-Surname</);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
+ assert.match(html,/<span class="player-card-meta"><strong class="player-rating">78<\/strong><strong class="tile-role">CB<\/strong><\/span>/);assert.match(html,/>78</);assert.match(html,/aria-label="Example Long-Surname"/);assert.match(html,/>Example<\/span> /);assert.match(html,/>Long-Surname<\/span>/);assert.match(html,/>CB</);assert.match(html,/>4</);assert(!html.includes('Rare'));
  assert(packPlayerTile({name:'Unsafe <name>',position:'GK',ovr:70},'#ffffff','#000000').includes('&lt;Name&gt;'));
 });
 test('fourth Louis reset grants only the current one-pack welcome career and exact balance',()=>{
@@ -100,9 +100,7 @@ test('player display names use word capitals, preserve accents and mixed-case sp
  const cases=[['JAMES WARD','James Ward'],['james ward','James Ward'],['  joão   FÉLIX ','João Félix'],['Scott McTominay','Scott McTominay'],["O'NEILL","O'Neill"],['Jean-PIERRE','Jean-Pierre'],['virgil van dijk','Virgil Van Dijk'],['ÉDER','Éder']];
  for(const [input,expected] of cases)assert.equal(displayPlayerName(input),expected);
  const p={name:'JAMES WARD',position:'CB',ovr:78,number:4,rarity:'Rare'};
- assert(packPlayerTile(p,'#fff','#000').includes('>James Ward</strong>'));
- assert(playerMarkup(p,'#fff','#000').includes('>James Ward</span>'));
- assert(tacticsPlayerTile(p,'#fff','#000','CB').includes('>James Ward</strong>'));
+ for(const html of [packPlayerTile(p,'#fff','#000'),playerMarkup(p,'#fff','#000'),tacticsPlayerTile(p,'#fff','#000','CB')]){assert(html.includes('aria-label="James Ward"'));assert.match(html,/>James<\/span> /);assert.match(html,/>Ward<\/span>/);assert.equal((html.match(/class="player-name-line"/g)||[]).length,2);}
  assert.equal(tacticsPlayerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(playerTile(p,'#fff','#000','CB'),packPlayerTile(p,'#fff','#000','CB'));
  assert.equal(p.name,'JAMES WARD');
