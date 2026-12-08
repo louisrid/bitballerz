@@ -12,8 +12,9 @@ const all=catalogue.clubs.flatMap(c=>c.players),account={id:'19f663b4-4a4f-443c-
 const rng=seed=>n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n)};
 const make=()=>newCareer(account,catalogue,now);
 const almost=(a,b)=>assert(Math.abs(a-b)<.0001,`${a} != ${b}`);
-test('new fixtures pin division earnings and 2500 storage; old recipes and stored balances survive',()=>{
- const s=make(),active=s.active;assert.equal(active.economyRevision,9);assert.equal(matchGoldStorage(active),2500);
+test('new fixtures pin division earnings and 20000 storage; old recipes and stored balances survive',()=>{
+ assert.equal(V10_STORAGE,20000);
+ const s=make(),active=s.active;assert.equal(active.economyRevision,9);assert.equal(matchGoldStorage(active),20000);
  for(let i=0;i<7;i++){
   s.journey.stage=Math.min(3,i);s.divisionIndex=i;s.eloMilli=DIVISIONS[i].min+5000;
   const fixture=createFixture(account,s,catalogue,active.slot);
@@ -28,7 +29,7 @@ test('new fixtures pin division earnings and 2500 storage; old recipes and store
  const cap=make();cap.claimableGold=V10_STORAGE-5;
  const entries=settleDue(cap,account,catalogue,(cap.active.slot+1)*ms,{simulate:()=>({score:[5,0]})});
  assert.equal(entries[0].gold,5);assert.equal(cap.claimableGold,V10_STORAGE);assert.equal(publicCareer(cap,account,catalogue,cap.active.slot*ms).goldStorage,V10_STORAGE);
- const full=make();full.claimableGold=9000;settleDue(full,account,catalogue,(full.active.slot+1)*ms,{simulate:()=>({score:[5,0]})});assert.equal(full.claimableGold,9000);
+ const full=make();full.claimableGold=V10_STORAGE+1000;settleDue(full,account,catalogue,(full.active.slot+1)*ms,{simulate:()=>({score:[5,0]})});assert.equal(full.claimableGold,V10_STORAGE+1000);
 });
 test('market retains premium cards, adds affordable players, price tiers increase and refresh is free',()=>{
  const s=make(),v=publicCareer(s,account,catalogue,now);

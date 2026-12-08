@@ -1,9 +1,9 @@
 import {createGemFlight,gemClaimOrigin,claimFillRatio} from './gem-effects.mjs';
-import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=198';
-import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=198';
-import {mountFriendGames} from './friend-ui.mjs?v=198';
+import {leagueOverviewMarkup,leagueStandingsMarkup,packRevealTiming} from './league-overview.mjs?v=199';
+import {shopClaimGroups,shopFreePacks,shopClaimPackRows} from './shop-ui.mjs?v=199';
+import {mountFriendGames} from './friend-ui.mjs?v=199';
 import {selectMatchNotice} from './match-notices.mjs?v=113';
-import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,collectionMatches,topClubReserves} from './career-ui.mjs?v=161';
+import {availableForSlot,replaceSlot,FORMATIONS_ON_PITCH,lastResultSummary,recentForm,topClubReserves} from './career-ui.mjs?v=161';
 import {managerLevel,matchXp} from './manager-elo.mjs';
 import {renderBadge,validBadge,PALETTES,PRESETS,careerPaint,SHAPES,SYMBOLS,PATTERNS} from './badges.mjs?v=113';
 import {createCareerMatch} from './manager-tactics.mjs';
@@ -11,12 +11,16 @@ import {mountMatchFocus} from './match-focus.mjs?v=113';
 let matchFocus=null;
 import {FORMATIONS,createPitchPlayback,readState,Pitch,SCHEDULE} from './vendor/match-sim/integration/index.mjs';
 import {bestFormation,formationScore,compareFormationScores,fitsRole,canField,effectiveOvr,lineupProfile,RECRUITMENT_FOCUSES} from './squad-tools.mjs?v=148';
-import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameLine} from './player-design.mjs?v=198';
+import {escapeText as e, primaryPosition as playerPosition, rarityClass as colour, playerMarkup, playerKit, attributeBars, tacticsPlayerTile, sortPackPlayers, packPlayerTile, displayPlayerName, playerNameLine} from './player-design.mjs?v=199';
 const $=id=>document.getElementById(id);
 const appVersion=document.querySelector('meta[name="bitballerz-version"]').content;
 const refreshButton=$('career-refresh');
 const APPEARANCE_PAGES=new Set(['kit-creator','badge-creator']);
-const resumePages=new Set(['home','squad','match','shop','rewards','account','stats','leaderboards','collection','friends-search',...APPEARANCE_PAGES]);
+const resumePages=new Set(['home','squad','match','shop','rewards','account','leaderboards','friends-search',...APPEARANCE_PAGES]);
+// V199: the standalone collection and club-history pages were retired. Old saved
+// routes and links land on the Club tab instead of an empty page.
+const RETIRED_PAGES=Object.freeze({stats:'account',collection:'account',elo:'account'});
+const resumePage=value=>RETIRED_PAGES[value]??(resumePages.has(value)?value:null);
 function releaseLabel(version){return /^\d{3}$/.test(version)?'v'+version.split('').join('.'):'v'+version;}
 refreshButton.querySelector('.release-label').textContent=releaseLabel(appVersion);
 let refreshRequested=false;
@@ -29,10 +33,10 @@ const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path class
 const gemFlight=createGemFlight(document,$('gold-amount').closest('.currency'),$('gold-amount'),homeNumber,COIN);
 const gold=(n,sign='')=>`<span class="gold-amount">${COIN}<span>${sign}${number(n)}</span><span class="visually-hidden"> gems</span></span>`;
 const xpTag=n=>`<span class="elo-amount"><span>+${number(n)}</span> <small>xp</small></span>`;
-let statSort='goals',statLimit=20, profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
+let profilePlayer=null, profileBack='home', profileSlot=null, packFocus='auto';
 let draftFormation=null, draftRevision=0;
 let ownedProfile=null,savedProfile=null;
-let squadSlot=9,benchQuery='',benchLimit=12,collectionFilter={query:'',role:'all',rarity:'all'},collectionLimit=30;
+let squadSlot=9,benchQuery='',benchLimit=12;
 let boardSelection='friends', boardResult=null, boardRequest=0;
 const boardCache=new Map(),profileCache=new Map();
 let lineupWanted=false,squadSignature='',tagTimer=0,pointerKind='mouse';
@@ -275,13 +279,13 @@ function openProfile(id, slot=null){
  const p=findPlayer(id);if(!p)return;
  profilePlayer=p;profileBack=page;profileSlot=slot;changePage('player-card');
 }
-const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account','kit-creator':'account','badge-creator':'account',settings:'account',stats:'account',leaderboards:'home','friends-search':'home',collection:'account','club-profile':'home','friend-match':'home'};
+const DOCK_TABS={home:'home',shop:'shop',packs:'shop',rewards:'shop',account:'account','kit-creator':'account','badge-creator':'account',settings:'account',leaderboards:'home','friends-search':'home','club-profile':'home','friend-match':'home'};
 const pageScrollPositions=new Map();
 function changePage(next){
  if(next==='league'){if(page!=='home')changePage('home');setLeagueOpen(true,false);return;}
  if(next==='tactics')next='squad';
  if(next==='match'&&state?.awaitingXI)next='squad';
- if(next==='elo')next='stats';
+ if(Object.hasOwn(RETIRED_PAGES,next))next=RETIRED_PAGES[next];
  if(next==='settings')next='account';
  if(next==='packs')next='rewards';
  if(next!=='home'){matchFocus?.close();tacticMenu(false);clearTag();}
@@ -299,7 +303,7 @@ function changePage(next){
  const tab=DOCK_TABS[next]||(['squad','match'].includes(next)?'home':DOCK_TABS[previous])||document.querySelector('.dock-tab[aria-current="true"]')?.dataset.tab||'home';
  document.querySelectorAll('.dock-tab').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
  if(state)renderGuide();
- if(next==='squad'&&state&&!['player-card','collection','squad'].includes(previous)){
+ if(next==='squad'&&state&&!['player-card','squad'].includes(previous)){
   draftLineup=[...state.lineup];draftFormation=state.formation;draftRevision=state.lineupRevision;squadSlot=9;benchQuery='';benchLimit=12;
  }
  if(next==='match'&&previous!==next)matchRecipe='';
@@ -416,7 +420,6 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
  }
  if(page==='player-card'){renderProfile();return;}
  if(page==='squad'){if(squadSignature===squadKey()&&root.querySelector('.formation-pitch'))return;renderSquad(disabled);return;}
- if(page==='collection'){renderCollection();return;}
  if(page==='account'){if(!root.querySelector('.account-identity'))renderSettings();return;}
  if(APPEARANCE_PAGES.has(page)){if(root.querySelector('#appearance-editor')?.dataset.editor!==page)renderAppearance(page);return;}
  if(page==='friends-search'){if(!root.querySelector('#career-friend-query'))renderFriendSearch();return;}
@@ -426,7 +429,6 @@ function renderPage(){if(page==='home')return;if(!state){root.innerHTML='<h2>no 
 
  if(page==='shop'){renderShop();return;}
  if(page==='rewards'){renderRewards();return;}
- if(page==='stats'){renderStats();return;}
 }
 // Store and Claim share the same reward artwork and atomic commands.
 // Buying requires two taps; claiming uses the existing atomic commands.
@@ -549,40 +551,42 @@ function twoTap(button,run){
  button.dataset.label=button.innerHTML;button.dataset.armed='1';button.innerHTML=button.dataset.confirm||'tap to confirm';
  button._disarm=setTimeout(()=>{if(button.isConnected&&button.dataset.armed){delete button.dataset.armed;button.innerHTML=button.dataset.label;}},4000);
 }
-let packTimers=[],packRevealing=false;
+// V199 pack opening: Continue is enabled from the first modal paint and always
+// closes immediately. The reveal is one CSS stagger plus a single finishing
+// timer; every opening gets a new run id so callbacks from an earlier pack
+// can never touch a later one. Rewards are already settled by the server.
+let packTimers=[],packRevealing=false,packRun=0;
 function cancelPackTimers(){packTimers.forEach(clearTimeout);packTimers=[];}
-function packLater(fn,ms){packTimers.push(setTimeout(fn,ms));}
+function packLater(fn,ms){const run=packRun;packTimers.push(setTimeout(()=>{if(run===packRun)fn();},ms));}
 function finishPackReveal(skip=false){
  cancelPackTimers();packRevealing=false;
  const layer=$('pack-moment'),cards=$('pack-moment-cards');
  layer.classList.remove('pack-opening');layer.classList.toggle('pack-instant',skip);$('pack-anticipation').hidden=true;
  cards.querySelectorAll('.player-card-entry').forEach(card=>{card.classList.add('revealed');card.disabled=false;});
  $('pack-moment-kicker').textContent=`${cards.children.length} players revealed${lastPack?.gold?`, ${number(lastPack.gold)} gems for unavailable players`:''}`;
- $('pack-moment-ok').disabled=false;
- $('pack-moment-ok').textContent='continue';
- if(layer.classList.contains('pack-large'))cards.scrollTo({top:0,behavior:skip?'auto':'smooth'});
- if(layer.open)$('pack-moment-ok').focus({preventScroll:true});
 }
 function showPackMoment(receipt){
- cancelPackTimers();const layer=$('pack-moment'),cards=$('pack-moment-cards'),players=sortPackPlayers(receipt.players??[]);
+ cancelPackTimers();const run=++packRun,layer=$('pack-moment'),cards=$('pack-moment-cards'),ok=$('pack-moment-ok'),players=sortPackPlayers(receipt.players??[]);
  const timing=packRevealTiming(players.length,matchMedia('(prefers-reduced-motion: reduce)').matches);
  $('pack-moment-kicker').textContent='opening pack';
  $('pack-moment-title').textContent=receipt.packName||'pack opened';
  layer.classList.toggle('pack-large',players.length>=20);
+ layer.style.setProperty('--pack-start',timing.start+'ms');layer.style.setProperty('--pack-land',timing.land+'ms');
  cards.innerHTML=players.map(p=>playerCard(p)).join('');
  cards.scrollTop=0;
  const nodes=[...cards.querySelectorAll('.player-card-entry')];
  packRevealing=timing.end>0;layer.classList.remove('pack-instant');layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
- nodes.forEach(card=>{card.disabled=packRevealing;});
- $('pack-moment-ok').textContent='continue';
- $('pack-moment-ok').disabled=packRevealing;
+ nodes.forEach((card,i)=>{card.disabled=packRevealing;card.style.setProperty('--pack-delay',timing.start+i*timing.step+'ms');});
+ ok.textContent='continue';ok.disabled=false;
  if(!layer.open)layer.showModal();layer.scrollTop=0;
+ ok.focus({preventScroll:true});
  if(!packRevealing){finishPackReveal(true);return;}
- packLater(()=>{$('pack-anticipation').hidden=true;layer.classList.remove('pack-opening');$('pack-moment-kicker').textContent=`0 / ${players.length} players`;},timing.start);
- nodes.forEach((card,i)=>packLater(()=>{card.classList.add('revealed');$('pack-moment-kicker').textContent=`${i+1} / ${players.length} players`;if(players.length>=20){const bottom=card.getBoundingClientRect().bottom-cards.getBoundingClientRect().bottom;if(bottom>0)cards.scrollTop+=bottom+8;}},timing.start+i*timing.step));
- packLater(finishPackReveal,timing.end);
+ // Cards land through their own CSS delay; no per-card timers or auto-scroll.
+ nodes.forEach(card=>card.classList.add('revealed'));
+ packLater(()=>{$('pack-anticipation').hidden=true;layer.classList.remove('pack-opening');},timing.start);
+ packLater(()=>{if(run===packRun&&layer.open)finishPackReveal();},timing.end);
 }
-function hidePackMoment(){cancelPackTimers();packRevealing=false;$('pack-moment').close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
+function hidePackMoment(){cancelPackTimers();packRun++;packRevealing=false;const layer=$('pack-moment');layer.classList.remove('pack-opening');$('pack-anticipation').hidden=true;if(layer.open)layer.close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing':`${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(String(title).replace(/[\u2022\u00b7]/g,' ').replace(/\s+/g,' ').trim())}</strong><small>${detail}</small></div>${button}</div>`;
@@ -640,7 +644,6 @@ function renderShop(){
  });
 }
 
-const link=(label,attrs)=>`<${attrs.startsWith('href')?'a':'button type="button"'} ${attrs}>${label}<span class="ui-chevron" aria-hidden="true"></span></${attrs.startsWith('href')?'a':'button'}>`;
 // Profile: your club, then the settings that matter. No menus.
 function renderAccount(){renderSettings();}
 async function clubApi(action,payload={}){
@@ -658,101 +661,15 @@ function applySavedClub(account){
  squadSignature='';shopSignature='';rewardSignature='';
  renderClub();renderFriends();renderLeagueCard();renderLeagueOverview();
 }
-async function renderSettings(){
- const request=++settingsRequest,current=()=>page==='account'&&request===settingsRequest;
- let me=null,loading=true,saving=false;
+function renderSettings(){
  const badge=validBadge(state.account.badge)?state.account.badge:PRESETS[0];
  root.innerHTML=`<div class="account-identity"><span class="account-crest" aria-hidden="true">${renderBadge(badge,52)}</span><div><h2>${e(state.account.club)}</h2><p>${e(state.division)} / lvl. ${number(levelOf(state))}</p></div></div>
   <div class="account-links">
    <button type="button" class="club-editor-link" id="open-kit-creator"><span class="club-editor-thumb" id="club-kit-thumb">${appearanceKit(badge,'ST',9)}</span><span>kit creator</span><span class="ui-chevron" aria-hidden="true"></span></button>
    <button type="button" class="club-editor-link" id="open-badge-creator"><span class="club-editor-thumb" id="club-badge-thumb">${renderBadge(badge,38)}</span><span>badge creator</span><span class="ui-chevron" aria-hidden="true"></span></button>
-   ${link('player collection','id="open-collection"')}${link('club history','id="open-player-stats"')}
-  </div>
-  <details class="club-disclosure account-settings"><summary>account settings</summary>
-   <section class="settings-card settings-inline" data-setting="club" aria-label="Club details">
-    <label for="settings-club">Club name</label>
-    <input id="settings-club" class="career-input" maxlength="28" autocomplete="off" value="${e(state.account.club)}" disabled>
-    <label for="settings-username">Username</label>
-    <input id="settings-username" class="career-input" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" disabled>
-    <button type="button" class="career-action wide settings-save" id="settings-save-club" disabled>save details</button>
-   </section>
-   <section class="settings-card settings-inline" data-setting="password" aria-label="Password">
-    <label for="settings-password" id="settings-password-label">New password</label>
-    <input id="settings-password" class="career-input" type="password" autocomplete="new-password" maxlength="100" placeholder="at least 6 characters" disabled>
-    <button type="button" class="career-action wide settings-save" id="settings-save-password" disabled>set password</button>
-   </section>
-   <button type="button" class="wide settings-logout" id="settings-logout" data-confirm="tap again to log out">Log out</button>
-  </details>
-  <p id="settings-message" class="manage-status" role="status" aria-live="polite"></p>`;
- const say=message=>{if(current())$('settings-message').textContent=message;};
- function controls(){
-  if(!current())return;
-  const disabled=loading||saving||!!settingsWrite||!me;
-  root.querySelectorAll('.settings-inline input,.settings-inline button').forEach(b=>b.disabled=disabled);
-  $('settings-username').readOnly=!!me?.isOwner;
-  $('settings-password-label').textContent=me?.hasPassword?'New password':'Password';
-  $('settings-save-password').textContent=me?.hasPassword?'change password':'set password';
- }
- function syncIdentity(){
-  if(!current()||!me)return;
-  root.querySelector('.account-identity h2').textContent=me.club;
-  root.querySelector('.account-crest').innerHTML=renderBadge(me.badge,52);
-  $('club-kit-thumb').innerHTML=appearanceKit(me.badge,'ST',9);
-  $('club-badge-thumb').innerHTML=renderBadge(me.badge,38);
- }
- async function save(action,payload,kind){
-  if(!current()||!me||saving||settingsWrite)return;
-  saving=true;controls();say('saving…');
-  const pending=clubApi(action,payload);settingsWrite=pending;
-  try{
-   const result=await pending;
-   applySavedClub(result.account);
-   if(!current())return;
-   me=result.account;
-   if(kind==='club'){$('settings-club').value=me.club;$('settings-username').value=me.username;say('Saved.');}
-   else{$('settings-password').value='';say('Password saved.');}
-   syncIdentity();
-  }catch(error){
-   if(current())say(error.message||'Could not save. Try again.');
-   // Fetch the current revision after a conflict, but retain the user's draft.
-   if(error.status===409)try{const latest=(await clubApi('session')).account;if(current()&&latest){me=latest;syncIdentity();}}catch{}
-  }finally{
-   if(settingsWrite===pending)settingsWrite=null;
-   saving=false;if(current())controls();
-   if(!busy)sync();
-  }
- }
+  </div>`;
  $('open-kit-creator').onclick=()=>changePage('kit-creator');
  $('open-badge-creator').onclick=()=>changePage('badge-creator');
- $('settings-save-club').onclick=()=>{
-  const club=$('settings-club').value.trim().replace(/\s+/g,' '),username=$('settings-username').value.trim().replace(/^@/,'');
-  if(club.length<2){say('Use a club name of 2 to 28 characters.');return;}
-  if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){say('Use 3 to 16 letters, numbers or underscores.');return;}
-  const patch={};if(club!==me.club){patch.club=club;patch.abbreviation=abbreviation(club);}if(!me.isOwner&&username!==me.username)patch.username=username;
-  if(!Object.keys(patch).length){say('Nothing to change.');return;}
-  save('save',{rev:me.rev,step:4,patch},'club');
- };
- const field=$('settings-password');
- $('settings-save-password').onclick=()=>{const password=field.value;if(password.length<6){say('Choose a password of at least 6 characters.');field.focus();return;}save('set-password',{password},'password');};
- field.onkeydown=event=>{if(event.key==='Enter')$('settings-save-password').click();};
- $('open-collection').onclick=()=>changePage('collection');
- $('open-player-stats').onclick=()=>changePage('stats');
- $('settings-logout').onclick=event=>twoTap(event.currentTarget,async()=>{
-  if(settingsWrite)try{await settingsWrite;}catch{}
-  try{await clubApi('logout')}catch{}
-  try{localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete');}catch{}
-  location.href='./';
- });
- controls();
- try{
-  if(settingsWrite)try{await settingsWrite;}catch{}
-  const account=(await clubApi('session')).account;
-  if(!current())return;
-  me=account;loading=false;
-  if(me){$('settings-club').value=me.club;$('settings-username').value=me.username;syncIdentity();}
-  else say('Log in to edit your club.');
- }catch(error){if(current()){loading=false;say(error.message||'Could not load club. Reopen this page to retry.');}}
- controls();
 }
 
 const APPEARANCE_FIELDS={shape:SHAPES,symbol:SYMBOLS,pattern:PATTERNS,palette:PALETTES};
@@ -876,7 +793,6 @@ async function renderAppearance(kind){
  drawOptions();await load();
 }
 // Same three-letter code the club setup uses.
-function abbreviation(name){const words=(name.normalize('NFKD').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().match(/[A-Z0-9]+/g)||[]);const initials=words.filter(x=>x!=='FC'&&x!=='AFC').map(w=>w[0]).join('');return (initials.length>=3?initials:words.join('').slice(0,3)).padEnd(3,'X').slice(0,3);}
 function metricGrid(items){return `<div class="career-grid">${items.map(([n,v])=>`<div><strong>${e(v)}</strong>${e(n)}</div>`).join('')}</div>`;}
 function clubHistoryMarkup(history,owned=false,played=0){
  const leaders=history?.leaders??[],tracked=history?.matchesTracked??0;
@@ -886,18 +802,6 @@ function clubHistoryMarkup(history,owned=false,played=0){
   return owned&&state.inventory.some(p=>p.id===r.player.id)?`<button type="button" class="record-leader record-${e(r.key)}" data-profile="${e(r.player.id)}">${title}${val}</button>`:`<div class="record-leader record-${e(r.key)}">${title}${val}</div>`;
  };
  return `<section class="history-records"><h3 class="page-section-heading">All-time leaders</h3><div class="record-leaders">${leaders.length?leaders.map(tile).join(''):'<p class="reward-empty">no settled player records yet</p>'}</div>${tracked<played?`<p class="history-coverage">player records from ${number(tracked)} tracked matches</p>`:''}</section>`;
-}
-function renderStats(){
- const p=state.performance,stats=state.stats,players=state.inventory,byId=new Map(players.map(x=>[x.id,x]));
- const pct=(a,b)=>b?`${Math.round(a/b*100)}%`:'0%';
- const sorts=[['goals','Goals'],['assists','Assists'],['appearances','Appearances'],['tackles','Tackles'],['interceptions','Interceptions'],['saves','Saves'],['cleanSheets','Clean sheets']];
- const records=Object.entries(p?.players||{}).filter(([id])=>byId.has(id)).sort((a,b)=>(b[1][statSort]||0)-(a[1][statSort]||0)||b[1].appearances-a[1].appearances);
- root.innerHTML=`<h2 class="page-heading">Club history</h2><div class="level-progress-detail"><strong>lvl. ${number(levelOf(state))}</strong><small>${number((state.level??managerLevel(stats)).progress)} / 500 xp</small><progress value="${(state.level??managerLevel(stats)).progress}" max="500" aria-label="Next level progress"></progress></div>${metricGrid([['Played',stats.played],['Win rate',pct(stats.won,stats.played)],['Wins',stats.won],['Draws',stats.drawn],['Losses',stats.lost],['Goals',stats.goalsFor],['Conceded',stats.goalsAgainst],['Goal difference',stats.goalsFor-stats.goalsAgainst]])}
-  ${clubHistoryMarkup(state.history,true,stats.played)}
-  <h2 class="career-heading">Player stats</h2><label for="stat-sort">Sort by</label><select id="stat-sort" class="select">${sorts.map(([k,v])=>`<option value="${k}"${statSort===k?' selected':''}>${v}</option>`).join('')}</select>
-  <div class="list">${records.slice(0,statLimit).map(([id,row])=>item(byId.get(id),`<span class="stat-top"><strong>${number(row[statSort]||0)}</strong><small>${sorts.find(([key])=>key===statSort)[1]}</small></span>`)).join('')||'<p class="dim">No matches played</p>'}</div>${records.length>statLimit?`<button type="button" id="stats-more" class="career-action">Show more (${records.length-statLimit})</button>`:''}`;
- $('stat-sort').onchange=event=>{statSort=event.target.value;statLimit=20;renderStats();};
- $('stats-more')?.addEventListener('click',()=>{statLimit+=20;renderStats();});
 }
 
 function renderClaimButton(){
@@ -1247,17 +1151,6 @@ function renderSquad(disabled){
  $('auto-lineup').onclick=()=>{if(!canChange())return;lineupWanted=false;sheetPick=null;renderSquad(' disabled');command('set-lineup',{auto:true,startWhenReady:true});};
  squadSignature=squadKey();
 }
-function renderCollection(){
- root.innerHTML=`<h2>Players</h2><input id="collection-search" class="career-input" type="search" placeholder="Search players" aria-label="Search players" value="${e(collectionFilter.query)}"><div class="filter-row collection-filters"><select class="select" id="collection-role" aria-label="Filter position">${['all',...new Set(Object.values(FORMATIONS).flat().map(([role])=>role))].map(r=>`<option value="${e(r)}"${r===collectionFilter.role?' selected':''}>${r==='all'?'All positions':e(r)}</option>`).join('')}</select><select class="select" id="collection-rarity" aria-label="Filter rarity">${['all','diamond','super','rare','uncommon','base'].map(r=>`<option value="${r}"${r===collectionFilter.rarity?' selected':''}>${r==='all'?'All rarities':r}</option>`).join('')}</select></div><p class="dim" id="collection-count"></p><div id="collection-list" class="list"></div>`;
- const filter=()=>{collectionFilter={query:$('collection-search').value,role:$('collection-role').value,rarity:$('collection-rarity').value};collectionLimit=30;updateCollection();};
- $('collection-search').oninput=filter;$('collection-role').onchange=filter;$('collection-rarity').onchange=filter;updateCollection();
-}
-function updateCollection(){
- const matches=collectionMatches(state.inventory,collectionFilter);
- $('collection-count').textContent=matches.length+' players';
- $('collection-list').innerHTML=matches.slice(0,collectionLimit).map(p=>item(p)).join('')+(matches.length>collectionLimit?`<button id="collection-more">Show more (${matches.length-collectionLimit})</button>`:'')+(!matches.length?'<p class="dim">No matching players.</p>':'');
- if($('collection-more'))$('collection-more').onclick=()=>{collectionLimit+=30;updateCollection();};
-}
 
 let detailSecond=-1,lastPaint=0,homeShare=-1;
 // Mobile match stays embedded; desktop can still use match focus.
@@ -1287,9 +1180,9 @@ root.addEventListener('click',event=>{
  const button=event.target.closest('[data-profile]');
  if(button)openProfile(button.dataset.profile,button.dataset.fromSlot===undefined?null:Number(button.dataset.fromSlot));
 });
-const BACK_TO={'kit-creator':'account','badge-creator':'account',squad:'home',collection:'account',rewards:'shop',packs:'rewards',settings:'account',stats:'account',leaderboards:'home',match:'home','friend-match':'home'};
+const BACK_TO={'kit-creator':'account','badge-creator':'account',squad:'home',rewards:'shop',packs:'rewards',settings:'account',leaderboards:'home',match:'home','friend-match':'home'};
 const ROOT_PAGES=new Set(['home','shop','account']);
-const BACK_LABELS={home:'home',squad:'squad',shop:'shop',rewards:'rewards',collection:'collection',account:'club','friends-search':'friends','club-profile':'club profile','player-card':'player profile',match:'match',stats:'stats',leaderboards:'leaderboards'};
+const BACK_LABELS={home:'home',squad:'squad',shop:'shop',rewards:'rewards',account:'club','friends-search':'friends','club-profile':'club profile','player-card':'player profile',match:'match',leaderboards:'leaderboards'};
 function backDestination(){
  if(ROOT_PAGES.has(page))return null;
  const target=page==='friends-search'?friendSearchBack:page==='player-card'?profileBack:page==='club-profile'?clubProfileBack:BACK_TO[page]??'home';
@@ -1302,7 +1195,7 @@ function renderBackNavigation(){
 }
 $('back').onclick=()=>{const target=backDestination();if(target)changePage(target);};
 
-$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>{if(!packRevealing)hidePackMoment();};$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(!packRevealing)hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('match-locked-go').onclick=()=>changePage(state?.inventory.length?'squad':shopFreePacks(state??{}).length?'rewards':'shop');
+$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>hidePackMoment();$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('match-locked-go').onclick=()=>changePage(state?.inventory.length?'squad':shopFreePacks(state??{}).length?'rewards':'shop');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
 document.addEventListener('click',event=>{if(event.target.closest('[data-friend-search]')){friendSearchBack=page;changePage('friends-search');}});
 $('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);
@@ -1365,4 +1258,4 @@ async function checkVersion(){
 window.addEventListener('focus',checkVersion);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!document.hidden){sync();if(!frameId)tick();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion();});
-renderTactics();sync().then(()=>{const params=new URLSearchParams(location.search),target=params.get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');else if(state&&resumePages.has(params.get('page')))changePage(params.get('page'));});tick();
+renderTactics();sync().then(()=>{const params=new URLSearchParams(location.search),target=params.get('clubProfile');if(state&&target&&/^[0-9a-f-]{36}$/i.test(target))openClubProfile(target,'home');else if(state&&resumePage(params.get('page')))changePage(resumePage(params.get('page')));});tick();

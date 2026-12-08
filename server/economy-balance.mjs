@@ -4,7 +4,9 @@ export const ECONOMY_V10_START_MS=Date.UTC(2026,11,6,0,57);
 export const V10_MATCH_EARNINGS=Object.freeze([[65,35,18],[70,38,20],[75,40,22],[80,45,24],[95,55,35],[105,60,40],[120,70,45]].map(Object.freeze));
 export const V10_GOAL_GOLD=8;
 export const V10_GOAL_CAP=32;
-export const V10_STORAGE=2500;
+// V199: one match-gem store for every new fixture (all divisions). Fixtures
+// already created keep the store stored on them; banked gems are never trimmed.
+export const V10_STORAGE=20000;
 export const V10_NPC_EASE=Object.freeze({500000:7,650000:11,800000:8});
 export const V10_OPPONENT_BOOST=Object.freeze([0,0,0,5,3,6,8]);
 export const V10_PROMOTION_TARGETS=Object.freeze({

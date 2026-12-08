@@ -34,6 +34,10 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
 })();
 </script>
+<script id="edge-density">
+/* V199 shared edge width: keep 2px unless this engine and density render the finer 1.9px edge within 20% of 2px. */
+(()=>{const root=document.documentElement;let query=null;function probe(){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:0;height:0;border-top:1.9px solid transparent';root.append(p);const w=parseFloat(getComputedStyle(p).borderTopWidth)||0;p.remove();const fine=w>=1.6&&w<2;root.toggleAttribute('data-fine-edges',fine);if(fine)root.style.setProperty('--edge-fine',w+'px');else root.style.removeProperty('--edge-fine');}function watch(){if(query)query.removeEventListener('change',update);if(!window.matchMedia)return;query=matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)');query.addEventListener('change',update);}function update(){probe();watch();}update();})();
+</script>
 <script id="away-activity">
 /* Record foreground visits independently of career sync, including short visits. */
 (() => {
@@ -70,16 +74,16 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="bitballerz" />
-    <meta name="bitballerz-version" content="198" />
-    <link rel="manifest" href="./manifest.webmanifest?v=198" />
-    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=198" />
-    <link rel="icon" href="./assets/icons/icon-192.png?v=198" />
-    <link rel="stylesheet" href="./src/viewport.css?v=198" />
+    <meta name="bitballerz-version" content="199" />
+    <link rel="manifest" href="./manifest.webmanifest?v=199" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=199" />
+    <link rel="icon" href="./assets/icons/icon-192.png?v=199" />
+    <link rel="stylesheet" href="./src/viewport.css?v=199" />
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=198" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=198" />
-    <link rel="stylesheet" href="./src/match-preview.css?v=198" />
-    <link rel="stylesheet" href="./src/career-preview.css?v=198" />
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=199" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=199" />
+    <link rel="stylesheet" href="./src/match-preview.css?v=199" />
+    <link rel="stylesheet" href="./src/career-preview.css?v=199" />
     <script>
       // Keep the career shell inside the actual visible viewport, including iOS
       // standalone mode, toolbar changes and the on-screen keyboard.
@@ -123,7 +127,7 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
     <main class="phone phone-frame">
       <!-- 01 Header: logo left, currency cluster right. No menu button. -->
       <header class="app-header">
-        <button id="career-refresh" type="button" aria-label="Refresh game" title="Refresh game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8.2M20 4v6h-6"/></svg><span class="release-label">v1.9.8</span></button>
+        <button id="career-refresh" type="button" aria-label="Refresh game" title="Refresh game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8.2M20 4v6h-6"/></svg><span class="release-label">v1.9.9</span></button>
         <div class="currency-cluster">
           <span class="currency currency-gold" role="group" aria-label="Gems balance">
             <svg class="currency-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -266,7 +270,7 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
         <div class="pack-moment-inner">
           <p class="pack-moment-kicker" id="pack-moment-kicker" role="status">new players</p>
           <h2 id="pack-moment-title">pack opened</h2>
-          <div class="pack-contents"><div id="pack-anticipation" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M17 7h30l5 5v40l-5 5H17l-5-5V12Zm15 10L20 32l12 15 12-15Z"/><path d="m46 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor"/></svg></div><div class="pack-reveal" id="pack-moment-cards"></div></div>
+          <div class="pack-contents"><div id="pack-anticipation" aria-hidden="true"><svg class="pack-dot-pattern" viewBox="0 0 48 48" width="48" height="48" fill="currentColor" focusable="false"><circle cx="24" cy="8" r="1.65" opacity=".5"/><circle cx="16" cy="16" r="1.65" opacity=".5"/><circle cx="24" cy="16" r="1.65" opacity=".78"/><circle cx="32" cy="16" r="1.65" opacity=".5"/><circle cx="8" cy="24" r="1.65" opacity=".5"/><circle cx="16" cy="24" r="1.65" opacity=".78"/><circle cx="24" cy="24" r="1.65"/><circle cx="32" cy="24" r="1.65" opacity=".78"/><circle cx="40" cy="24" r="1.65" opacity=".5"/><circle cx="16" cy="32" r="1.65" opacity=".5"/><circle cx="24" cy="32" r="1.65" opacity=".78"/><circle cx="32" cy="32" r="1.65" opacity=".5"/><circle cx="24" cy="40" r="1.65" opacity=".5"/></svg></div><div class="pack-reveal" id="pack-moment-cards"></div></div>
           <button type="button" class="career-action wide" id="pack-moment-ok" autofocus>continue</button>
         </div>
       </dialog>
@@ -338,6 +342,6 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
         </button>
       </div>
     </nav>
-    <script type="module" src="./src/career-preview.mjs?v=198"></script>
+    <script type="module" src="./src/career-preview.mjs?v=199"></script>
   </body>
 </html>
