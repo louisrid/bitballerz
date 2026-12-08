@@ -80,8 +80,8 @@
   --radius-s: 8px;
   --radius-m: 10px;
   --radius-l: 12px;
-  --edge-width: 2px;
-  --edge-width-strong: 2px;
+  --edge-width: 1.9px;
+  --edge-width-strong: var(--edge-width);
   --lift: none;
 
   --ink: #fff;
@@ -111,6 +111,9 @@ body, :where(#game *, .gallery *) { color: var(--ink); -webkit-text-stroke: 0; }
 input, textarea, code, kbd, .code-box { text-transform: none; }
 input::placeholder { color: #fff; opacity: 1; text-transform: lowercase; }
 input::selection { color: #000; background: #fff; }
+
+/* Avoid a 50% reduction on low-density displays where native CSS borders snap down to 1px. */
+@media (max-resolution: 1.49dppx) { :root { --edge-width: 2px; } }
 
 /* Compact type and a visible keyboard focus across screens. */
 h1,h2,h3{line-height:1.14;letter-spacing:-.035em;}

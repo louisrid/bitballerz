@@ -575,14 +575,14 @@ function showPackMoment(receipt){
  packRevealing=timing.end>0;layer.classList.remove('pack-instant');layer.classList.toggle('pack-opening',packRevealing);$('pack-anticipation').hidden=!packRevealing;
  nodes.forEach(card=>{card.disabled=packRevealing;});
  $('pack-moment-ok').textContent='continue';
- $('pack-moment-ok').disabled=packRevealing;
+ $('pack-moment-ok').disabled=false;
  if(!layer.open)layer.showModal();layer.scrollTop=0;
  if(!packRevealing){finishPackReveal(true);return;}
  packLater(()=>{$('pack-anticipation').hidden=true;layer.classList.remove('pack-opening');$('pack-moment-kicker').textContent=`0 / ${players.length} players`;},timing.start);
- nodes.forEach((card,i)=>packLater(()=>{card.classList.add('revealed');$('pack-moment-kicker').textContent=`${i+1} / ${players.length} players`;if(players.length>=20){const bottom=card.getBoundingClientRect().bottom-cards.getBoundingClientRect().bottom;if(bottom>0)cards.scrollTop+=bottom+8;}},timing.start+i*timing.step));
+ nodes.forEach((card,i)=>packLater(()=>{card.classList.add('revealed');$('pack-moment-kicker').textContent=`${i+1} / ${players.length} players`;},timing.start+i*timing.step));
  packLater(finishPackReveal,timing.end);
 }
-function hidePackMoment(){cancelPackTimers();packRevealing=false;$('pack-moment').close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
+function hidePackMoment(){cancelPackTimers();packRevealing=false;const layer=$('pack-moment');layer.classList.remove('pack-opening');$('pack-anticipation').hidden=true;layer.close();lastPack=null;shopSignature='';rewardSignature='';if(page==='shop'||page==='rewards')renderPage();}
 function updateStoreCountdown(){const node=$('store-countdown');if(!node||!state)return;const minutes=Math.max(0,Math.ceil((state.shop.nextRefresh-serverTime())/60000));const label=minutes===0?'refreshing':`${Math.floor(minutes/60)}h ${minutes%60}m`;if(node.textContent!==label)node.textContent=label;}
 function rewardTile(kind,title,detail,button,extra=''){
  return `<div class="reward-tile reward-${kind}${extra?' '+extra:''}">${rewardArt(kind)}<div class="reward-copy"><strong>${e(String(title).replace(/[\u2022\u00b7]/g,' ').replace(/\s+/g,' ').trim())}</strong><small>${detail}</small></div>${button}</div>`;
@@ -1302,7 +1302,7 @@ function renderBackNavigation(){
 }
 $('back').onclick=()=>{const target=backDestination();if(target)changePage(target);};
 
-$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=()=>{if(!packRevealing)hidePackMoment();};$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();if(!packRevealing)hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('match-locked-go').onclick=()=>changePage(state?.inventory.length?'squad':shopFreePacks(state??{}).length?'rewards':'shop');
+$('club-action').addEventListener('click',event=>{if(state){event.preventDefault();changePage('account');}});$('pack-moment-ok').onclick=hidePackMoment;$('pack-moment').addEventListener('click',event=>{const card=event.target.closest('[data-profile]');if(card&&!packRevealing){const id=card.dataset.profile;hidePackMoment();openProfile(id);}});$('pack-moment').addEventListener('cancel',event=>{event.preventDefault();hidePackMoment();});window.addEventListener('focus',()=>{if(state&&!busy)sync();});matchFocus=mountMatchFocus(()=>changePage('match'),document,{landscape:true,tapToOpen:false});$('match-fullscreen').onclick=event=>{event.stopPropagation();goFullscreen();};syncFullscreenControl();mobileMatch.addEventListener('change',syncFullscreenControl);$('match-stats-open').onclick=()=>changePage('match');$('match-locked-go').onclick=()=>changePage(state?.inventory.length?'squad':shopFreePacks(state??{}).length?'rewards':'shop');
 $('claim-gold').onclick=()=>{if(state)command('claim-gold',{expectedRevision:state.goldClaimRevision});};
 document.addEventListener('click',event=>{if(event.target.closest('[data-friend-search]')){friendSearchBack=page;changePage('friends-search');}});
 $('league-card').onclick=()=>setLeagueOpen($('league-panel').hidden);

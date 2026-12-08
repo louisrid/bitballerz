@@ -91,7 +91,7 @@ test('store and claim separate purchased offers from earned packs and quests',()
 
 test('v101 shares the thinner black theme and keeps critical mobile controls',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');
- assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*2px/);
+ assert.match(tokens,/--canvas:\s*#000/);assert.match(tokens,/--edge-width:\s*1\.9px/);
  assert.match(tokens,/--edge:\s*#fff/);assert.match(tokens,/--text-small:\s*13px/);
  assert(js.includes('playerMarkup(p,kit.colour,kit.ink)'));assert(!js.includes('portrait(p,kit.colour,kit.ink)'));
  assert(!js.includes('<div class="segmented manage-style"'));assert(html.includes('id="tactic-menu"'));
@@ -119,7 +119,7 @@ test('Utendo Bold remains the UI font except the thin version label',()=>{
 });
 test('v120 dark rounded cards, straight dividers, green gems and flat white text',()=>{
  const css=read('src/typography.css'),career=read('src/career-preview.css'),html=read('career-preview.html'),js=read('src/career-preview.mjs');
- for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'2px','edge-width-strong':'2px','radius-m':'10px','gold':'#00991b','gold-fill':'#00991b','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
+ for(const [key,value] of Object.entries({edge:'#fff','edge-strong':'#fff',hairline:'#fff',divider:'#fff','edge-width':'1.9px','edge-width-strong':'var(--edge-width)','radius-m':'10px','gold':'#00991b','gold-fill':'#00991b','accent':'#00b5f5'}))assert(css.includes('--'+key+': '+value+';'),key);
  assert(css.includes('--separator-width:var(--edge-width)'));
  assert.equal((html.match(/class="gem-face"/g)||[]).length,2);
  assert(js.includes('class="gem-face"'));assert(js.includes('claim gems'));assert(!html.includes('money-bag'));
@@ -137,8 +137,8 @@ test('v120 neutral outlines use one solid divider colour',()=>{
  const tokens=read('src/typography.css');
  assert.match(tokens,/--edge:\s*#fff;/);
  assert.match(tokens,/--edge-strong:\s*#fff;/);
- assert.match(tokens,/--edge-width:\s*2px;/);
- assert.match(tokens,/--edge-width-strong:\s*2px;/);
+ assert.match(tokens,/--edge-width:\s*1\.9px;/);
+ assert.match(tokens,/--edge-width-strong:\s*var\(--edge-width\);/);
  for(const path of ['src/career-preview.css','src/style.css','src/match-preview.css','src/typography.css','src/viewport.css','gallery.html']){
   assert(!/(?:border|outline)(?:-[a-z-]+)?\s*:[^;{}]*\b(?:dashed|dotted)\b/.test(read(path)),path);
  }
@@ -157,7 +157,7 @@ test('v121 navigation rows share an equal 20px inset and one chevron geometry',(
 test('v122 common control rhythm and balanced icon-label groups',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
  assert(tokens.includes('--control-gap:10px;'));
- assert(tokens.includes('--edge-width: 2px;'));assert(tokens.includes('--divider: #fff;'));
+ assert(tokens.includes('--edge-width: 1.9px;'));assert(tokens.includes('--divider: #fff;'));
  assert(career.includes('.career-app .dock-pill{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(career.includes('.career-app .primary-actions .action{\n display:flex;flex-direction:column;align-items:center;justify-content:center;'));
  assert(club.includes('grid-template-columns:auto minmax(0,max-content)'));
@@ -210,7 +210,7 @@ test('v127 symbol-only header and filled green gem counter',()=>{
 
 test('v125 spacing tokens and generous divider clearance',()=>{
  const tokens=read('src/typography.css'),career=read('src/career-preview.css'),club=read('src/style.css');
- assert(tokens.includes('--edge-width: 2px;'));
+ assert(tokens.includes('--edge-width: 1.9px;'));
  assert(tokens.includes('--separator-width:var(--edge-width);'));
  assert(tokens.includes('--divider: #fff;'));
  assert(tokens.includes('--section-gap:22px;'));
@@ -347,9 +347,9 @@ test('v139 refresh control, borderless green fills and no nested modal frames',(
  assert(js.includes("&&!awayDialog.open&&page!=='account'&&!APPEARANCE_PAGES.has(page)&&!$('pack-moment').open"));assert(js.includes('version!==appVersion&&safeAutomaticRefresh())location.replace(refreshUrl())'));
 });
 
-test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench outlines',()=>{
+test('shared modest stroke, reduced rounding and no secondary bench outlines',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css');
- for(const [name,val] of [['edge-width','2px'],['edge-width-strong','2px'],['radius-s','8px'],['radius-m','10px'],['radius-l','12px']])assert(tokens.includes('--'+name+': '+val+';'));
+ for(const [name,val] of [['edge-width','1.9px'],['edge-width-strong','var(--edge-width)'],['radius-s','8px'],['radius-m','10px'],['radius-l','12px']])assert(tokens.includes('--'+name+': '+val+';'));
  assert(!/\.formation-player\.sheet-dim\{[^}]*outline:var\(--edge-width\)/.test(css));
  assert(css.includes('.career-app .bench-strip .formation-player.sheet-dim{outline:0;box-shadow:none;}'));
  assert(css.includes('outline-offset:calc(0px - var(--edge-width))'));
@@ -357,7 +357,7 @@ test('v140 keeps a modest 2px stroke, reduced rounding and no secondary bench ou
 
 test('v141 compact dark stat tiles and a smaller away heading',()=>{
  const tokens=read('src/typography.css'),css=read('src/career-preview.css'),html=read('career-preview.html');
- assert(tokens.includes('--stat-surface: #1b1b1b;'));assert(tokens.includes('--edge-width: 2px;'));
+ assert(tokens.includes('--stat-surface: #1b1b1b;'));assert(tokens.includes('--edge-width: 1.9px;'));
  assert(css.includes('padding:32px 14px 16px;gap:16px;'));assert(css.includes('width:100%;min-width:0;min-height:76px;'));
  assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  assert(css.includes('#away-summary #away-continue:focus-visible{\n outline:0;'));
@@ -461,7 +461,7 @@ test('league overview has a scrollable full standings table and an always-access
 
 test('the single league badge displays actual manager level rather than division ordinal',()=>{const html=read('career-preview.html'),js=read('src/career-preview.mjs'),css=read('src/career-preview.css');assert(html.includes('id="manager-level-number"'));assert(!html.includes('id="elo"'));assert(!js.includes("$('elo')"));assert(js.includes("$('manager-level-number').textContent=number(level)"));assert(css.includes('#tier-badge[data-division-tier="6"]{background:var(--gem-button);}'));});
 test('compact tactic control and symmetric bottom navigation preserve touch and centering',()=>{const css=read('src/career-preview.css');assert(css.includes('width:84px;min-width:84px;max-width:84px;height:26px;min-height:26px;'));assert(css.includes('height:58px;min-height:58px;max-height:58px'));assert(css.includes('.dock .dock-pill>svg{width:23px;height:23px;'));assert(css.includes('.dock .dock-pill>span{font-size:var(--text-tiny);'));assert(css.includes('position:relative;padding:0 0 var(--career-bottom-inset);margin:0 auto;'));});
-test('pack reveal cannot be skipped and text underlines are removed gamewide',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');assert(!js.includes('skip reveal'));assert(js.includes("$('pack-moment-ok').disabled=packRevealing;"));assert(css.includes('#pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}'));assert(!/text-decoration:\s*underline/.test(css));assert(tokens.includes('body,body *{text-decoration:none!important;}'));});
+test('pack continuation is immediately enabled and text underlines are removed gamewide',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');assert(!js.includes('skip reveal'));assert(!js.includes("$('pack-moment-ok').disabled=packRevealing;"));assert(js.includes("$('pack-moment-ok').onclick=hidePackMoment;"));assert(!css.includes('#pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}'));assert(js.includes('function hidePackMoment(){cancelPackTimers();packRevealing=false;'));assert(!/text-decoration:\s*underline/.test(css));assert(tokens.includes('body,body *{text-decoration:none!important;}'));});
 test('earned packs and welcome packs appear only on Claim with no More packs disclosure',()=>{const js=read('src/career-preview.mjs'),claim=js.slice(js.indexOf('function renderRewards(){'),js.indexOf('function renderShop(){')),store=js.slice(js.indexOf('function renderShop(){'),js.indexOf('\nconst link='));assert(claim.includes('id="claim-pack-list"'));assert(claim.includes('data-free-pack'));assert(!store.includes('data-free-pack'));assert(!store.includes('More packs'));assert(store.includes('offers.map(o=>'));assert(js.includes("id:'packs',page:'rewards'"));});
 
 test('tactics cards use full names, rating and position in order and only ten reserves',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),player=read('src/player-design.mjs'),ui=read('src/career-ui.mjs');const tile=player.slice(player.indexOf('export function packPlayerTile'));assert(tile.indexOf('class="player-name"')<tile.indexOf('class="player-rating"'));assert(tile.indexOf('class="player-rating"')<tile.indexOf('class="tile-role"'));assert(css.includes('background:rgb(0 0 0 / .9)!important'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(css.includes('.bench-strip.club-roster{border:0;gap:2px;}'));assert(js.includes('aria-label="Top ten reserves"'));assert(!js.includes('data-roster-starter'));assert(ui.includes('.slice(0,10)'));});
@@ -477,7 +477,7 @@ test('black pack cards use exact rarity outlines with readable text and sorted r
 
 test('neon rarity palette is distinct from functional green and pack cards omit rarity captions',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),tokens=read('src/typography.css');for(const [tier,colour] of Object.entries({uncommon:'#39ff14',rare:'#ffe600',super:'#d15cff',diamond:'#00efff'}))assert(tokens.includes('--tier-'+tier+': '+colour+';'));assert(!js.includes('class="pack-rarity"'));assert(!css.includes('.pack-rarity'));assert(css.includes('--pack-accent:var(--tier-base);'));assert(css.includes('.player-card-entry.rarity-uncommon{--pack-accent:var(--tier-uncommon);}'));});
 
-test('pack opening has a pure black frameless surface and readable consistent player typography',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');assert(css.includes('background:#000;border:0;border-radius:0;box-shadow:none;padding:0;'));assert(!css.includes('.pack-contents{position:relative;background:#202020'));assert(css.includes('grid-template-rows:48px minmax(42px,auto) auto auto;'));assert(css.includes('white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(js.includes('packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))'));assert(html.includes('fill-rule="evenodd" d="M17 7h30l5 5v40'));});
+test('pack opening has a pure black frameless surface and readable consistent player typography',()=>{const css=read('src/career-preview.css'),js=read('src/career-preview.mjs'),html=read('career-preview.html');assert(css.includes('background:#000;border:0;border-radius:0;box-shadow:none;padding:0;'));assert(!css.includes('.pack-contents{position:relative;background:#202020'));assert(css.includes('grid-template-rows:48px minmax(42px,auto) auto auto;'));assert(css.includes('white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;'));assert(css.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(js.includes('packPlayerTile(player,paint.colour,paint.ink,playerPosition(player))'));const anticipation=html.match(/<div id="pack-anticipation"[^>]*>(.*?)<\/div>/)?.[1]??'';assert(anticipation.includes('class="pack-dot-pattern"'));assert.equal((anticipation.match(/<circle\b/g)||[]).length,13);assert(!anticipation.includes('<path'));assert(css.includes('inset:0;color:#444;pointer-events:none;'));assert(css.includes('width:48px;height:48px;animation:pack-anticipation 240ms'));assert(!css.includes('animation:pack-anticipation .9s'));assert(css.includes('@media(prefers-reduced-motion:reduce){#pack-anticipation .pack-dot-pattern,'));});
 
 test('pack cards are narrower and match the tactics order with a larger shirt and bold typography',()=>{const css=read('src/career-preview.css'),pack=css.slice(css.indexOf('/* V170: slim neon cards'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,96px))'));assert(pack.includes('grid-template-columns:repeat(3,minmax(0,82px))'));assert(pack.includes('width:48px;height:48px;'));assert(pack.includes('font-size:var(--text-display);font-weight:var(--weight-heavy);'));assert(pack.includes('font-size:var(--text-subtitle);font-weight:var(--weight-bold);'));assert(pack.includes('font-family:var(--face)!important;font-weight:var(--weight-bold)!important;'));assert(!pack.includes('font-weight:normal'));});
 
@@ -782,7 +782,7 @@ test('V196 text and generated labels have no shadows or outlines, and gems have 
  assert(!/--gem-ink-(?:edge|shadow)/.test(tokens+career));
  assert(career.includes('#claim-gold .action-icon svg{filter:none;}'));
  assert(career.includes('background:var(--gem-progress-fill);transform:scaleY(var(--claim-fill))'));
- assert(tokens.includes('--edge-width: 2px;'));
+ assert(tokens.includes('--edge-width: 1.9px;'));
 });
 
 test('V197 kit artwork stays flat and club navigation has consistent chevrons',()=>{
@@ -809,3 +809,5 @@ test('V198 visual galleries have six spacious choices per page and keep selected
   assert(html.includes('prefers-reduced-motion:reduce'));
  }
 });
+
+test('slightly finer UI strokes share one token with a low-density pixel-rounding guard',()=>{const tokens=read('src/typography.css');assert(tokens.includes('--edge-width: 1.9px;'));assert(tokens.includes('--edge-width-strong: var(--edge-width);'));assert(tokens.includes('--separator-width:var(--edge-width)'));assert(tokens.includes('@media (max-resolution: 1.49dppx) { :root { --edge-width: 2px; } }'));});
