@@ -2503,7 +2503,7 @@ body.career-app{--dock:var(--control-nav);}
 #pack-anticipation .pack-dot-pattern{display:block;width:48px;height:48px;animation:pack-anticipation 240ms cubic-bezier(.2,.8,.2,1) both;}
 @keyframes pack-anticipation{0%{transform:scale(.94);opacity:.35;}48%{transform:scale(1);opacity:1;}100%{transform:scale(.99);opacity:.12;}}
 @keyframes pack-player-land{0%{opacity:0;transform:translateY(5px) scale(.975);}100%{opacity:1;transform:none;}}
-@media(prefers-reduced-motion:reduce){#pack-anticipation svg,.career-app #pack-moment .player-card-entry.revealed{animation:none;}}
+@media(prefers-reduced-motion:reduce){#pack-anticipation .pack-dot-pattern,.career-app #pack-moment .player-card-entry.revealed{animation:none;}}
 @media(max-width:359px){.league-overview-inner{padding:10px;}.league-overview-grid{gap:8px;}.league-pyramid-tier{font-size:var(--text-tiny);} .pack-contents{padding:0;}}
 
 .career-app #pack-moment.pack-instant .player-card-entry.revealed{animation:none;}
