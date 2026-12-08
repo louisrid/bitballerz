@@ -2498,10 +2498,10 @@ body.career-app{--dock:var(--control-nav);}
 .career-app #pack-moment .player-card-entry.revealed{visibility:visible;opacity:1;animation:pack-player-land .65s cubic-bezier(.2,.8,.2,1) both;}
 .career-app #pack-moment .player-card-entry:disabled{opacity:1;filter:none;}
 .career-app #pack-moment .player-card-entry:not(.revealed){visibility:hidden;opacity:0;}
-#pack-anticipation{display:grid;place-items:center;position:absolute;inset:0;color:#fff;}
+#pack-anticipation{display:grid;place-items:center;position:absolute;inset:0;color:#444;pointer-events:none;}
 #pack-anticipation[hidden]{display:none;}
-#pack-anticipation svg{width:78px;height:78px;animation:pack-anticipation .9s ease-in-out infinite alternate;}
-@keyframes pack-anticipation{from{transform:scale(.9) rotate(-4deg);opacity:.65;}to{transform:scale(1.12) rotate(4deg);opacity:1;}}
+#pack-anticipation .pack-dot-pattern{display:block;width:48px;height:48px;animation:pack-anticipation 240ms cubic-bezier(.2,.8,.2,1) both;}
+@keyframes pack-anticipation{0%{transform:scale(.94);opacity:.45;}60%{transform:scale(1);opacity:1;}100%{transform:scale(.98);opacity:.8;}}
 @keyframes pack-player-land{0%{opacity:0;transform:translateY(15px) scale(.84);}65%{opacity:1;transform:translateY(-3px) scale(1.03);}100%{opacity:1;transform:none;}}
 @media(prefers-reduced-motion:reduce){#pack-anticipation svg,.career-app #pack-moment .player-card-entry.revealed{animation:none;}}
 @media(max-width:359px){.league-overview-inner{padding:10px;}.league-overview-grid{gap:8px;}.league-pyramid-tier{font-size:var(--text-tiny);} .pack-contents{padding:0;}}
