@@ -80,8 +80,15 @@
   --radius-s: 8px;
   --radius-m: 10px;
   --radius-l: 12px;
+  /* One shared white edge width for outlines, dividers and selection rings.
+     2px is the low-density / fallback value. Native border widths are quantized:
+     Chromium floors 1.9px to 1px CSS at every DPR (a 50% drop), while
+     device-pixel engines draw 1.9px as 1.5px (DPR2) or 1.667px (DPR3). The
+     edge-density probe in each page head therefore enables the finer width
+     only where it renders within 20% of 2px, and stores that exact quantized
+     value so borders and box-shadow rings match pixel for pixel. */
   --edge-width: 2px;
-  --edge-width-strong: 2px;
+  --edge-width-strong: var(--edge-width);
   --lift: none;
 
   --ink: #fff;
@@ -155,6 +162,7 @@ input::placeholder,textarea::placeholder{color:#fff;opacity:1;font-weight:var(--
 .text-thin{font-family:var(--face);font-weight:var(--weight-thin);letter-spacing:normal;}
 
 /* V118: subtle dark-grey separators, stronger interactive edges. */
+html[data-fine-edges]{--edge-width:var(--edge-fine,2px);}
 :root{--line:var(--hairline);--separator-width:var(--edge-width);--progress-track-height:3px;--progress-track:#383838;--gem:var(--gold);--gem-button:var(--gold-fill);}
 
 /* V119: bold-first typography and independent card/divider styles. */

@@ -435,12 +435,18 @@ with preview() as url, sync_playwright() as p:
         expect(page.locator('.dock-tab[data-tab=account]')).to_contain_text('club')
         expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
         assert page.locator('.settings-cog, #open-guide, #content [data-page=leaderboards]').count() == 0
-        expect(page.locator('#open-player-stats')).to_be_visible()
-        page.locator('#open-collection').click()
-        expect(page.locator('#collection-list [data-profile]').first).to_be_visible()
-        page.locator('#back').click()
-        expect(page.locator('#settings-username')).to_have_value(f'career_{suffix}')
+        # V199: the Club menu is only the two visual creators. Collection,
+        # club history and the account settings disclosure are retired.
+        expect(page.locator('#content .account-links > *')).to_have_count(2)
+        expect(page.locator('#content .club-editor-link')).to_have_count(2)
+        assert page.locator('#open-player-stats, #open-collection, .account-settings, #settings-logout, #settings-club').count() == 0
         assert page.locator('#content .account-links a').count() == 0
+        # Old saved routes and links land on Club, never on an empty page.
+        for retired in ('stats', 'collection'):
+            page.goto(url + f'career-preview.html?page={retired}')
+            expect(page.locator('#content .account-identity h2')).to_have_text(f'Career Test {suffix}')
+            expect(page.locator('.dock-tab[data-tab=account]')).to_have_attribute('aria-current', 'true')
+            assert page.evaluate('document.body.dataset.page') == 'account'
         # Dedicated visual creators, no native select controls.
         page.locator('#open-kit-creator').click()
         expect(page.locator('#appearance-editor[data-editor="kit-creator"]')).to_be_visible()
@@ -477,15 +483,9 @@ with preview() as url, sync_playwright() as p:
             expect(page.locator('#colour-status')).to_contain_text('saved.')
         assert game_api(page, '/api/club', {'action': 'session'})['account']['badge'] == {'shape': 2, 'symbol': 4, 'palette': 8, 'pattern': 1}
         page.locator('#back').click()
-        page.locator('.account-settings > summary').click()
-        page.locator('#settings-club').fill(f'Career Renamed {suffix}')
-        page.locator('#settings-save-club').click()
-        expect(page.locator('#settings-message')).to_have_text('Saved.')
-        expect(page.locator('[data-setting=club]')).to_be_visible()
-        assert game_api(page, '/api/club', {'action': 'session'})['account']['club'] == f'Career Renamed {suffix}'
-        page.locator('#settings-password').fill('new-career-pass')
-        page.locator('#settings-save-password').click()
-        expect(page.locator('#settings-message')).to_contain_text('Password saved')
+        expect(page.locator('#content .club-editor-link')).to_have_count(2)
+        # Server account APIs are retained even though Club no longer shows the form.
+        game_api(page, '/api/club', {'action': 'set-password', 'password': 'new-career-pass'})
         # The same club opens on a second device with username and password.
         second, recovery = open_page(browser, width, height, suffix != 'desktop')
         recovery.goto(url)
@@ -499,16 +499,10 @@ with preview() as url, sync_playwright() as p:
         assert restored['account']['id'] == state['account']['id']
         assert restored['lineup'] == state['lineup'] and restored['tactics'] == state['tactics']
         assert restored['gold'] >= state['gold'] and len(restored['inventory']) == 48
-        # Log out from settings ends that device's session only.
-        recovery.goto(url + 'career-preview.html')
-        recovery.wait_for_timeout(1500)
-        if recovery.locator('#guide').is_visible():
-            recovery.locator('#guide-close').click()
-        recovery.locator('.dock-tab[data-tab=account]').click()
-        recovery.locator('.account-settings > summary').click()
-        recovery.locator('#settings-logout').click()
-        expect(recovery.locator('#settings-logout')).to_have_text('tap again to log out')
-        recovery.locator('#settings-logout').click()
+        # Logging out (retained server API) ends that device's session only.
+        game_api(recovery, '/api/club', {'action': 'logout'})
+        recovery.evaluate("localStorage.setItem('bb.loggedOut','1');localStorage.removeItem('bb.complete')")
+        recovery.goto(url)
         screen(recovery, 'access', '#existing')
         assert career_api(page, url)['account']['id'] == state['account']['id']
         second.close()

@@ -34,10 +34,14 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
 })();
 </script>
+<script id="edge-density">
+/* V199 shared edge width: keep 2px unless this engine and density render the finer 1.9px edge within 20% of 2px. */
+(()=>{const root=document.documentElement;let query=null;function probe(){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:0;height:0;border-top:1.9px solid transparent';root.append(p);const w=parseFloat(getComputedStyle(p).borderTopWidth)||0;p.remove();const fine=w>=1.6&&w<2;root.toggleAttribute('data-fine-edges',fine);if(fine)root.style.setProperty('--edge-fine',w+'px');else root.style.removeProperty('--edge-fine');}function watch(){if(query)query.removeEventListener('change',update);if(!window.matchMedia)return;query=matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)');query.addEventListener('change',update);}function update(){probe();watch();}update();})();
+</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="bitballerz-version" content="198">
+<meta name="bitballerz-version" content="199">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,19 +50,19 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
 <meta name="description" content="football management. a live match every 3 minutes.">
 <meta property="og:title" content="bitballerz.">
 <meta property="og:description" content="football management. a live match every 3 minutes.">
-<meta property="og:image" content="https://bitballerz.netlify.app/assets/brand/cover.png?v=198">
+<meta property="og:image" content="https://bitballerz.netlify.app/assets/brand/cover.png?v=199">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="./manifest.webmanifest?v=198">
-<link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=198">
-<link rel="icon" href="./assets/icons/icon-192.png?v=198">
-<link rel="modulepreload" href="./src/game.js?v=198">
-<link rel="stylesheet" href="./src/viewport.css?v=198">
+<link rel="manifest" href="./manifest.webmanifest?v=199">
+<link rel="apple-touch-icon" href="./assets/icons/icon-180.png?v=199">
+<link rel="icon" href="./assets/icons/icon-192.png?v=199">
+<link rel="modulepreload" href="./src/game.js?v=199">
+<link rel="stylesheet" href="./src/viewport.css?v=199">
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=198" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=198">
-<link rel="stylesheet" href="./src/style.css?v=198">
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=199" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=199">
+<link rel="stylesheet" href="./src/style.css?v=199">
 <script>
 // Signed-in players open straight into the game: no club page loads first.
 (() => {
@@ -116,6 +120,6 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
   <div id="notice" class="notice paper" role="status" aria-live="polite" hidden></div>
   <dialog class="paper" id="game-dialog" aria-labelledby="dialog-title"></dialog>
 </main>
-<script type="module" src="./src/game.js?v=198"></script>
+<script type="module" src="./src/game.js?v=199"></script>
 </body>
 </html>

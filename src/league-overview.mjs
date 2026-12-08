@@ -38,9 +38,13 @@ export function leagueOverviewMarkup(s,options={}){
  const standings='<section class="league-standings"><div class="league-standings-heading"><strong>'+e(s.division.toLowerCase())+'</strong><small>'+(d.rank?'#'+n(d.rank)+', ':'')+n(d.points)+' pts</small></div><div id="league-modal-table" class="mini-table league-full" role="table" aria-label="Division standings">'+leagueStandingsMarkup(s.leagueTable,options)+'</div></section>';
  return standings+'<section class="league-recent"><h3>last 5 results</h3><div class="league-results" aria-label="Oldest to newest">'+form+'</div></section><div class="league-overview-grid"><section class="league-overview-details"><h3>manager level '+n(level.level)+'</h3>'+target({label:'level xp',value:level.progress,target:level.target})+(progress?'<section class="league-targets">'+progress+'</section>':'')+'</section><details class="league-pyramid" id="league-pyramid-details"><summary>league pyramid</summary><ol>'+rows+'</ol></details></div>';
 }
+// V199: one restrained ~240ms dot pulse, then a short 5px fade-in stagger.
+// Normal 1-3 card packs finish in 0.52-0.74s; mega packs (20+) always within 1.6s.
+export const PACK_MEGA_MAX_MS=1600;
 export function packRevealTiming(count,reduced=false){
  const size=Number.isFinite(Number(count))?Math.max(0,Math.floor(Number(count))):0;
- if(reduced||!size)return {start:0,step:0,end:0};
- const start=size>=20?1800:900+Math.min(700,size*75),step=size>=20?360:Math.min(550,Math.max(140,Math.round(3500/Math.max(1,size-1))));
- return {start,step,end:start+(size-1)*step+650};
+ if(reduced||!size)return {start:0,step:0,land:0,end:0};
+ const mega=size>=20,start=mega?220:240,land=280;
+ const step=size<2?0:mega?Math.min(40,Math.floor((PACK_MEGA_MAX_MS-start-land)/(size-1))):Math.min(110,Math.floor(600/(size-1)));
+ return {start,step,land,end:start+(size-1)*step+land};
 }

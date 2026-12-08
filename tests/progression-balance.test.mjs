@@ -28,7 +28,9 @@ test('fixed full division opponent cycle is independent of squad and Elo',()=>{
 });
 test('bank and match earnings are versioned; old balances cannot be erased',()=>{
  const s=newCareer(account,cat,now);
- assert.equal(matchGoldStorage(s.active),CAREER_STORAGE[0]);assert.equal(matchReward([4,1],s.active),CAREER_EARNINGS[0][0]+20);
+ // V199: new fixtures in every division share the 20000 match-gem store;
+ // a fixture created before V199 keeps the store recorded on it.
+ assert.equal(matchGoldStorage(s.active),20000);s.active.goldStorage=CAREER_STORAGE[0];assert.equal(matchGoldStorage(s.active),CAREER_STORAGE[0]);assert.equal(matchReward([4,1],s.active),CAREER_EARNINGS[0][0]+20);
  s.claimableGold=2500;settleDue(s,account,cat,(s.active.slot+1)*RULES.slotMs,{simulate:()=>({score:[3,0]})});assert.equal(s.claimableGold,2500);
  const gold=s.gold;const receipt=applyCommand(s,account,cat,{action:'claim-gold',expectedRevision:s.goldClaimRevision},s.active.kickoffMs);assert.equal(receipt.gold,2500);assert.equal(s.gold,gold+2500);
 });

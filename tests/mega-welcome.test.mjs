@@ -29,7 +29,7 @@ test('forty distinct players are credited once, with a legal XI and no gems spen
  applyCommand(s,a,catalogue,{action:'set-lineup',auto:true},now);assert.equal(s.lineup.filter(Boolean).length,11);
 });
 test('legacy welcome grants retain their original recipe',()=>{const s=newCareer(a,catalogue,MEGA_WELCOME_START_MS-1);assert.equal(s.freePacks,10);assert(s.freePackTypes.every(k=>k==='welcome'));});
-test('mega welcome appears once with the correct count and long accessible reveal',()=>{assert.deepEqual(shopFreePacks({rewards:[{id:'welcome',packType:'welcome40',packs:1,claimed:false}]}),[{key:'welcome40',name:'Welcome Pack',count:1,available:true,playerCount:40}]);assert(packRevealTiming(40).end>=16000);assert(packRevealTiming(40).end<=18000);assert.equal(packRevealTiming(40,true).end,0);});
+test('mega welcome appears once with the correct count and a fast accessible reveal',()=>{assert.deepEqual(shopFreePacks({rewards:[{id:'welcome',packType:'welcome40',packs:1,claimed:false}]}),[{key:'welcome40',name:'Welcome Pack',count:1,available:true,playerCount:40}]);assert(packRevealTiming(40).end>=1000);assert(packRevealTiming(40).end<=1600);assert.equal(packRevealTiming(40,true).end,0);});
 
 test('improved welcome pack always contains 28 Base, ten Uncommon and two Rare unique players, no Super or Diamond',()=>{
  for(const seedValue of [1,17,73,117,623,2026]){

@@ -34,15 +34,19 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
  window.addEventListener('pageshow',e=>{if(e.persisted)hide();});
 })();
 </script>
+<script id="edge-density">
+/* V199 shared edge width: keep 2px unless this engine and density render the finer 1.9px edge within 20% of 2px. */
+(()=>{const root=document.documentElement;let query=null;function probe(){const p=document.createElement('i');p.style.cssText='position:absolute;visibility:hidden;width:0;height:0;border-top:1.9px solid transparent';root.append(p);const w=parseFloat(getComputedStyle(p).borderTopWidth)||0;p.remove();const fine=w>=1.6&&w<2;root.toggleAttribute('data-fine-edges',fine);if(fine)root.style.setProperty('--edge-fine',w+'px');else root.style.removeProperty('--edge-fine');}function watch(){if(query)query.removeEventListener('change',update);if(!window.matchMedia)return;query=matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)');query.addEventListener('change',update);}function update(){probe();watch();}update();})();
+</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>bitballerz badge gallery</title>
-<link rel="stylesheet" href="./src/viewport.css?v=198">
+<link rel="stylesheet" href="./src/viewport.css?v=199">
 
-<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=198" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./src/typography.css?v=198">
+<link rel="preload" href="./assets/fonts/Utendo-Bold.ttf?v=199" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./src/typography.css?v=199">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html { background: #000; color-scheme: dark; }
@@ -77,7 +81,7 @@ html[data-launch="ready"] dialog[open]{animation:bb-reveal .08s ease-out}
 </main>
 <nav class="nav-back-row gallery-back-row phone-frame" aria-label="Game navigation"><a class="nav-back" href="./" aria-label="Back to game"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></nav>
 <script type="module">
-import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=198';
+import {SHAPES, SYMBOLS, PALETTES, PATTERNS, PRESETS, renderBadge} from './src/badges.mjs?v=199';
 
 const gallery = document.querySelector('#gallery');
 const base = PRESETS[0];
