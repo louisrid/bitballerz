@@ -103,7 +103,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .progress-dots { display: flex; gap: 4px; }
 .progress-dots i { width: 12px; height: 4px; border-radius: 2px; background: #000; }
 .progress-dots .done { background: #fff; }
-.progress-dots .active { background: #fff; outline: 1px solid #000; }
+.progress-dots .active { background: #fff; outline: 0; }
 html:is([data-screen="name"], [data-screen="badge"], [data-screen="username"], [data-screen="friends"]) .game-header .wordmark,
 html[data-screen="loading"] .game-header { visibility: hidden; }
 
@@ -318,7 +318,7 @@ input[aria-invalid="true"] { border-style: solid; }
   display: flex;
   width: 100%;
   aspect-ratio: 1.2;
-  border: var(--edge-width) solid #000;
+  border: 0;
   border-radius: 3px;
   overflow: hidden;
 }
@@ -589,7 +589,7 @@ input[aria-invalid="true"] { border-color: var(--divider); border-style: solid; 
 /* selection is blue, never green */
 .category-sample.selected, .option.selected, .kit[aria-pressed="true"] { border-color: var(--divider); }
 .option.selected, .home-kit .kit[aria-pressed="true"] { background: var(--accent-soft); }
-.swatch { border-color: var(--edge-strong); }
+.swatch { border: 0; }
 
 .menu-pop { overflow: hidden; }
 .menu-pop button { color: var(--ink); }
@@ -820,10 +820,10 @@ html[data-screen="loading"] .loading-group{display:none;}
 /* V173: onboarding uses the same black surface and unframed appearance choices. */
 #game .badge-preview-row{background:transparent;border:0;box-shadow:none;}
 #game .badge-category,#game .category-options,#game .category-options .option{border:0;box-shadow:none;}
-#game .badge-category{background:#242424;}
+#game .badge-category{background:#000;border:var(--edge-width) solid var(--divider);}
 #game .category-options{background:#000;padding:6px 0;}
-#game .category-options .option{background:#171717;}
-#game .category-options .option.selected{background:#383838;}
+#game .category-options .option{background:#000;border:var(--edge-width) solid var(--divider);}
+#game .category-options .option.selected{background:#242424;border-color:var(--divider);}
 #game .category-options .option:focus-visible{outline:var(--edge-width) solid #fff;outline-offset:2px;}
 
 /* V175: one centred refresh affordance for a failed load. */
@@ -847,3 +847,9 @@ html[data-screen="error"] #game .error-retry svg{display:block;width:64px;height
 #game .error-retry[aria-busy="true"] svg,#game #menu-refresh[aria-busy="true"] img{animation:retry-spin .65s linear infinite!important;transform-origin:center;}
 @keyframes retry-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#game .error-retry[aria-busy="true"] svg,#game #menu-refresh[aria-busy="true"] img{animation:none!important;opacity:.55;}}
+
+/* Flat, single-colour onboarding icons; match the career screens. */
+#game :is(.icon-btn,.home-tile,.menu-pop button,.badge-category) img{filter:invert(1);}
+#game .primary:disabled img{filter:invert(1);}
+#game :is(.primary:not(:disabled),.play-career) img{filter:none;}
+#game .category-sample .swatch,#game .option .swatch{border:0;box-shadow:none;}

@@ -814,3 +814,13 @@ test('V198 visual galleries have six spacious choices per page and keep selected
   assert(html.includes('prefers-reduced-motion:reduce'));
  }
 });
+
+
+test('signup and shared UI icons use a single flat glyph, no dark outlines',()=>{
+ const files=["arrow-left","arrow-right","check","close","dice","menu","refresh","search","settings","users","chevron-left","chevron-right"];
+ for(const name of files){const svg=read('assets/ui/'+name+'-icon.svg');assert.equal((svg.match(/\bstroke="/g)||[]).length,1,name);assert(!svg.includes('stroke-width="5.6"'),name);assert(!svg.includes('stroke="#fff"'),name);}
+ const signup=read('src/game.js'),style=read('src/style.css'),badge=read('src/badges.mjs'),career=read('src/career-preview.css');
+ assert(!signup.includes('stroke="#000"'));assert(!badge.includes('paint-order="stroke fill"'));assert(!badge.includes('stroke="#111820"'));assert(!badge.includes('stroke-width="4.2"'));
+ assert(style.includes('#game :is(.icon-btn,.home-tile,.menu-pop button,.badge-category) img{filter:invert(1);}'));assert(style.includes('#game .primary:disabled img{filter:invert(1);}'));assert(style.includes('#game .badge-category{background:#000;border:var(--edge-width) solid var(--divider);}'));
+ assert(!style.includes('outline: 1px solid #000'));assert(!career.includes('background:#00991b;color:#fff;border:1px solid #000'));assert(!career.includes('background: #00991b; border: 2px solid #000'));
+});

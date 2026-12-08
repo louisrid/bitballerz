@@ -221,12 +221,12 @@ function optionArt(key, index) {
     return `<span class="swatch"><span style="background:${first}"></span><span style="background:${second}"></span></span>`;
   }
   if (key === 'shape') {
-    return `<svg viewBox="0 0 120 120" fill="#fff" stroke="#000" stroke-width="10" stroke-linejoin="round"><path d="${SHAPES[index][1]}"/></svg>`;
+    return `<svg viewBox="0 0 120 120" fill="#fff"><path d="${SHAPES[index][1]}"/></svg>`;
   }
   if (key === 'symbol') {
     return `<svg viewBox="0 0 64 64"><path d="${SYMBOLS[index][1]}" fill="#fff" fill-rule="evenodd"/></svg>`;
   }
-  return `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2" fill="#fff" stroke="#000" stroke-width="2"/><path d="${patternPreviews[index]}"/></svg>`;
+  return `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="${patternPreviews[index]}" fill="#fff"/></svg>`;
 }
 
 function renderBadgeEditor(edit) {

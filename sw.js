@@ -1,5 +1,5 @@
 const VERSION = '199';
-// V1.9.9 revision 2 (dot reveal + shared edge width): a changed worker re-installs and reloads the shell cache.
+// V1.9.9 revision 3 (flat shared UI icons and signup artwork): reinstall and reload the shell cache.
 const CACHE = 'bitballerz-v' + VERSION;
 const versioned = paths => paths.map(path => './' + path + '?v=' + VERSION);
 const shell = [

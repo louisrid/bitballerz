@@ -829,7 +829,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .manage-controls .auto-xi{padding:4px 10px;}
 .career-app .formation-player.out-of-position{border-color:var(--divider);}
 .out-of-position .player-rating{color:#ef4444!important;}
-#goal-flash.defence-event{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;min-width:140px;min-height:0;padding:3px 9px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;background:#00991b;color:#fff;border:1px solid #000;border-radius:4px;box-shadow:none;pointer-events:none;}
+#goal-flash.defence-event{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;min-width:140px;min-height:0;padding:3px 9px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;background:#00991b;color:#fff;border:0;border-radius:4px;box-shadow:none;pointer-events:none;}
 #goal-flash.defence-event strong{font-size:var(--text-tiny);line-height:1.1;white-space:nowrap;}
 #goal-flash.defence-event span{font-size:var(--text-tiny);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #goal-flash.defence-event.goal-active{animation:defence-in .12s ease-out both;}
@@ -976,7 +976,7 @@ html:has(.career-app), body.career-app { background: var(--canvas); }
 .career-app .reward-shortcut { position: relative; color: #c5b5ff; }
 .reward-shortcut .action-icon { color: #c5b5ff; }
 .reward-shortcut small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.reward-ready::after { content: ''; position: absolute; top: 5px; right: 7px; width: 9px; height: 9px; background: #00991b; border: 2px solid #000; border-radius: 50%; }
+.reward-ready::after { content: ''; position: absolute; top: 5px; right: 7px; width: 9px; height: 9px; background: #00991b; border: 0; border-radius: 50%; }
 .dock-tab.reward-ready::after { top: 5px; right: calc(50% - 19px); }
 .page-heading { margin: 9px 0 18px; font-size: var(--text-header); font-weight: var(--weight-heavy); letter-spacing: -.035em; line-height: 1.15; }
 .page-section-heading { margin: 20px 0 9px; font-size: var(--text-body); font-weight: var(--weight-heavy); }
