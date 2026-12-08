@@ -37,6 +37,11 @@ def career_api(page, url):
     return game_api(page, '/api/career', {'action': 'sync'})
 
 
+def shared_edge_width(page):
+    # Fractional CSS border widths are snapped to device pixels by browsers.
+    return page.evaluate("""() => {const e=document.createElement('div');e.style.cssText='position:absolute;visibility:hidden;border:var(--edge-width) solid white';document.body.append(e);const width=getComputedStyle(e).borderTopWidth;e.remove();return width;}""")
+
+
 def assert_home_fits(page):
     page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     phone = page.locator('.phone')
@@ -172,7 +177,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('#away-title')).to_have_css('font-size', '18px')
     page.locator('#away-continue').focus()
     expect(page.locator('#away-continue')).to_have_css('outline-style', 'none')
-    expect(page.locator('#away-continue')).to_have_css('border-top-width', '2px')
+    expect(page.locator('#away-continue')).to_have_css('border-top-width', shared_edge_width(page))
     page.locator('#away-continue').click()
     expect(page.locator('#away-summary')).to_be_hidden()
     assert page.locator('.dock').is_visible()
@@ -234,7 +239,7 @@ def career_flow(page, url, suffix):
     expect(page.locator('[data-shop-disclosure=packs]')).to_have_count(0)
     expect(page.locator('#shop-packs [data-pack] .coin')).to_have_count(len(offers))
     expect(page.locator('#shop-packs .store-pack').first).to_have_css('background-color', 'rgb(0, 0, 0)')
-    expect(page.locator('#shop-packs .store-pack').first).to_have_css('border-top-width', '2px')
+    expect(page.locator('#shop-packs .store-pack').first).to_have_css('border-top-width', shared_edge_width(page))
     expect(page.locator('#shop-packs .store-pack-copy strong').first).to_have_css('color', 'rgb(255, 255, 255)')
     expect(page.locator('#shop-store .player-line').first).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
     expect(page.locator('#shop-store .player-line').first).to_have_css('border-top-width', '0px')
@@ -338,10 +343,10 @@ def career_flow(page, url, suffix):
     group = page.locator('#home-links').bounding_box()
     league_box, friends_box = league.bounding_box(), friends.bounding_box()
     assert abs(friends_box['y'] - league_box['y'] - league_box['height']) <= 0.5
-    assert abs(group['height'] - league_box['height'] - friends_box['height'] - 2) <= 0.5
+    assert abs(group['height'] - league_box['height'] - friends_box['height'] - float(shared_edge_width(page).removesuffix('px'))) <= 0.5
     for row in (league, friends):
         expect(row).to_have_css('border-top-width', '0px')
-        expect(row).to_have_css('border-bottom-width', '2px')
+        expect(row).to_have_css('border-bottom-width', shared_edge_width(page))
     assert abs(league.locator('.section-title').bounding_box()['x'] - friends.locator('.section-title').bounding_box()['x']) <= 1
     assert abs(league.locator('.chevron').bounding_box()['x'] - friends.locator('.chevron').bounding_box()['x']) <= 1
     page.locator('#league-card').click()

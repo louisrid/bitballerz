@@ -80,8 +80,8 @@
   --radius-s: 8px;
   --radius-m: 10px;
   --radius-l: 12px;
-  --edge-width: 2px;
-  --edge-width-strong: 2px;
+  --edge-width: 1.9px;
+  --edge-width-strong: var(--edge-width);
   --lift: none;
 
   --ink: #fff;

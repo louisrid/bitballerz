@@ -2495,14 +2495,14 @@ body.career-app{--dock:var(--control-nav);}
 .pack-contents{position:relative;background:#000;padding:0;border-radius:0;border:0;min-height:160px;display:grid;align-content:center;}
 .career-app #pack-moment .pack-reveal{margin:0;gap:8px;}
 .career-app #pack-moment .player-card-entry{background:#101010;border:var(--edge-width) solid var(--divider);animation:none;visibility:hidden;opacity:0;}
-.career-app #pack-moment .player-card-entry.revealed{visibility:visible;opacity:1;animation:pack-player-land .65s cubic-bezier(.2,.8,.2,1) both;}
+.career-app #pack-moment .player-card-entry.revealed{visibility:visible;opacity:1;animation:pack-player-land 260ms cubic-bezier(.2,.8,.2,1) both;}
 .career-app #pack-moment .player-card-entry:disabled{opacity:1;filter:none;}
 .career-app #pack-moment .player-card-entry:not(.revealed){visibility:hidden;opacity:0;}
 #pack-anticipation{display:grid;place-items:center;position:absolute;inset:0;color:#444;pointer-events:none;}
 #pack-anticipation[hidden]{display:none;}
 #pack-anticipation .pack-dot-pattern{display:block;width:48px;height:48px;animation:pack-anticipation 240ms cubic-bezier(.2,.8,.2,1) both;}
-@keyframes pack-anticipation{0%{transform:scale(.94);opacity:.45;}60%{transform:scale(1);opacity:1;}100%{transform:scale(.98);opacity:.8;}}
-@keyframes pack-player-land{0%{opacity:0;transform:translateY(15px) scale(.84);}65%{opacity:1;transform:translateY(-3px) scale(1.03);}100%{opacity:1;transform:none;}}
+@keyframes pack-anticipation{0%{transform:scale(.94);opacity:.35;}48%{transform:scale(1);opacity:1;}100%{transform:scale(.99);opacity:.12;}}
+@keyframes pack-player-land{0%{opacity:0;transform:translateY(5px) scale(.975);}100%{opacity:1;transform:none;}}
 @media(prefers-reduced-motion:reduce){#pack-anticipation svg,.career-app #pack-moment .player-card-entry.revealed{animation:none;}}
 @media(max-width:359px){.league-overview-inner{padding:10px;}.league-overview-grid{gap:8px;}.league-pyramid-tier{font-size:var(--text-tiny);} .pack-contents{padding:0;}}
 
@@ -2992,7 +2992,7 @@ html[data-career-standalone="true"] body.career-app .dock-inner{--dock-bottom:0p
 .career-app .formation-player:focus-visible .player-kit-tile{filter:none;}
 .career-app #shop-store .player-entry:focus-visible{outline:var(--edge-width) solid var(--divider);outline-offset:-2px;}
 /* Reserve the continue button's space but reveal it only once the players are ready. */
-.career-app #pack-moment #pack-moment-ok:disabled{visibility:hidden;pointer-events:none;}
+
 .career-app #claim-pack-list{display:grid;gap:var(--card-gap);}
 
 /* V160: responsive, individually fitted tactics cards with a 90% opaque black fill. */
